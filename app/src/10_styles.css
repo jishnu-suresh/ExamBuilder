@@ -568,3 +568,9 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 #stuCalcRow select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(181,137,46,.15);outline:none}
 #stuCalcRow .hint{grid-column:1 / -1;font-size:12.5px}
 .ver-warn{padding:8px 12px;border-radius:9px;background:#FFF6DD;border:1px solid #EBD39A;color:#6B5212;font-size:13.5px;line-height:1.45}
+/* the two codes: green = can be shared, red = never (the words say it too) */
+.codes div.share{border:1.5px dashed #2A7D4F;background:#EEF7F1}
+.codes div.secret{border:2px solid #C0392B;background:#FDEEEC}
+.codes div.share span,.codes div.share small{color:#22663F;font-weight:600}
+.codes div.secret span,.codes div.secret small{color:#A8321F;font-weight:600}
+.codes small{display:block;font-size:11.5px;margin-top:2px}

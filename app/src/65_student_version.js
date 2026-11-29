@@ -352,13 +352,15 @@ $("#stuSheet").onclick = () => {
   T(X.title, 17, "bold"); y += 6;
   T([X.subject, X.ver ? "Version " + X.ver : "", X.nq + " questions"].filter(Boolean).join("   |   "), 10.5, "normal", [118, 110, 98]); y += 6;
   T(X.timeMin ? `Time: ${X.timeMin} minutes` + (X.extraPct ? `  (${X.base} min + ${X.extraPct}% extra time)` : "") : "Time: no limit", 10.5, "bold"); y += 7;
-  const box = (x, label, code, note) => {
-    doc.setDrawColor(181, 137, 46); doc.setLineWidth(.6); doc.setLineDashPattern([2, 1.4], 0); doc.roundedRect(x, y, 80, 26, 3, 3, "S"); doc.setLineDashPattern([], 0);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(118, 110, 98); doc.text(label, x + 40, y + 6.5, { align: "center" });
+  // green = can be shared, red = never: the words say it too (black-and-white printers, colour-blind readers)
+  const box = (x, label, code, note, col, fill, dashed) => {
+    doc.setFillColor(...fill); doc.setDrawColor(...col); doc.setLineWidth(dashed ? .6 : .9); if(dashed) doc.setLineDashPattern([2, 1.4], 0); doc.roundedRect(x, y, 80, 26, 3, 3, "FD"); doc.setLineDashPattern([], 0);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...col); doc.text(label, x + 40, y + 6.5, { align: "center" });
     doc.setFont("courier", "bold"); doc.setFontSize(21); doc.setTextColor(38, 34, 28); doc.text(code, x + 40, y + 16, { align: "center" });
-    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(118, 110, 98); doc.text(note, x + 40, y + 22.5, { align: "center" });
+    doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(...col); doc.text(note, x + 40, y + 22.5, { align: "center" });
   };
-  box(20, "START CODE", X.code, "you may share it with the class"); box(PW - 100, "TEACHER CODE", X.tcode, "NEVER share it - keep it to yourself");
+  box(20, "START CODE - OK TO SHARE", X.code, "you may share it with the class", [42, 125, 79], [238, 247, 241], true);
+  box(PW - 100, "TEACHER CODE - DO NOT SHARE", X.tcode, "NEVER share it - keep it to yourself", [192, 57, 43], [253, 238, 236], false);
   y += 32;
   // the two things everyone in the room must know, in bold
   const notice = (lines, col, fill) => {
