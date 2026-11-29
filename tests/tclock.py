@@ -52,8 +52,8 @@ async def main():
         await (await fc.value).set_files(af); await pg.wait_for_selector("[data-anspdf]"); await pg.wait_for_timeout(1500)
         async with pg.expect_download(timeout=120000) as dl: await pg.click("[data-anspdf]")
         pf = os.path.join(OUT, "clock_answers.pdf"); await (await dl.value).save_as(pf)
-        import subprocess
-        txt = subprocess.run(["pdftotext", pf, "-"], capture_output=True, text=True).stdout.replace("\n", " ")
+        from pypdf import PdfReader
+        txt = " ".join((pg2.extract_text() or "") for pg2 in PdfReader(pf).pages).replace("\n", " ")
         ok("the answers PDF says the computer's clock was set back (190 min in all) and put right and the timer was kept right", "clock was set back 190 min" in txt and "put right again" in txt and "kept right" in txt, txt[txt.find("clock") - 80: txt.find("clock") + 160] if "clock" in txt else txt[:300])
         await c.close(); await b.close()
     print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
       - name: Install Playwright
         run: |
-          pip install playwright
+          pip install playwright pypdf
           python -m playwright install --with-deps chromium
       - name: Run all tests
         run: python tests/run_all.py
