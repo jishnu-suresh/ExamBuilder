@@ -12,6 +12,8 @@ function clockCheck(){
   if(CLK){
     const dw = w - CLK.w, dp = pf - CLK.p;
     if(dw < dp - 60000){ const back = Math.round(dp - dw); ST.clockFix = (ST.clockFix || 0) + back; logEv("clock moved back", { min: Math.round(back / 60000) }); }
+    // put right again (by hand, or the computer's own time sync): the earlier correction is undone, never more — so no time is lost
+    else if(dw > dp + 60000 && ST.clockFix > 0){ const fwd = Math.min(ST.clockFix, Math.round(dw - dp)); ST.clockFix -= fwd; ST.lastSeen = Math.min(ST.lastSeen || 0, now()); logEv("clock put right", { min: Math.round(fwd / 60000) }); }
   }
   CLK = { w, p: pf };
   const t = now();   // set back while the test was closed: the last time the test saw is the floor

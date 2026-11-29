@@ -3578,7 +3578,7 @@ body.ruler-on #bRuler{background:var(--gold-l);border-color:var(--gold)}
 .pad .tb .menu{position:fixed;z-index:85;display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 8px 22px rgba(0,0,0,.16)}
 .pad .tb .menu.hidden{display:none}
 .pad .tb .menu .btn{text-align:left;white-space:nowrap}
-@media (max-width:1150px){ .pad .tb .t{display:none} .pad .tb > .btn, .pad .tb .dd > .btn{min-width:34px} }
+@media (max-width:1240px){ .pad .tb .t{display:none} .pad .tb > .btn, .pad .tb .dd > .btn{min-width:34px} }
 /* a notice never covers the drawing tools */
 body.pad-open .toast{top:auto;bottom:18px}
 /* v3.3: on touch screens, small buttons get a size a finger can hit */
@@ -3859,6 +3859,8 @@ function clockCheck(){
   if(CLK){
     const dw = w - CLK.w, dp = pf - CLK.p;
     if(dw < dp - 60000){ const back = Math.round(dp - dw); ST.clockFix = (ST.clockFix || 0) + back; logEv("clock moved back", { min: Math.round(back / 60000) }); }
+    // put right again (by hand, or the computer's own time sync): the earlier correction is undone, never more — so no time is lost
+    else if(dw > dp + 60000 && ST.clockFix > 0){ const fwd = Math.min(ST.clockFix, Math.round(dw - dp)); ST.clockFix -= fwd; ST.lastSeen = Math.min(ST.lastSeen || 0, now()); logEv("clock put right", { min: Math.round(fwd / 60000) }); }
   }
   CLK = { w, p: pf };
   const t = now();   // set back while the test was closed: the last time the test saw is the floor

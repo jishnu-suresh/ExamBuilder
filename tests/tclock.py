@@ -15,7 +15,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         c, pg, errs, d = await make_student_file(b, code="CLOK-2345", tcode="246802")
-        f = os.path.join(OUT, "clock_exam.html"); await d.save_as(f); await c.close()
+        f = os.path.join(OUT, "clock_exam.html"); await d.save_as(f)
         sc, sp, serrs = await student(b, f)
         await sp.fill("#stName", "Tia"); await sp.fill("#stCode", "CLOK-2345"); await sp.click("#stGo"); await sp.wait_for_timeout(2500)
         has = await sp.evaluate("!!EXAM.timeMin")
@@ -34,11 +34,27 @@ async def main():
         after2 = await sp.evaluate("leftMs()")
         ok("clock set back while the test was closed: still no extra time", after - 10000 < after2 <= after, [after, after2])
         ok("…written in the log too", await sp.evaluate("ST.log.filter(l => l.kind === 'clock moved back').length") == 2)
-        # going forward (a computer asleep) is not touched
-        await sp.evaluate("window.__off -= 3 * 3600000 + 600000")   # 10 minutes ahead of the real time
-        await sp.wait_for_timeout(1500)
-        ok("clock moved forward: the time left goes down as it should, nothing added", await sp.evaluate("leftMs()") < after2 - 500000)
+        # the clock is put right again (the computer's time sync): the correction is undone, and no time is lost
+        await sp.evaluate("window.__off = 0"); await sp.wait_for_timeout(1500)
+        after3 = await sp.evaluate("leftMs()")
+        ok("clock put right again: the student loses no time", after2 - 10000 < after3 <= after2, [after2, after3])
+        ok("…and the correction is gone", await sp.evaluate("ST.clockFix") == 0, await sp.evaluate("ST.clockFix"))
+        # going forward on its own (a computer asleep) is not touched
+        await sp.evaluate("window.__off = -600000"); await sp.wait_for_timeout(1500)
+        ok("clock moved forward: the time left goes down as it should, nothing added", await sp.evaluate("leftMs()") < after3 - 500000)
+        await sp.evaluate("window.__off = 0"); await sp.wait_for_timeout(1200)
         ok("no script errors", not serrs, serrs)
-        await sc.close(); await b.close()
+        # the teacher's answers PDF says the clock was set back
+        await sp.click("#bEnd"); await sp.wait_for_timeout(300)
+        async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
+        af = os.path.join(OUT, "clock.bee-answers"); await (await dl.value).save_as(af); await sc.close()
+        async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")
+        await (await fc.value).set_files(af); await pg.wait_for_selector("[data-anspdf]"); await pg.wait_for_timeout(1500)
+        async with pg.expect_download(timeout=120000) as dl: await pg.click("[data-anspdf]")
+        pf = os.path.join(OUT, "clock_answers.pdf"); await (await dl.value).save_as(pf)
+        import subprocess
+        txt = subprocess.run(["pdftotext", pf, "-"], capture_output=True, text=True).stdout.replace("\n", " ")
+        ok("the answers PDF says the computer's clock was set back (190 min in all) and put right and the timer was kept right", "clock was set back 190 min" in txt and "put right again" in txt and "kept right" in txt, txt[txt.find("clock") - 80: txt.find("clock") + 160] if "clock" in txt else txt[:300])
+        await c.close(); await b.close()
     print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)
 asyncio.run(main())
