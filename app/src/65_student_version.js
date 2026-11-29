@@ -525,7 +525,7 @@ function respRecord(doc, R, h){
   doc.insertPage(1); doc.setPage(1);
   let y = 22;
   font(SANS, "bold", 8.5, [140, 102, 32]); doc.text("ANSWER RECORD  ·  COMPUTER VERSION", ML, y); y += 8;
-  font(SANS, "bold", 17, INK); doc.splitTextToSize(R.title || "Exam", PW - ML - MR).slice(0, 2).forEach(l => { doc.text(l, ML, y); y += 7; });
+  font(SANS, "bold", 17, INK); { const tl = doc.splitTextToSize(R.title || "Exam", PW - ML - MR); if(tl.length > 3){ tl.length = 3; tl[2] = tl[2].replace(/\s*\S*$/, "") + " …"; } tl.forEach(l => { doc.text(l, ML, y); y += 7; }); }   // a long title: three lines, then …
   if(R.version){ font(SANS, "normal", 10, MUTED); doc.text("Version " + R.version, ML, y); y += 6; }
   y += 3;
   doc.setFillColor(234, 240, 252); doc.roundedRect(ML, y, PW - ML - MR, 17, 2, 2, "F");

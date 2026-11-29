@@ -41,20 +41,23 @@
 <!-- 2 · the exam -->
 <div id="scrExam" class="hidden">
   <div class="bar">
-    <span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span>
+    <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span></div><span class="saved" id="bSaved"></span></div>
     <span class="grow"></span>
-    <span class="saved" id="bSaved"></span>
-    <button class="btn" id="bMathKb" title="Show the maths keyboard when you type maths">√x Maths keyboard</button>
-    <button class="btn" id="bAccents" title="French accents: é è ê à ç …">é Accents</button>
-    <button class="btn" id="bView" title="Text size, spacing, colours, easy-read fonts">Aa</button>
-    <button class="btn hidden" id="bCalc" title="Calculator">🧮 Calculator</button>
-    <button class="btn hidden" id="bRuler" title="Reading ruler: a band that follows the line you are reading">📏 Ruler</button>
-    <button class="btn hidden" id="bHigh" title="Highlighter: select words in a question to highlight them">🖍 Highlight</button>
-    <button class="btn" id="bTeacher" title="For the teacher">👩‍🏫</button>
-    <span class="timer hidden" id="bTimer" title="Time left"></span>
-    <button class="btn hidden" id="bReadAll" title="Read the paper aloud from the beginning">▶ Read from the start</button>
-    <button class="btn danger" id="bEnd">End the test</button>
-    <button class="btn danger hidden" id="bFinish">Finish</button>
+    <div class="tools">
+      <button class="btn" id="bMathKb" title="Show the maths keyboard when you type maths" aria-label="Maths keyboard">√x<span class="t"> Maths keyboard</span></button>
+      <button class="btn" id="bAccents" title="French accents: é è ê à ç …" aria-label="Accents">é<span class="t"> Accents</span></button>
+      <button class="btn" id="bView" title="Text size, spacing, colours, easy-read fonts" aria-label="Text and colours">Aa</button>
+      <button class="btn hidden" id="bCalc" title="Calculator" aria-label="Calculator">🧮<span class="t"> Calculator</span></button>
+      <button class="btn hidden" id="bRuler" title="Reading ruler: a band that follows the line you are reading" aria-label="Reading ruler">📏<span class="t"> Ruler</span></button>
+      <button class="btn hidden" id="bHigh" title="Highlighter: select words in a question to highlight them" aria-label="Highlighter">🖍<span class="t"> Highlight</span></button>
+      <button class="btn hidden" id="bReadAll" title="Read the paper aloud from the beginning">▶ Read from the start</button>
+    </div>
+    <div class="endbox">
+      <span class="timer hidden" id="bTimer" title="Time left"></span>
+      <button class="btn" id="bTeacher" title="For the teacher" aria-label="For the teacher">👩‍🏫</button>
+      <button class="btn danger" id="bEnd">End the test</button>
+      <button class="btn danger hidden" id="bFinish">Finish</button>
+    </div>
   </div>
   <div class="wrap">
     <nav class="nav" aria-label="Questions"><h4>Questions</h4><div class="grid" id="navGrid"></div>

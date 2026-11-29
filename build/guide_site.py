@@ -38,7 +38,7 @@ a{color:var(--gold-d)}
 .top .brand{font:700 21px Georgia,serif;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
 .top .brand small{font:600 11px system-ui;letter-spacing:.18em;color:var(--gold);text-transform:uppercase}
 .top .grow{flex:1}
-.top .open-bee{background:var(--gold);color:#fff;text-decoration:none;font-weight:600;padding:7px 14px;border-radius:9px;font-size:15px;white-space:nowrap}
+.top .open-bee{background:#94701F;color:#fff;text-decoration:none;font-weight:600;padding:7px 14px;border-radius:9px;font-size:15px;white-space:nowrap}
 .top .menu{display:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 11px;font:inherit;cursor:pointer}
 .wrap{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1320px;margin:0 auto;gap:28px;padding:22px}
 nav.side{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 130px);overflow:auto;padding-right:4px}

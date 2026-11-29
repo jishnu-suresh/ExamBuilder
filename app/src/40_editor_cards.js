@@ -143,7 +143,7 @@ function render(){
   }).map((h, k) => (k === 0 ? gapHtml("") : "") + h + (k < S.items.length - 1 ? gapHtml(S.items[k].id) : "")).join("");
   if(window.editingId){ const ec = list.querySelector(`.card[data-id="${window.editingId}"]`); if(ec) ec.classList.add("editing"); }
   list.querySelectorAll("textarea").forEach(autoGrow);
-  list.querySelectorAll(".card").forEach(c => { const it = S.items.find(x => x.id === c.dataset.id); if(it && it.type !== "section") updateRich(c, it); });
+  list.querySelectorAll(".card").forEach(c => { const it = S.items.find(x => x.id === c.dataset.id); if(it && it.type !== "section") updateRich(c, it); if(it) noPrintNote(c, it); });
   if(S.d.rubricOn && !document.activeElement.closest?.("#rubricBox")) renderRubric();
 }
 // answer space selector + size (for a question or a sub-question)
@@ -208,9 +208,19 @@ function autoGrow(t){ t.style.height = "auto"; t.style.height = Math.min(420, t.
 
 let pendingImgTarget = null, pendingInline = null;
 function focusOpt(id, oi){ setTimeout(() => { const el = document.querySelector(`.card[data-id="${id}"] input[data-opt="${oi}"]`); if(el){ el.focus(); el.select(); } }, 30); }
+// ⚠ characters that won't appear on the printed paper (emoji, Arabic, Chinese…): said on the question, never lost in silence
+function itemAllText(it){ return [it.text, it.answer, ...(it.options || []), ...((it.subs || []).flatMap(s => [s.text, s.answer]))].filter(Boolean).join("\n"); }
+function noPrintNote(card, it){
+  const bad = typeof unprintable === "function" ? unprintable(itemAllText(it)) : [];
+  let n = card.querySelector(".noprint"); const body = card.querySelector(".body");
+  if(!bad.length){ if(n) n.remove(); return; }
+  if(!n){ n = document.createElement("div"); n.className = "noprint"; (body || card).appendChild(n); }
+  n.innerHTML = `⚠ Won't show on the printed paper: <b>${esc(bad.slice(0, 12).join(" "))}</b>${bad.length > 12 ? " …" : ""}. The computer version shows them. Emoji such as ✅ ❌ 👉 ⭐ are swapped for ✓ ✗ → ★ automatically.`;
+}
 function onListInput(e){
   const card = e.target.closest(".card"); if(!card) return;
   const it = S.items.find(x => x.id === card.dataset.id); if(!it) return;
+  clearTimeout(onListInput.np); onListInput.np = setTimeout(() => noPrintNote(card, it), 400);
   lastEdited = it.id;
   if(e.target.dataset.f === "imgWrap"){
     it.imgWrap = e.target.checked;

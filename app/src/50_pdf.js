@@ -1,5 +1,19 @@
 /* ---------------- PDF ---------------- */
 const WIN_EXTRA = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
+/* ---- what the paper can print ----
+   The PDF fonts have Latin, Greek, Cyrillic and many symbols, but no emoji, Arabic, Hebrew, Chinese, Japanese or Korean.
+   Common emoji become printable signs (✅ → ✓); anything else that can't print is listed on the question card. */
+const PRINT_SWAP = [[/[✅✔☑]\uFE0F?|🗸/gu, "✓"], [/[❌✖❎]\uFE0F?/gu, "✗"], [/👉|➡\uFE0F?/gu, "→"], [/👈|⬅\uFE0F?/gu, "←"], [/⬆\uFE0F?|👆/gu, "↑"], [/⬇\uFE0F?|👇/gu, "↓"],
+  [/[⭐🌟]/gu, "★"], [/⚠\uFE0F/gu, "⚠"], [/❓/gu, "?"], [/❗/gu, "!"], [/([0-9#*])\uFE0F?\u20E3/gu, "$1"], [/🔴|🟠|🟡|🟢|🔵|🟣/gu, "●"], [/▶\uFE0F/gu, "▶"]];
+const printSwap = t => { let s = String(t); for(const [re, to] of PRINT_SWAP) s = s.replace(re, to); return s; };
+const DJV = "20-7e,a0-24f,300-34f,351-353,357-358,35a,35c-362,370-377,37a-37f,384-38a,38c,38e-3a1,3a3-4ff,1e00-1efb,2000-2064,206a-2071,2074-208e,2090-209c,20a0-20b5,20b8-20ba,20bd,20d0-20d1,20d6-20d7,20db-20dc,20e1,2100-2109,210b-2149,214b,214e,2150-2185,2189,2190-2311,2318-2319,231c-2321,2324-2328,232b-232c,2373-2375,237a,237d,2387,2394,239b-23ae,23ce-23cf,23e3,23e5,23e8,2460-2469,2500-269c,269e-26b8,26c0-26c3,26e2,2713-2717".split(",").map(x => x.split("-").map(h => parseInt(h, 16))).map(([a, b]) => [a, b == null ? a : b]);
+function fontHas(cp){ let lo = 0, hi = DJV.length - 1; while(lo <= hi){ const m = (lo + hi) >> 1; if(cp < DJV[m][0]) hi = m - 1; else if(cp > DJV[m][1]) lo = m + 1; else return true; } return false; }
+// the characters of a text that won't appear on the printed paper (after the swaps above)
+function unprintable(t){
+  const out = new Set();
+  for(const ch of printSwap(String(t || "").replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g, ""))){ const c = ch.codePointAt(0); if(c < 0x20 || c === 0xFE0F || c === 0x200D || c === 0x20E3) continue; if(!fontHas(c)) out.add(ch); }
+  return [...out];
+}
 function needsUnicode(s){
   for(const ch of s){
     const c = ch.codePointAt(0);
@@ -33,7 +47,7 @@ function buildPDF(opt){
   const DYS = opt.dys || "";                 // dyslexia-friendly: "atk" (Atkinson Hyperlegible) or "ody" (OpenDyslexic)
   const doc = new jsPDF({ unit: "mm", format: D.paper === "letter" ? "letter" : "a4", compress: true });
   // PDF fonts can't draw emoji (🐝, 😀…): drop them instead of printing garbage
-  const noEmoji = t => typeof t === "string" ? t.replace(/[\u{1F000}-\u{1FAFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}(?=\S)/g, m => m.length > 2 ? m : " ") : Array.isArray(t) ? t.map(noEmoji) : t;
+  const noEmoji = t => typeof t === "string" ? printSwap(t).replace(/[\u{1F000}-\u{1FAFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}(?=\S)/g, m => m.length > 2 ? m : " ") : Array.isArray(t) ? t.map(noEmoji) : t;
   ["text", "getTextWidth", "splitTextToSize", "getStringUnitWidth"].forEach(fn => { const orig = doc[fn].bind(doc); doc[fn] = (t, ...rest) => orig(noEmoji(t), ...rest); });
   const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
   // 🎨 colourful mode: every part gets its own colour from the palette

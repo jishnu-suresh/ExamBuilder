@@ -53,14 +53,55 @@ const DB = (() => {
 })();
 const RUN = () => "run:" + EXAM.examId, DONE = () => "done:" + EXAM.examId;
 
+/* drawings' pictures are kept apart from the rest, locked once when a drawing changes: the save every 3 s stays small and quick */
+let PICS = {};                                   // picture id → locked picture
+const PICS_K = () => "pics:" + EXAM.examId;
+const drawBlocks = () => { const out = []; for(const A of Object.values((ST && ST.answers) || {})) for(const ar of Object.values(A.areas || {})) for(const b of ar || []) if(b && b.t === "draw") out.push(b); return out; };
+const lightST = () => JSON.parse(JSON.stringify(ST, (k, v) => k === "png" ? undefined : v));
+async function savePics(){
+  const used = new Set(); let ch = false;
+  for(const b of drawBlocks()){ if(!b.png){ delete b.pid; continue; }
+    if(!b.pid || !PICS[b.pid]){ b.pid = b.pid || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); PICS[b.pid] = await BC.lock(CK, b.png); ch = true; }
+    used.add(b.pid); }
+  for(const k of Object.keys(PICS)) if(!used.has(k)){ delete PICS[k]; ch = true; }
+  if(ch) await DB.set(PICS_K(), PICS);
+}
+// after reopening (or carrying on from a backup): the pictures come back from where they were kept
+async function restorePics(src){
+  PICS = Object.assign({}, (await DB.get(PICS_K())) || {}, src || {});
+  for(const b of drawBlocks()) if(b.pid && !b.png && PICS[b.pid]){ try{ b.png = await BC.unlock(CK, PICS[b.pid]); }catch(e){ console.warn("picture", e); } }
+  if(src && Object.keys(src).length) await DB.set(PICS_K(), PICS);
+}
+/* the same test opened in a second window: the newest window carries on, the older one stops saving and says so */
+const ME = Math.random().toString(36).slice(2);
+let MINE = 0, ELSEWHERE = false;
+async function otherWindow(){
+  if(!ST || !MINE || ELSEWHERE) return ELSEWHERE;
+  const cur = await DB.get(RUN());
+  if(cur && cur.owner && cur.owner !== ME && (cur.claimed || 0) > MINE){ elsewhere(); return true; }
+  return false;
+}
+function elsewhere(){
+  if(ELSEWHERE) return; ELSEWHERE = true;
+  try{ guardStop(); }catch(_){}
+  try{ if(window.mathVirtualKeyboard) mathVirtualKeyboard.hide(); }catch(_){}
+  ["#scrLock", "#scrTimeUp", "#scrBreak"].forEach(s => { const e = $(s); if(e) e.classList.add("hidden"); });
+  const d = document.createElement("div"); d.className = "screen elsewhere"; d.id = "scrElsewhere";
+  d.innerHTML = `<div class="box"><div class="bee">🪟</div><h1>This test is open in another window</h1><p>Carry on in the other window: your answers are there. You can close this one.</p></div>`;
+  document.body.appendChild(d);
+}
+try{ const bc = new BroadcastChannel("bee-test"); bc.onmessage = e => { if(EXAM && e.data && e.data.examId === EXAM.examId && e.data.me !== ME) setTimeout(otherWindow, 400); }; window.__beeBC = bc; }catch(_){}
+setInterval(() => { if(ST && !ST.endedAt && !dirty) otherWindow(); }, 3000);
 let saving = false;
 async function saveNow(){
-  if(!ST || !CK || saving) return;
+  if(!ST || !CK || saving || ELSEWHERE) return;
+  if(await otherWindow()) return;
   saving = true;
   try{
     dirty = false; ST.savedAt = now();
-    const box = await BC.lock(CK, ST);
-    const kept = await DB.set(RUN(), { name: ST.name, startedAt: ST.startedAt, ended: !!ST.endedAt, box });
+    await savePics();
+    const box = await BC.lock(CK, lightST());
+    const kept = await DB.set(RUN(), { name: ST.name, startedAt: ST.startedAt, ended: !!ST.endedAt, box, owner: ME, claimed: MINE });
     if(!kept){ $("#bSaved").textContent = "⚠ NOT saved on this device"; $("#bSaved").classList.add("bad"); $("#bSaved").title = "This file is open in a preview, so answers can't be kept here. Ask your teacher."; if(window.backupTick) backupTick(box); return; }
     $("#bSaved").classList.remove("bad");
     if(window.backupTick) backupTick(box);

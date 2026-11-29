@@ -336,7 +336,7 @@ async function openPad(aid, b){
   pad.querySelector("[data-done]").onclick = () => {
     sel = null; paint();                       // no selection box in the saved picture
     if(canPaper) b.paper = paper;
-    b.ops = ops; b.png = ops.length ? cv.toDataURL("image/png") : null; b.w = W; b.h = H;
+    b.ops = ops; b.png = ops.length ? cv.toDataURL("image/png") : null; b.w = W; b.h = H; delete b.pid;   // a new picture: kept again at the next save
     closePad(); changed(); renderArea(aid); renderNav();
   };
 }

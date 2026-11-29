@@ -3264,8 +3264,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 .btn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:.45em .9em;cursor:pointer;font-size:.9em;line-height:1.3}
 .btn:hover{border-color:var(--gold)}
-.btn.primary{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
-.btn.primary:hover{background:var(--gold-d)}
+.btn.primary{background:#94701F;border-color:#94701F;color:#fff;font-weight:600}
+.btn.primary:hover{background:#7C5C18}
 .btn.danger{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 .btn.big{font-size:1.05em;padding:.7em 1.4em}
 .btn.on{background:var(--gold-l);border-color:var(--gold)}
@@ -3491,7 +3491,7 @@ body.ruler-on #bRuler{background:var(--gold-l);border-color:var(--gold)}
 .bc-k{font:inherit;font-size:.95em;padding:8px 2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
 .bc-k:hover{filter:brightness(.97)}
 .bc-k.d{background:var(--paper);font-weight:600;font-size:1.05em}
-.bc-k.eq{background:var(--gold);color:#fff;border-color:var(--gold-d);font-weight:700}
+.bc-k.eq{background:#94701F;color:#fff;border-color:#7C5C18;font-weight:700}
 .bc-k.c{color:var(--red)}
 .bc-k.on{background:var(--gold-l);border-color:var(--gold)}
 /* BEEcalc Graphing */
@@ -3587,6 +3587,25 @@ body.pad-open .toast{top:auto;bottom:18px}
   .pad .sw{width:30px;height:30px}
   .txtbox .symbar button{min-width:36px;height:34px}
 }
+.screen.elsewhere{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center}
+/* v3.4: the top bar in one tidy row — who and "saved" on the left, the tools, then the clock, the teacher and End on the right */
+.bar{flex-wrap:nowrap;gap:10px}
+.bar .idbox{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.bar .idline{display:flex;align-items:baseline;gap:6px;min-width:0}
+.bar .ttl{max-width:30vw}
+.bar .saved{font-size:.74em}
+.bar .tools{display:flex;gap:6px;align-items:center;flex:none}
+.bar .endbox{display:flex;gap:8px;align-items:center;flex:none;padding-left:10px;border-left:1px solid var(--line)}
+.bar .timer{font-size:1.15em}
+@media (max-width:1480px){ .bar .tools .t{display:none} .bar .tools .btn{min-width:38px;justify-content:center} }
+/* tablets: the tools get a row of their own under the name and the clock */
+@media (max-width:1000px){ .bar{flex-wrap:wrap} .bar .grow{display:none} .bar .idbox{flex:1} .bar .tools{order:3;width:100%;justify-content:flex-start} .bar .tools .t{display:inline} }
+/* notices show at the bottom, never over the top bar's buttons */
+.toast{top:auto;bottom:18px}
+.bar .tools .btn{flex:none;white-space:nowrap}
+@media (max-width:1000px){ .bar .tools{flex-wrap:wrap} }
+@media (max-width:1000px){ .bar .tools .t{display:none} #bMathKb .t{display:inline} }
+#tCalc{display:block;width:100%;max-width:22em;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:.45em .6em;background:var(--paper);font:inherit;font-size:.95em;color:var(--ink)}
 
 </style>
 </head>
@@ -3631,20 +3650,23 @@ body.pad-open .toast{top:auto;bottom:18px}
 <!-- 2 · the exam -->
 <div id="scrExam" class="hidden">
   <div class="bar">
-    <span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span>
+    <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span></div><span class="saved" id="bSaved"></span></div>
     <span class="grow"></span>
-    <span class="saved" id="bSaved"></span>
-    <button class="btn" id="bMathKb" title="Show the maths keyboard when you type maths">√x Maths keyboard</button>
-    <button class="btn" id="bAccents" title="French accents: é è ê à ç …">é Accents</button>
-    <button class="btn" id="bView" title="Text size, spacing, colours, easy-read fonts">Aa</button>
-    <button class="btn hidden" id="bCalc" title="Calculator">🧮 Calculator</button>
-    <button class="btn hidden" id="bRuler" title="Reading ruler: a band that follows the line you are reading">📏 Ruler</button>
-    <button class="btn hidden" id="bHigh" title="Highlighter: select words in a question to highlight them">🖍 Highlight</button>
-    <button class="btn" id="bTeacher" title="For the teacher">👩‍🏫</button>
-    <span class="timer hidden" id="bTimer" title="Time left"></span>
-    <button class="btn hidden" id="bReadAll" title="Read the paper aloud from the beginning">▶ Read from the start</button>
-    <button class="btn danger" id="bEnd">End the test</button>
-    <button class="btn danger hidden" id="bFinish">Finish</button>
+    <div class="tools">
+      <button class="btn" id="bMathKb" title="Show the maths keyboard when you type maths" aria-label="Maths keyboard">√x<span class="t"> Maths keyboard</span></button>
+      <button class="btn" id="bAccents" title="French accents: é è ê à ç …" aria-label="Accents">é<span class="t"> Accents</span></button>
+      <button class="btn" id="bView" title="Text size, spacing, colours, easy-read fonts" aria-label="Text and colours">Aa</button>
+      <button class="btn hidden" id="bCalc" title="Calculator" aria-label="Calculator">🧮<span class="t"> Calculator</span></button>
+      <button class="btn hidden" id="bRuler" title="Reading ruler: a band that follows the line you are reading" aria-label="Reading ruler">📏<span class="t"> Ruler</span></button>
+      <button class="btn hidden" id="bHigh" title="Highlighter: select words in a question to highlight them" aria-label="Highlighter">🖍<span class="t"> Highlight</span></button>
+      <button class="btn hidden" id="bReadAll" title="Read the paper aloud from the beginning">▶ Read from the start</button>
+    </div>
+    <div class="endbox">
+      <span class="timer hidden" id="bTimer" title="Time left"></span>
+      <button class="btn" id="bTeacher" title="For the teacher" aria-label="For the teacher">👩‍🏫</button>
+      <button class="btn danger" id="bEnd">End the test</button>
+      <button class="btn danger hidden" id="bFinish">Finish</button>
+    </div>
   </div>
   <div class="wrap">
     <nav class="nav" aria-label="Questions"><h4>Questions</h4><div class="grid" id="navGrid"></div>
@@ -3900,14 +3922,55 @@ const DB = (() => {
 })();
 const RUN = () => "run:" + EXAM.examId, DONE = () => "done:" + EXAM.examId;
 
+/* drawings' pictures are kept apart from the rest, locked once when a drawing changes: the save every 3 s stays small and quick */
+let PICS = {};                                   // picture id → locked picture
+const PICS_K = () => "pics:" + EXAM.examId;
+const drawBlocks = () => { const out = []; for(const A of Object.values((ST && ST.answers) || {})) for(const ar of Object.values(A.areas || {})) for(const b of ar || []) if(b && b.t === "draw") out.push(b); return out; };
+const lightST = () => JSON.parse(JSON.stringify(ST, (k, v) => k === "png" ? undefined : v));
+async function savePics(){
+  const used = new Set(); let ch = false;
+  for(const b of drawBlocks()){ if(!b.png){ delete b.pid; continue; }
+    if(!b.pid || !PICS[b.pid]){ b.pid = b.pid || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); PICS[b.pid] = await BC.lock(CK, b.png); ch = true; }
+    used.add(b.pid); }
+  for(const k of Object.keys(PICS)) if(!used.has(k)){ delete PICS[k]; ch = true; }
+  if(ch) await DB.set(PICS_K(), PICS);
+}
+// after reopening (or carrying on from a backup): the pictures come back from where they were kept
+async function restorePics(src){
+  PICS = Object.assign({}, (await DB.get(PICS_K())) || {}, src || {});
+  for(const b of drawBlocks()) if(b.pid && !b.png && PICS[b.pid]){ try{ b.png = await BC.unlock(CK, PICS[b.pid]); }catch(e){ console.warn("picture", e); } }
+  if(src && Object.keys(src).length) await DB.set(PICS_K(), PICS);
+}
+/* the same test opened in a second window: the newest window carries on, the older one stops saving and says so */
+const ME = Math.random().toString(36).slice(2);
+let MINE = 0, ELSEWHERE = false;
+async function otherWindow(){
+  if(!ST || !MINE || ELSEWHERE) return ELSEWHERE;
+  const cur = await DB.get(RUN());
+  if(cur && cur.owner && cur.owner !== ME && (cur.claimed || 0) > MINE){ elsewhere(); return true; }
+  return false;
+}
+function elsewhere(){
+  if(ELSEWHERE) return; ELSEWHERE = true;
+  try{ guardStop(); }catch(_){}
+  try{ if(window.mathVirtualKeyboard) mathVirtualKeyboard.hide(); }catch(_){}
+  ["#scrLock", "#scrTimeUp", "#scrBreak"].forEach(s => { const e = $(s); if(e) e.classList.add("hidden"); });
+  const d = document.createElement("div"); d.className = "screen elsewhere"; d.id = "scrElsewhere";
+  d.innerHTML = `<div class="box"><div class="bee">🪟</div><h1>This test is open in another window</h1><p>Carry on in the other window: your answers are there. You can close this one.</p></div>`;
+  document.body.appendChild(d);
+}
+try{ const bc = new BroadcastChannel("bee-test"); bc.onmessage = e => { if(EXAM && e.data && e.data.examId === EXAM.examId && e.data.me !== ME) setTimeout(otherWindow, 400); }; window.__beeBC = bc; }catch(_){}
+setInterval(() => { if(ST && !ST.endedAt && !dirty) otherWindow(); }, 3000);
 let saving = false;
 async function saveNow(){
-  if(!ST || !CK || saving) return;
+  if(!ST || !CK || saving || ELSEWHERE) return;
+  if(await otherWindow()) return;
   saving = true;
   try{
     dirty = false; ST.savedAt = now();
-    const box = await BC.lock(CK, ST);
-    const kept = await DB.set(RUN(), { name: ST.name, startedAt: ST.startedAt, ended: !!ST.endedAt, box });
+    await savePics();
+    const box = await BC.lock(CK, lightST());
+    const kept = await DB.set(RUN(), { name: ST.name, startedAt: ST.startedAt, ended: !!ST.endedAt, box, owner: ME, claimed: MINE });
     if(!kept){ $("#bSaved").textContent = "⚠ NOT saved on this device"; $("#bSaved").classList.add("bad"); $("#bSaved").title = "This file is open in a preview, so answers can't be kept here. Ask your teacher."; if(window.backupTick) backupTick(box); return; }
     $("#bSaved").classList.remove("bad");
     if(window.backupTick) backupTick(box);
@@ -4552,7 +4615,7 @@ async function openPad(aid, b){
   pad.querySelector("[data-done]").onclick = () => {
     sel = null; paint();                       // no selection box in the saved picture
     if(canPaper) b.paper = paper;
-    b.ops = ops; b.png = ops.length ? cv.toDataURL("image/png") : null; b.w = W; b.h = H;
+    b.ops = ops; b.png = ops.length ? cv.toDataURL("image/png") : null; b.w = W; b.h = H; delete b.pid;   // a new picture: kept again at the next save
     closePad(); changed(); renderArea(aid); renderNav();
   };
 }
@@ -4690,7 +4753,7 @@ document.addEventListener("keydown", e => {
 // "checks" (countdown plus a time check every 15 minutes). A rest break pauses it.
 function tick(){
   clockCheck();
-  if(!ST || ST.endedAt || !EXAM.timeMin) return;
+  if(!ST || ST.endedAt || !EXAM.timeMin || ELSEWHERE) return;
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");
   t.textContent = ST.breakAt ? "☕ paused" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
@@ -6044,9 +6107,14 @@ function beeGraphUI(box, S){
 
 /* ---- start → test → end ---- */
 let RESUME = null, saveDir = null, lastBackup = 0, picking = false;
-const fileStem = (...parts) => parts.flat().filter(Boolean).map(p => String(p).normalize("NFC")
-  .replace(/[\\/:*?"<>|()\[\]{}#%&+,;=@!$'`~^]+/g, " ").trim().replace(/\s*[-–—]\s*/g, "-").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, ""))
-  .filter(Boolean).join("_").slice(0, 110) || "exam";
+const fileStem = (...parts) => {
+  const ps = parts.flat().filter(Boolean).map(p => String(p).normalize("NFC")
+    .replace(/[\\/:*?"<>|()\[\]{}#%&+,;=@!$'`~^]+/g, " ").trim().replace(/\s*[-–—]\s*/g, "-").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, "")).filter(Boolean);
+  if(!ps.length) return "exam";
+  // a long title is shortened, never the end: the student's name and "answers", "backup"… always stay whole
+  const rest = ps.slice(1).map(x => x.slice(0, 40).replace(/-$/, "")), room = Math.max(24, 110 - rest.reduce((t, x) => t + x.length + 1, 0));
+  return [ps[0].slice(0, room).replace(/-$/, ""), ...rest].join("_");
+};
 function saveFile(text, name, type){
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type || "application/json" })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
@@ -6163,6 +6231,7 @@ $("#stGo").onclick = async () => {
     CK = key;
     if(RESUME){
       ST = await BC.unlock(CK, RESUME.box);
+      await restorePics(RESUME.pics);
       const gap = now() - (ST.savedAt || now());
       logEv(RESUME.where === "this computer" ? "test reopened" : "carried on from a backup (another computer)", { ms: gap });
       if(ST.locked){ ST.locked = null; logEv("unlocked by teacher (start code)"); }
@@ -6180,7 +6249,9 @@ $("#stGo").onclick = async () => {
 };
 function startExam(){
   const RO = READ_ONLY();
-  $("#bTitle").textContent = EXAM.title; $("#bWho").textContent = RO ? "· read-aloud version" : "· " + ST.name + (ST.cls ? " · " + ST.cls : "");
+  MINE = Date.now();                                   // this window now holds the test (an older window of it stops)
+  try{ window.__beeBC && window.__beeBC.postMessage({ examId: EXAM.examId, me: ME }); }catch(_){}
+  $("#bTitle").textContent = EXAM.title; $("#bTitle").title = EXAM.title; $("#bWho").textContent = RO ? "· read-aloud version" : "· " + ST.name + (ST.cls ? " · " + ST.cls : "");
   ["#bMathKb", "#bAccents", "#bEnd"].forEach(s => $(s).classList.toggle("hidden", RO));
   $("#bFinish").classList.toggle("hidden", !RO);
   $("#bReadAll").classList.toggle("hidden", !(RO || EXAM.readAloud));
@@ -6217,7 +6288,7 @@ window.backupTick = async box => {
   lastBackup = now();
   try{
     const f = await saveDir.getFileHandle(fileStem(EXAM.title, ST.name, "backup") + ".bee-backup", { create: true });
-    const w = await f.createWritable(); await w.write(JSON.stringify({ bee: "backup", v: 1, examId: EXAM.examId, name: ST.name, savedAt: now(), box })); await w.close();
+    const w = await f.createWritable(); await w.write(JSON.stringify({ bee: "backup", v: 1, examId: EXAM.examId, name: ST.name, savedAt: now(), box, pics: PICS })); await w.close();
     window.lastFolderSave = now();
   }catch(e){ console.warn("backup", e); }
 };
@@ -6231,7 +6302,7 @@ $("#stBackup").onclick = () => {
       const o = JSON.parse(await inp.files[0].text());
       if(o.bee !== "backup" || !o.box) throw new Error("This isn't a BEE backup file.");
       if(o.examId !== EXAM.examId) throw new Error("This backup is from a different test.");
-      setResume({ name: o.name, box: o.box }, "backup"); $("#stErr").textContent = "";
+      setResume({ name: o.name, box: o.box, pics: o.pics || null }, "backup"); $("#stErr").textContent = "";
       toast("Backup found for " + o.name + ". Your teacher types the start code to carry on.", 5000);
     }catch(e){ $("#stErr").textContent = e.message; }
     inp.remove();
@@ -6264,13 +6335,14 @@ async function finishReading(by){
 }
 async function endTest(by){
   if(READ_ONLY()) return finishReading(by);
-  if(!ST || ST.endedAt) return;
+  if(!ST || ST.endedAt || ELSEWHERE || await otherWindow()) return;
   ST.endedAt = now(); ST.endedBy = by; logEv("ended", { by });
   if(ST.breakAt){ ST.paused = (ST.paused || 0) + now() - ST.breakAt; ST.breakAt = null; }
   guardStop(); stopReading(); $("#scrLock").classList.add("hidden"); $("#scrBreak").classList.add("hidden"); $$(".modal").forEach(m => m.classList.add("hidden"));
   if(window.mathVirtualKeyboard) try{ mathVirtualKeyboard.hide(); }catch(_){}
   const payload = { examId: EXAM.examId, name: ST.name, cls: ST.cls, startedAt: ST.startedAt, endedAt: ST.endedAt, endedBy: by,
-    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, log: ST.log, answers: ST.answers, flags: ST.flags, prefs: ST.prefs, ua: ST.ua,
+    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, log: ST.log, answers: JSON.parse(JSON.stringify(ST.answers, (k, v) => k === "ops" || k === "pid" ? undefined : v)), flags: ST.flags,   // the pictures, without the strokes behind them (only needed to change a drawing)
+    prefs: ST.prefs, ua: ST.ua,
     paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
   const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
   const name = fileStem(EXAM.title, ST.name) + ".bee-answers", text = JSON.stringify(file);

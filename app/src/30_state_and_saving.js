@@ -317,9 +317,14 @@ let svResolve = null, svOpts = {};
 // file names: "/" "\\" "|" ":" become " - ", other characters computers refuse are dropped
 // compact file names: words joined with "-", parts with "_", no brackets or spaces
 // fileStem("Integrated Studies", "End-of-Term Examination", "Version A") → "Integrated-Studies_End-of-Term-Examination_Version-A"
-const fileStem = (...parts) => parts.flat().filter(Boolean).map(p => String(p).normalize("NFC")
-  .replace(/[\\/:*?"<>|()\[\]{}#%&+,;=@!$'`~^]+/g, " ").trim().replace(/\s*[-–—]\s*/g, "-").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, ""))
-  .filter(Boolean).join("_").slice(0, 110) || "exam";
+const fileStem = (...parts) => {
+  const ps = parts.flat().filter(Boolean).map(p => String(p).normalize("NFC")
+    .replace(/[\\/:*?"<>|()\[\]{}#%&+,;=@!$'`~^]+/g, " ").trim().replace(/\s*[-–—]\s*/g, "-").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, "")).filter(Boolean);
+  if(!ps.length) return "exam";
+  // a long title is shortened, never the end: the student's name and "answers", "backup"… always stay whole
+  const rest = ps.slice(1).map(x => x.slice(0, 40).replace(/-$/, "")), room = Math.max(24, 110 - rest.reduce((t, x) => t + x.length + 1, 0));
+  return [ps[0].slice(0, room).replace(/-$/, ""), ...rest].join("_");
+};
 const cleanName = t => String(t || "").replace(/\.exam\.json$|\.json$|\.pdf$/i, "")
   .replace(/\s*[\\/|:]+\s*/g, " - ").replace(/[*?"<>]+/g, "").replace(/(\s-\s*)+(?=-|$)/g, "").replace(/(\s-\s)+/g, " - ")
   .replace(/\s+/g, " ").replace(/^[\s.-]+|[\s.-]+$/g, "").slice(0, 120);

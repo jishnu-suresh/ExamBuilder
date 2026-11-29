@@ -1,8 +1,13 @@
 /* ---- start → test → end ---- */
 let RESUME = null, saveDir = null, lastBackup = 0, picking = false;
-const fileStem = (...parts) => parts.flat().filter(Boolean).map(p => String(p).normalize("NFC")
-  .replace(/[\\/:*?"<>|()\[\]{}#%&+,;=@!$'`~^]+/g, " ").trim().replace(/\s*[-–—]\s*/g, "-").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, ""))
-  .filter(Boolean).join("_").slice(0, 110) || "exam";
+const fileStem = (...parts) => {
+  const ps = parts.flat().filter(Boolean).map(p => String(p).normalize("NFC")
+    .replace(/[\\/:*?"<>|()\[\]{}#%&+,;=@!$'`~^]+/g, " ").trim().replace(/\s*[-–—]\s*/g, "-").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, "")).filter(Boolean);
+  if(!ps.length) return "exam";
+  // a long title is shortened, never the end: the student's name and "answers", "backup"… always stay whole
+  const rest = ps.slice(1).map(x => x.slice(0, 40).replace(/-$/, "")), room = Math.max(24, 110 - rest.reduce((t, x) => t + x.length + 1, 0));
+  return [ps[0].slice(0, room).replace(/-$/, ""), ...rest].join("_");
+};
 function saveFile(text, name, type){
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type || "application/json" })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
@@ -119,6 +124,7 @@ $("#stGo").onclick = async () => {
     CK = key;
     if(RESUME){
       ST = await BC.unlock(CK, RESUME.box);
+      await restorePics(RESUME.pics);
       const gap = now() - (ST.savedAt || now());
       logEv(RESUME.where === "this computer" ? "test reopened" : "carried on from a backup (another computer)", { ms: gap });
       if(ST.locked){ ST.locked = null; logEv("unlocked by teacher (start code)"); }
@@ -136,7 +142,9 @@ $("#stGo").onclick = async () => {
 };
 function startExam(){
   const RO = READ_ONLY();
-  $("#bTitle").textContent = EXAM.title; $("#bWho").textContent = RO ? "· read-aloud version" : "· " + ST.name + (ST.cls ? " · " + ST.cls : "");
+  MINE = Date.now();                                   // this window now holds the test (an older window of it stops)
+  try{ window.__beeBC && window.__beeBC.postMessage({ examId: EXAM.examId, me: ME }); }catch(_){}
+  $("#bTitle").textContent = EXAM.title; $("#bTitle").title = EXAM.title; $("#bWho").textContent = RO ? "· read-aloud version" : "· " + ST.name + (ST.cls ? " · " + ST.cls : "");
   ["#bMathKb", "#bAccents", "#bEnd"].forEach(s => $(s).classList.toggle("hidden", RO));
   $("#bFinish").classList.toggle("hidden", !RO);
   $("#bReadAll").classList.toggle("hidden", !(RO || EXAM.readAloud));
@@ -173,7 +181,7 @@ window.backupTick = async box => {
   lastBackup = now();
   try{
     const f = await saveDir.getFileHandle(fileStem(EXAM.title, ST.name, "backup") + ".bee-backup", { create: true });
-    const w = await f.createWritable(); await w.write(JSON.stringify({ bee: "backup", v: 1, examId: EXAM.examId, name: ST.name, savedAt: now(), box })); await w.close();
+    const w = await f.createWritable(); await w.write(JSON.stringify({ bee: "backup", v: 1, examId: EXAM.examId, name: ST.name, savedAt: now(), box, pics: PICS })); await w.close();
     window.lastFolderSave = now();
   }catch(e){ console.warn("backup", e); }
 };
@@ -187,7 +195,7 @@ $("#stBackup").onclick = () => {
       const o = JSON.parse(await inp.files[0].text());
       if(o.bee !== "backup" || !o.box) throw new Error("This isn't a BEE backup file.");
       if(o.examId !== EXAM.examId) throw new Error("This backup is from a different test.");
-      setResume({ name: o.name, box: o.box }, "backup"); $("#stErr").textContent = "";
+      setResume({ name: o.name, box: o.box, pics: o.pics || null }, "backup"); $("#stErr").textContent = "";
       toast("Backup found for " + o.name + ". Your teacher types the start code to carry on.", 5000);
     }catch(e){ $("#stErr").textContent = e.message; }
     inp.remove();
@@ -220,13 +228,14 @@ async function finishReading(by){
 }
 async function endTest(by){
   if(READ_ONLY()) return finishReading(by);
-  if(!ST || ST.endedAt) return;
+  if(!ST || ST.endedAt || ELSEWHERE || await otherWindow()) return;
   ST.endedAt = now(); ST.endedBy = by; logEv("ended", { by });
   if(ST.breakAt){ ST.paused = (ST.paused || 0) + now() - ST.breakAt; ST.breakAt = null; }
   guardStop(); stopReading(); $("#scrLock").classList.add("hidden"); $("#scrBreak").classList.add("hidden"); $$(".modal").forEach(m => m.classList.add("hidden"));
   if(window.mathVirtualKeyboard) try{ mathVirtualKeyboard.hide(); }catch(_){}
   const payload = { examId: EXAM.examId, name: ST.name, cls: ST.cls, startedAt: ST.startedAt, endedAt: ST.endedAt, endedBy: by,
-    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, log: ST.log, answers: ST.answers, flags: ST.flags, prefs: ST.prefs, ua: ST.ua,
+    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, log: ST.log, answers: JSON.parse(JSON.stringify(ST.answers, (k, v) => k === "ops" || k === "pid" ? undefined : v)), flags: ST.flags,   // the pictures, without the strokes behind them (only needed to change a drawing)
+    prefs: ST.prefs, ua: ST.ua,
     paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
   const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
   const name = fileStem(EXAM.title, ST.name) + ".bee-answers", text = JSON.stringify(file);

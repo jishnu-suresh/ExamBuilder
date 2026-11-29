@@ -64,12 +64,14 @@ Too many buttons? Click **🍯🐝** at the top to switch to **🌱 Basic** mode
 Students can also answer on a laptop, offline. You make the exam in BEE as usual; Chrome or Edge on the student laptops works best.
 
 1. **Make the file:** ⬇ Download → 👩‍🏫 Teacher → **💻 Computer version** (switch off 🌱 Basic mode if you don't see it). Choose the time and options, then download. The first time on a computer, BEE asks for the **school key** file and its password: **ask Jishnu**.
-2. **Note the two codes** on the 🖨 invigilator sheet: the **start code** (give it to students when the exam starts) and the **teacher code** (keep it to yourself).
+2. **Note the two codes** on the 🖨 invigilator sheet (it downloads with the file): the **start code** (give it to students when the exam starts) and the **teacher code** (keep it to yourself).
 3. **Put the file on each laptop**, for example with a USB stick. Students double-click it, type their name and the start code, and the test opens full screen.
    - **Exams on iPads:** difficult to monitor, so I don't recommend them at all; use laptops. There is a workaround if you really need one: **ask Jishnu**.
 4. **During the test:** if a student leaves the test window, or presses **Cmd**, **Ctrl** or the **Windows** key (alone or with any key), it beeps and locks until you type the teacher code. Shift and Option/AltGr work as usual for typing; copy and paste are off. The teacher menu lets you add time or end the test for one student.
 5. **When time is up**, the screen asks the student to raise their hand. Type the teacher code, then add time or **Finish**: the answers are saved as one `.bee-answers` file.
 6. **Mark:** collect the answer files and open them with ⬇ Download → 👩‍🏫 Teacher → **📥 Student answers**. Each becomes a PDF of the paper with the student's answers in blue.
+
+**✏️ The drawing pad** (on by default in the 💻 Computer version window): students sketch, draw graphs and label pictures with a pen, straight lines, ➝ arrows, ▭ boxes, ◯ circles and 🅃 text (with ∑ Maths for fractions and powers). ✋ Move drags or deletes anything drawn, and ⌫ the eraser rubs out part of a pen line or a whole shape. On a plain drawing they choose the paper: blank, grid, dots or lined.
 
 **🔊 Read aloud in your own voice.** In the 💻 Computer version window, press **🎙️ Record…** and read each question once (● Record, then ■ Stop). Students then hear you instead of the computer voice, on every laptop, even offline. Don't say the question number, and read multiple-choice options too. If you change a question afterwards, BEE marks its recording **⚠ text changed**: record it again, or press ✓ Still right. Anything you don't record is read by the computer voice (most natural in Microsoft Edge with internet).
 

@@ -131,7 +131,7 @@ document.addEventListener("keydown", e => {
 // "checks" (countdown plus a time check every 15 minutes). A rest break pauses it.
 function tick(){
   clockCheck();
-  if(!ST || ST.endedAt || !EXAM.timeMin) return;
+  if(!ST || ST.endedAt || !EXAM.timeMin || ELSEWHERE) return;
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");
   t.textContent = ST.breakAt ? "☕ paused" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);

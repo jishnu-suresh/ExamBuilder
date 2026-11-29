@@ -17,8 +17,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 .btn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:.45em .9em;cursor:pointer;font-size:.9em;line-height:1.3}
 .btn:hover{border-color:var(--gold)}
-.btn.primary{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
-.btn.primary:hover{background:var(--gold-d)}
+.btn.primary{background:#94701F;border-color:#94701F;color:#fff;font-weight:600}
+.btn.primary:hover{background:#7C5C18}
 .btn.danger{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 .btn.big{font-size:1.05em;padding:.7em 1.4em}
 .btn.on{background:var(--gold-l);border-color:var(--gold)}
@@ -244,7 +244,7 @@ body.ruler-on #bRuler{background:var(--gold-l);border-color:var(--gold)}
 .bc-k{font:inherit;font-size:.95em;padding:8px 2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
 .bc-k:hover{filter:brightness(.97)}
 .bc-k.d{background:var(--paper);font-weight:600;font-size:1.05em}
-.bc-k.eq{background:var(--gold);color:#fff;border-color:var(--gold-d);font-weight:700}
+.bc-k.eq{background:#94701F;color:#fff;border-color:#7C5C18;font-weight:700}
 .bc-k.c{color:var(--red)}
 .bc-k.on{background:var(--gold-l);border-color:var(--gold)}
 /* BEEcalc Graphing */
@@ -340,3 +340,22 @@ body.pad-open .toast{top:auto;bottom:18px}
   .pad .sw{width:30px;height:30px}
   .txtbox .symbar button{min-width:36px;height:34px}
 }
+.screen.elsewhere{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center}
+/* v3.4: the top bar in one tidy row — who and "saved" on the left, the tools, then the clock, the teacher and End on the right */
+.bar{flex-wrap:nowrap;gap:10px}
+.bar .idbox{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.bar .idline{display:flex;align-items:baseline;gap:6px;min-width:0}
+.bar .ttl{max-width:30vw}
+.bar .saved{font-size:.74em}
+.bar .tools{display:flex;gap:6px;align-items:center;flex:none}
+.bar .endbox{display:flex;gap:8px;align-items:center;flex:none;padding-left:10px;border-left:1px solid var(--line)}
+.bar .timer{font-size:1.15em}
+@media (max-width:1480px){ .bar .tools .t{display:none} .bar .tools .btn{min-width:38px;justify-content:center} }
+/* tablets: the tools get a row of their own under the name and the clock */
+@media (max-width:1000px){ .bar{flex-wrap:wrap} .bar .grow{display:none} .bar .idbox{flex:1} .bar .tools{order:3;width:100%;justify-content:flex-start} .bar .tools .t{display:inline} }
+/* notices show at the bottom, never over the top bar's buttons */
+.toast{top:auto;bottom:18px}
+.bar .tools .btn{flex:none;white-space:nowrap}
+@media (max-width:1000px){ .bar .tools{flex-wrap:wrap} }
+@media (max-width:1000px){ .bar .tools .t{display:none} #bMathKb .t{display:inline} }
+#tCalc{display:block;width:100%;max-width:22em;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:.45em .6em;background:var(--paper);font:inherit;font-size:.95em;color:var(--ink)}

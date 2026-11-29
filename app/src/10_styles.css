@@ -22,8 +22,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .topbar .sp{flex:1}
 .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
 .btn:hover{border-color:var(--gold);background:var(--gold-xl)}
-.btn.primary{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:600}
-.btn.primary:hover{background:var(--gold-d);border-color:var(--gold-d)}
+.btn.primary{background:#94701F;border-color:#94701F;color:#fff;font-weight:600}   /* a gold dark enough for white text (4.6:1) */
+.btn.primary:hover{background:#7C5C18;border-color:#7C5C18}
 .btn.sm{padding:4px 9px;font-size:13px;border-radius:7px}
 .btn.icon{padding:4px 7px;font-size:13px;border-radius:7px;min-width:30px;justify-content:center}
 .btn.danger:hover{border-color:var(--danger);color:var(--danger);background:#fdf1ee}
@@ -281,7 +281,7 @@ label.f .sv-name input,.sv-name input{flex:1;border:0!important;outline:0;box-sh
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
 .seg button{border:0;background:#fff;padding:6px 11px;cursor:pointer;font-size:13px;border-right:1px solid var(--line)}
 .seg button:last-child{border-right:0}
-.seg button.on{background:var(--gold);color:#fff;font-weight:600}
+.seg button.on{background:#94701F;color:#fff;font-weight:600}
 .modal .box.wide{max-width:1100px}
 .ocr-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
 @media (max-width:800px){.ocr-grid{grid-template-columns:1fr}}
@@ -361,7 +361,7 @@ math-field:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(181,1
 .tile-add:hover{border-color:var(--gold);background:var(--gold-xl)}
 .tile-add .ic{font-size:18px}
 .tile-add b{font-size:13.5px;white-space:nowrap}
-.tile-add.main{background:var(--gold);border-color:var(--gold);color:#fff}
+.tile-add.main{background:#94701F;border-color:#94701F;color:#fff}
 .tile-add.main .hint{color:#FFF3D6}
 .tile-add.main:hover{background:var(--gold-d)}
 .paste-help{display:flex;flex-direction:column;gap:3px;background:var(--gold-xl);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 10px;font-size:13.5px}
@@ -371,7 +371,7 @@ math-field:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(181,1
 .start-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 14px;cursor:pointer}
 .start-btn span{font-size:12.5px;color:var(--muted)}
 .start-btn:hover{border-color:var(--gold);background:var(--gold-xl)}
-.start-btn.primary{background:var(--gold);border-color:var(--gold);color:#fff}
+.start-btn.primary{background:#94701F;border-color:#94701F;color:#fff}
 .start-btn.primary span{color:#FFF3D6}
 .fmtbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .fmtbar button{border:1px solid var(--line);background:#fff;border-radius:6px;min-width:28px;height:26px;padding:0 7px;cursor:pointer;font:14px/1 Georgia,serif;color:var(--ink)}
@@ -560,3 +560,10 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
   .btn.sm, .btn.icon, .q-tools .btn, .top .btn{min-height:34px;min-width:34px}
   .modal .btn{min-height:34px}
 }
+/* v3.4: a question with characters the printed paper can't show */
+.card .noprint{margin-top:8px;padding:7px 11px;border-radius:9px;background:#FFF6DD;border:1px solid #EBD39A;color:#6B5212;font-size:13px;line-height:1.45}
+/* v3.4: the calculator choice looks like the other choices in the window */
+#stuCalcRow{display:grid;grid-template-columns:auto minmax(0, 260px) 1fr;align-items:center;gap:6px 10px;margin-top:6px}
+#stuCalcRow select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;font-size:14.5px}
+#stuCalcRow select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(181,137,46,.15);outline:none}
+#stuCalcRow .hint{grid-column:1 / -1;font-size:12.5px}

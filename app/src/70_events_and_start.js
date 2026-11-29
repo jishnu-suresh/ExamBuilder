@@ -412,6 +412,13 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-11-29-v3.4", title: "v3.4 · November 2026", items: [
+    "⚠ <b>Nothing disappears from the paper in silence.</b> Emoji such as ✅ ❌ 👉 ⭐ print as ✓ ✗ → ★. Anything else the paper can't print (other emoji, Arabic, Chinese…) is named in a note on the question.",
+    "🪟 <b>A test opened twice</b> on the same laptop: the newest window carries on with the answers so far, and the older one stops and says so. Nothing typed is lost.",
+    "✏️ <b>Lighter saving of drawings:</b> a drawing is stored again only when it changes, so tests with many drawings stay quick (saving is about 7 times faster), and the answers file no longer carries the strokes behind each drawing.",
+    "🧑‍🎓 <b>A tidier top bar for students:</b> name and \"saved\" on the left, the tools in the middle, then the clock, 👩‍🏫 and End the test on the right. Notices now show at the bottom of the screen.",
+    "Smaller things: darker gold buttons (easier to read), neater calculator choices, long exam titles no longer cut \"answers\" off file names."
+  ] },
   { id: "2026-11-29-v3.3", title: "v3.3 · November 2026", items: [
     "⌫ <b>A better eraser</b> on the students' drawing pad: it rubs out the part of a pen line it touches, and takes away a whole line, shape or text. Moving a drawing later never brings back what was rubbed out.",
     "✏️ The drawing pad's tools fit on <b>one row</b>: thickness (● ▾) and Paper (▢ ▾) are small menus. Notices now show at the bottom, away from the tools.",
