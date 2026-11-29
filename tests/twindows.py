@@ -12,7 +12,7 @@ def ok(name, cond, info=""):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="WIND-2345", tcode="135790")
+        c, pg, errs, d = await make_student_file(b, code="WIND-2345", tcode="TCHR-7531")
         f = os.path.join(OUT, "windows_exam.html"); await d.save_as(f); await c.close()
         cx = await b.new_context(viewport={"width": 1280, "height": 860}); a = await cx.new_page(); ea = []; a.on("pageerror", lambda e: ea.append(str(e)))
         await a.goto("file://" + f); await a.wait_for_timeout(1300)

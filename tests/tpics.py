@@ -73,7 +73,7 @@ async def main():
           const d1 = __exam.buildPDF(); it.text = t0.replace(' | wrap', ''); const d2 = __exam.buildPDF(); it.text = t0; return [d1.__pageOf.q5, d2.__pageOf.q5, d1.getNumberOfPages(), d2.getNumberOfPages()]; })()""")
         ok("the PDF is made with text beside the picture", h[0] >= 1 and not errs, [h, errs[:2]])
         # the student file
-        await pg.evaluate("loadDemo"); c, sp0, e0, d = await make_student_file(b, code="PICS-2345", tcode="246802", setup="(" + EXAM + ")(true); S.items.find(x => x.id === 'q5').text = S.items.find(x => x.id === 'q5').text.replace('left', 'left')")
+        await pg.evaluate("loadDemo"); c, sp0, e0, d = await make_student_file(b, code="PICS-2345", tcode="LOCK-2468", setup="(" + EXAM + ")(true); S.items.find(x => x.id === 'q5').text = S.items.find(x => x.id === 'q5').text.replace('left', 'left')")
         f = os.path.join(OUT, "pics_exam.html"); await d.save_as(f); await c.close()
         sc, sp, serrs = await student(b, f)
         await sp.fill("#stName", "Ana"); await sp.fill("#stCode", "PICS-2345"); await sp.click("#stGo"); await sp.wait_for_timeout(2500)

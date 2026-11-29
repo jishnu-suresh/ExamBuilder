@@ -271,3 +271,14 @@ $("#labApply").onclick = () => {
   }
   $("#labModal").classList.remove("open"); render(); changed();
 };
+
+// 🔀 shuffling moves questions: one that says "question 3", "Q2" or "the question above" may point at the wrong one in Version B
+function verRefs(){
+  const w = $("#verWarn"); if(!w) return;
+  const meta = computeMeta().meta, RE = /\b(?:question|q\.?|exercise|ex\.?)\s*(\d{1,3})\b|\b(?:previous|last|preceding|next|following)\s+question|\bquestion\s+(?:above|below|before)|\b(?:question|exercice)\s+pr[ée]c[ée]dente?/i;
+  const hits = S.items.filter(it => it.type === "q" && RE.test([it.text, ...((it.subs || []).map(s => s.text))].join(" ").replace(/\$[^$]*\$/g, ""))).map(it => meta[it.id]).filter(Boolean);
+  const on = $("#verQ").checked && hits.length;
+  w.classList.toggle("hidden", !on);
+  if(on) w.innerHTML = `⚠ Question${hits.length > 1 ? "s" : ""} <b>${hits.slice(0, 8).join(", ")}${hits.length > 8 ? " …" : ""}</b> mention${hits.length > 1 ? "" : "s"} another question (like "question 3" or "the question above"). After shuffling it may point at a different one. Check ${hits.length > 1 ? "them" : "it"}, or untick "Shuffle the order of the questions".`;
+}
+$("#verQ").addEventListener("change", verRefs);

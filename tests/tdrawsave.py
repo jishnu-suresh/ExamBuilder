@@ -20,7 +20,7 @@ async def draw(sp, q):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="DRAW-2345", tcode="135790", setup=DRAW)
+        c, pg, errs, d = await make_student_file(b, code="DRAW-2345", tcode="TCHR-7531", setup=DRAW)
         f = P("drawsave_exam.html"); await d.save_as(f)
         sc, sp, se = await student(b, f)
         await sp.fill("#stName", "Ada Draw"); await sp.fill("#stCode", "DRAW-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
@@ -51,6 +51,7 @@ async def main():
         # another computer: carry on from the backup
         c2 = await b.new_context(viewport={"width": 1280, "height": 860}); s3 = await c2.new_page(); e3 = []; s3.on("pageerror", lambda e: e3.append(str(e)))
         await s3.goto("file://" + f); await s3.wait_for_timeout(1300)
+        await s3.click("#stTeach summary")
         async with s3.expect_file_chooser() as fc: await s3.click("#stBackup")
         await (await fc.value).set_files(P("drawsave.bee-backup")); await s3.wait_for_timeout(400)
         await s3.fill("#stCode", "DRAW-2345"); await s3.click("#stGo"); await s3.wait_for_selector("#paper textarea"); await s3.wait_for_timeout(500)

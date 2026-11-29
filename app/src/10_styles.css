@@ -567,3 +567,4 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 #stuCalcRow select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;font-size:14.5px}
 #stuCalcRow select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(181,137,46,.15);outline:none}
 #stuCalcRow .hint{grid-column:1 / -1;font-size:12.5px}
+.ver-warn{padding:8px 12px;border-radius:9px;background:#FFF6DD;border:1px solid #EBD39A;color:#6B5212;font-size:13.5px;line-height:1.45}

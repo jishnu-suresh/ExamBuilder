@@ -552,7 +552,7 @@ x = 3
     <p class="start-note" id="stNote"></p>
     <div class="start-foot">
       <a href="#" id="stSkip">Continue without a project file</a><span class="dot">·</span><a href="#" id="stWipe" data-wipe>🧹 Shared computer? Remove my exams</a>
-      <div class="start-credit">🐝 BEE <span class="ver">v3.4</span> · Build • Edit • Evaluate · © Jishnu <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
+      <div class="start-credit">🐝 BEE <span class="ver">v3.5</span> · Build • Edit • Evaluate · © Jishnu <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
     </div>
   </div>
 </div>
@@ -564,7 +564,7 @@ x = 3
   <div class="tour-step" id="tourStep"></div><h3 id="tourTitle"></h3><p id="tourText"></p>
   <div class="tour-btns"><a href="#" id="tourSkip">Skip tour</a><span style="flex:1"></span><button class="btn sm" id="tourBack">← Back</button><button class="btn sm primary" id="tourNext">Next →</button></div>
 </div>
-<div class="wm"><span aria-hidden="true">🐝 BEE <span class="ver">v3.4</span> · © Jishnu</span> <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
+<div class="wm"><span aria-hidden="true">🐝 BEE <span class="ver">v3.5</span> · © Jishnu</span> <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
 <!-- VERSIONS -->
 <!-- 💻 COMPUTER VERSION FOR STUDENTS -->
 <div class="modal" id="stuModal">
@@ -604,7 +604,7 @@ x = 3
       <p class="hint" id="stuTotal" style="margin:8px 0 0"></p>
       <div class="fields" style="margin-top:10px">
         <label class="f">Start code <span class="hint">— you type it to start</span><span style="display:flex;gap:6px"><input type="text" id="stuCode" style="font:700 15px ui-monospace,monospace;letter-spacing:.08em"><button class="btn sm" type="button" id="stuCodeNew" title="New code">🔄</button></span></label>
-        <label class="f">Teacher code <span class="hint">— unlocks a locked test</span><span style="display:flex;gap:6px"><input type="text" id="stuTCode" inputmode="numeric" style="font:700 15px ui-monospace,monospace;letter-spacing:.08em"><button class="btn sm" type="button" id="stuTCodeNew" title="New code">🔄</button></span></label>
+        <label class="f">Teacher code <span class="hint">— unlocks a locked test</span><span style="display:flex;gap:6px"><input type="text" id="stuTCode" autocomplete="off" style="font:700 15px ui-monospace,monospace;letter-spacing:.08em"><button class="btn sm" type="button" id="stuTCodeNew" title="New code">🔄</button></span></label>
       </div>
       <p class="hint" style="margin:8px 0 0">Keep both codes away from students. The start code also keeps the questions locked inside the file until the test starts.</p>
       <div class="key-row" id="stuKey"></div>
@@ -623,9 +623,9 @@ x = 3
 <div class="modal" id="ansModal">
   <div class="box" style="max-width:760px">
     <h3>📥 Student answers</h3>
+    <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="ansKey"> <span>Add the answer key for marking: model answers in red under each student answer, and ✓ on the right MCQ options</span></label>
+    <div class="actions" style="justify-content:flex-start;margin:0 0 12px"><button class="btn" id="ansMore">＋ Add more files</button><button class="btn primary" id="ansZip">⬇ All PDFs (ZIP)</button><button class="btn" data-close style="margin-left:auto">Close</button></div>
     <div id="ansList"></div>
-    <label class="hint" style="display:flex;gap:6px;align-items:center;margin:4px 0 0"><input type="checkbox" id="ansKey"> <span>Add the answer key for marking: model answers in red under each student answer, and ✓ on the right MCQ options</span></label>
-    <div class="actions" style="justify-content:flex-end"><button class="btn" id="ansMore">＋ Add more files</button><button class="btn primary" id="ansZip">⬇ All PDFs (ZIP)</button><button class="btn" data-close>Close</button></div>
   </div>
 </div>
 <!-- 🔑 TEACHER KEY -->
@@ -693,6 +693,7 @@ x = 3
     <div class="checks" style="flex-direction:column;gap:8px;margin-top:10px">
       <label><input type="checkbox" id="verQ" checked> Shuffle the order of the questions inside each part</label>
       <label><input type="checkbox" id="verO" checked> Shuffle the MCQ options (“All / None of the above” stay last)</label>
+      <div class="ver-warn hidden" id="verWarn"></div>
       <label><input type="checkbox" id="verK" checked> Also download an answer key for each version</label>
       <label><input type="checkbox" id="verL"> Large print (16 pt, double spacing)</label>
       <label><input type="checkbox" id="verD"> Dyslexia-friendly (easy-read font, 1.5 spacing, cream paper)</label>
@@ -756,7 +757,7 @@ if(window.pdfjsLib){
 <script type="text/plain" id="tess-eng">__TESS_ENG__</script>
 <script>
 "use strict";
-const DEFAULT_LOGO = "__LOGO__", BEE_BUILD = "__BUILD__", BEE_VERSION = "v3.4";   // the version teachers see (raise it for each release)
+const DEFAULT_LOGO = "__LOGO__", BEE_BUILD = "__BUILD__", BEE_VERSION = "v3.5";   // the version teachers see (raise it for each release)
 const GUIDE_HTML = /*__GUIDE__*/"";
 const DEFAULT_LOGO_SIZE = [__LOGO_W__, __LOGO_H__];
 let FONT_R = "__FONT_R__";

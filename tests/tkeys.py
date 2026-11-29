@@ -12,11 +12,11 @@ res = []
 def ok(name, cond, info=""):
     res.append(bool(cond)); print(("PASS " if cond else "FAIL ") + name + ("" if cond else f"   → {info}"))
 
-UNLOCK = "async () => { $('#lkCode').value = '246802'; await $('#lkGo').onclick(); }"
+UNLOCK = "async () => { $('#lkCode').value = 'LOCK-2468'; await $('#lkGo').onclick(); }"
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="KEYS-2345", tcode="246802")
+        c, pg, errs, d = await make_student_file(b, code="KEYS-2345", tcode="LOCK-2468")
         f = os.path.join(OUT, "keys_exam.html"); await d.save_as(f); await c.close()
         sc, sp, serrs = await student(b, f)
         await sp.fill("#stName", "Leo"); await sp.fill("#stCode", "KEYS-2345"); await sp.click("#stGo"); await sp.wait_for_timeout(2500)
@@ -50,7 +50,7 @@ async def main():
         await sp.keyboard.press("Meta"); await sp.wait_for_timeout(200); n = await sp.evaluate("ST.log.filter(l => l.kind === 'left').length")
         await sp.keyboard.press("Control+v"); await sp.wait_for_timeout(200)
         ok("while locked, more presses add nothing", await sp.evaluate("ST.log.filter(l => l.kind === 'left').length") == n)
-        await sp.click("#lkCode"); await sp.keyboard.type("246802"); await sp.click("#lkGo"); await sp.wait_for_timeout(500)
+        await sp.click("#lkCode"); await sp.keyboard.type("LOCK-2468"); await sp.click("#lkGo"); await sp.wait_for_timeout(500)
         ok("the teacher types the code on the lock screen and it opens", not await sp.is_visible("#scrLock"))
         ok("no errors", not serrs and not errs, (serrs + errs)[:3])
         # opened inside a locked-down preview (iPad Files, an app's attachment preview): no storage, no full screen

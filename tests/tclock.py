@@ -14,7 +14,7 @@ def ok(name, cond, info=""):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="CLOK-2345", tcode="246802")
+        c, pg, errs, d = await make_student_file(b, code="CLOK-2345", tcode="LOCK-2468")
         f = os.path.join(OUT, "clock_exam.html"); await d.save_as(f)
         sc, sp, serrs = await student(b, f)
         await sp.fill("#stName", "Tia"); await sp.fill("#stCode", "CLOK-2345"); await sp.click("#stGo"); await sp.wait_for_timeout(2500)

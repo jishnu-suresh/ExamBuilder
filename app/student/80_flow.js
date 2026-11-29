@@ -109,7 +109,7 @@ $("#stGo").onclick = async () => {
   if("showDirectoryPicker" in window && !saveDir && !READ_ONLY() && !window.__noFolderOK && !navigator.webdriver){
     window.__noFolderOK = true;
     err.textContent = "No backup folder yet. Choose a folder or USB stick (button below): a backup copy is rewritten there every minute, so nothing is lost if this laptop stops. Or press Start again to go without.";
-    $("#stSaveRow").classList.add("nudge"); $("#stSaveBtn").focus(); return;
+    $("#stSaveRow").classList.add("nudge"); $("#stTeach").open = true; $("#stSaveBtn").focus(); return;
   }
   const name = $("#stName").value.trim();
   if(!RESUME && !READ_ONLY() && name.length < 2){ err.textContent = "Please type your name first."; $("#stName").focus(); return; }
@@ -180,7 +180,7 @@ window.backupTick = async box => {
   if(!saveDir || now() - lastBackup < 60000 && !ST.endedAt) return;
   lastBackup = now();
   try{
-    const f = await saveDir.getFileHandle(fileStem(EXAM.title, ST.name, "backup") + ".bee-backup", { create: true });
+    const f = await saveDir.getFileHandle(fileStem(EXAM.title, ST.name, ST.cls, "backup") + ".bee-backup", { create: true });
     const w = await f.createWritable(); await w.write(JSON.stringify({ bee: "backup", v: 1, examId: EXAM.examId, name: ST.name, savedAt: now(), box, pics: PICS })); await w.close();
     window.lastFolderSave = now();
   }catch(e){ console.warn("backup", e); }
@@ -238,7 +238,7 @@ async function endTest(by){
     prefs: ST.prefs, ua: ST.ua,
     paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
   const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
-  const name = fileStem(EXAM.title, ST.name) + ".bee-answers", text = JSON.stringify(file);
+  const name = fileStem(EXAM.title, ST.name, ST.cls) + ".bee-answers", text = JSON.stringify(file);
   const done = { name, text, who: ST.name, at: ST.endedAt, by, folder: "" };
   // into the chosen folder; if there is none (or it was unplugged), into Downloads
   if(saveDir){ try{ const f = await saveDir.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(text); await w.close(); done.folder = saveDir.name; }catch(e){ console.warn(e); } }
@@ -267,3 +267,6 @@ function showEnded(done){
   $("#enAgain").onclick = () => saveFile(done.text, done.name);
 }
 boot();
+
+// ⌨️ the first Tab offers a jump past the tools and the question numbers, straight to the first answer
+$("#bSkip").addEventListener("click", e => { e.preventDefault(); const f = $("#paper").querySelector("textarea, input, math-field, [contenteditable=true], button"); if(f){ f.scrollIntoView({ block: "center" }); f.focus(); } });

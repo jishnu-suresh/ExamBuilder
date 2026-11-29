@@ -165,7 +165,7 @@ document.addEventListener("click", e => { if(!e.target.closest(".dl-wrap")) $("#
 $("#dlMenu").addEventListener("click", e => {
   const b = e.target.closest("[data-dl]"); if(!b) return;
   $("#dlMenu").classList.add("hidden");
-  ({ full: () => download(), large: () => download({ large: true }), cover: () => download({ coverOnly: true }), rubric: () => download({ rubricOnly: true }), questions: () => download({ noCover: true }), key: () => download({ key: true }), versions: () => openModal("#verModal"), dys: () => openModal("#dysModal"), student: () => openStudentDialog(), answers: () => pickAnswers() })[b.dataset.dl]();
+  ({ full: () => download(), large: () => download({ large: true }), cover: () => download({ coverOnly: true }), rubric: () => download({ rubricOnly: true }), questions: () => download({ noCover: true }), key: () => download({ key: true }), versions: () => { openModal("#verModal"); verRefs(); }, dys: () => openModal("#dysModal"), student: () => openStudentDialog(), answers: () => pickAnswers() })[b.dataset.dl]();
 });
 $("#btnRefresh").onclick = preview;
 // the Questions menus (⋯, 💬 AI prompts) close when clicking elsewhere or choosing something in them
@@ -412,6 +412,13 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-11-29-v3.5", title: "v3.5 · November 2026", items: [
+    "🔐 <b>A stronger teacher code:</b> 8 letters and digits (like K7MP-3XQ9) instead of 6 digits, so it can't be worked out from the student file. Files you made before keep their code.",
+    "📥 <b>Student answers:</b> the answer-key choice and ⬇ All PDFs (ZIP) are now at the top; students are listed by class and name; a new <b>To look at</b> column shows anything worth checking (trying to paste, the computer's clock set back…); \"Time writing\" leaves out rest breaks. File names include the class.",
+    "🤖 <b>Paste from AI understands more:</b> options A) B) C) become multiple choice without {mcq}, parts a) b) keep their marks, and marks written **(2 marks)** or \"— 2 points\" are picked up.",
+    "🔀 <b>Versions:</b> a question that mentions another one (\"using your answer to question 3\") is named in a note, because shuffling may change which question that is.",
+    "⌨️ For students using the keyboard: the first Tab offers <b>Skip to the first question</b>. On the start screen, the backup and folder buttons are under <b>👩‍🏫 Teacher options</b>."
+  ] },
   { id: "2026-11-29-v3.4", title: "v3.4 · November 2026", items: [
     "⚠ <b>Nothing disappears from the paper in silence.</b> Emoji such as ✅ ❌ 👉 ⭐ print as ✓ ✗ → ★. Anything else the paper can't print (other emoji, Arabic, Chinese…) is named in a note on the question.",
     "🪟 <b>A test opened twice</b> on the same laptop: the newest window carries on with the answers so far, and the older one stops and says so. Nothing typed is lost.",

@@ -3606,6 +3606,14 @@ body.pad-open .toast{top:auto;bottom:18px}
 @media (max-width:1000px){ .bar .tools{flex-wrap:wrap} }
 @media (max-width:1000px){ .bar .tools .t{display:none} #bMathKb .t{display:inline} }
 #tCalc{display:block;width:100%;max-width:22em;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:.45em .6em;background:var(--paper);font:inherit;font-size:.95em;color:var(--ink)}
+.saveto .tchopts{width:100%}
+.saveto .tchopts summary{cursor:pointer;color:var(--muted);font-size:.95em;list-style:none;display:inline-block;padding:2px 0}
+.saveto .tchopts summary::-webkit-details-marker{display:none}
+.saveto .tchopts summary::after{content:" ▾"}
+.saveto .tchopts[open] summary::after{content:" ▴"}
+.saveto .tchopts .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.skip{position:fixed;left:12px;top:-60px;z-index:300;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none}
+.skip:focus{top:10px}
 
 </style>
 </head>
@@ -3636,12 +3644,13 @@ body.pad-open .toast{top:auto;bottom:18px}
     <div class="row hidden" id="stDevRow"><input type="password" id="stDevCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stDevGo">Start anyway</button></div>
     <div class="row">
       <button class="btn primary big" id="stGo">Start the test</button>
-      <span style="flex:1"></span>
-      <button class="btn" id="stBackup" title="Carry on from a backup copy made on another computer">📂 Carry on from a backup</button>
     </div>
     <div class="saveto" id="stSaveRow">
       <div>💾 The answers file and backup copies are saved in: <b id="stSaveName">this computer's Downloads folder</b></div>
-      <button class="btn" type="button" id="stSaveBtn">📁 Choose a folder or USB stick <span class="muted">(teacher)</span></button>
+      <details class="tchopts" id="stTeach"><summary>👩‍🏫 Teacher options</summary>
+        <div class="row"><button class="btn" type="button" id="stSaveBtn">📁 Choose a folder or USB stick</button>
+        <button class="btn" id="stBackup" title="Carry on from a backup copy made on another computer">📂 Carry on from a backup</button></div>
+      </details>
     </div>
   </div>
   <div class="credit">Made with 🐝 BEE<span class="faint"> · © Jishnu</span></div>
@@ -3649,6 +3658,7 @@ body.pad-open .toast{top:auto;bottom:18px}
 
 <!-- 2 · the exam -->
 <div id="scrExam" class="hidden">
+  <a href="#paper" class="skip" id="bSkip">Skip to the first question</a>
   <div class="bar">
     <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span></div><span class="saved" id="bSaved"></span></div>
     <span class="grow"></span>
@@ -3705,7 +3715,7 @@ body.pad-open .toast{top:auto;bottom:18px}
   <div data-acc="overlay"><label>Coloured overlay</label><div class="seg" data-pref="overlay"><button data-v="">None</button><button data-v="yellow" class="ov-y">Yellow</button><button data-v="blue" class="ov-b">Blue</button><button data-v="green" class="ov-g">Green</button><button data-v="pink" class="ov-p">Pink</button><button data-v="peach" class="ov-o">Peach</button></div></div>
   <div data-acc="spacing"><label>Space between letters and words</label><div class="seg" data-pref="letters"><button data-v="">Normal</button><button data-v="wide">Wide</button><button data-v="wider">Wider</button></div></div>
   <label>Mouse pointer and focus</label><div class="seg" data-pref="pointer"><button data-v="">Normal</button><button data-v="big">Big pointer, thick focus outline</button></div>
-  <p class="muted" style="font-size:.8em;margin-top:10px">Keyboard: Tab moves between answers · Alt + ↓ / Alt + ↑ go to the next / previous question.</p>
+  <p class="muted" style="font-size:.8em;margin-top:10px">Keyboard: Tab moves between answers · Alt + ↓ / Alt + ↑ go to the next / previous question. In a multiple-choice question, the arrow keys change your choice, so use Tab to move on.</p>
   <div class="row"><button class="btn primary" data-close>Done</button></div>
 </div></div>
 
@@ -3727,7 +3737,7 @@ body.pad-open .toast{top:auto;bottom:18px}
 <!-- teacher -->
 <div class="modal hidden" id="mTeacher"><div class="box">
   <h2>👩‍🏫 For the teacher</h2>
-  <div id="tCodeRow"><label for="tCode">Teacher code</label><input type="password" id="tCode" class="code" autocomplete="off" inputmode="numeric"><div class="err" id="tErr"></div>
+  <div id="tCodeRow"><label for="tCode">Teacher code</label><input type="password" id="tCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••"><div class="err" id="tErr"></div>
     <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="tOk">OK</button></div></div>
   <div id="tMenu" class="hidden">
     <p class="muted" id="tInfo"></p>
@@ -3764,7 +3774,7 @@ body.pad-open .toast{top:auto;bottom:18px}
   <p><b>Please stop and raise your hand.</b> Your teacher will finish the test with you.</p>
   <p class="muted">Your answers are saved.</p>
   <div id="tuCodeRow">
-    <label for="tuCode">Teacher code</label><input type="password" id="tuCode" class="code" autocomplete="off" inputmode="numeric">
+    <label for="tuCode">Teacher code</label><input type="password" id="tuCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••">
     <div class="err" id="tuErr"></div>
     <div class="row"><button class="btn primary" id="tuGo">Continue</button></div>
   </div>
@@ -3778,7 +3788,7 @@ body.pad-open .toast{top:auto;bottom:18px}
   <h1>The test is locked</h1>
   <p>You left the test screen. <b>Put your hand up and call your teacher.</b></p>
   <p class="muted">Your answers are safe. The clock keeps running.</p>
-  <label for="lkCode">Teacher code</label><input type="password" id="lkCode" class="code" autocomplete="off" inputmode="numeric">
+  <label for="lkCode">Teacher code</label><input type="password" id="lkCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••">
   <div class="err" id="lkErr"></div>
   <div class="row"><button class="btn primary" id="lkGo">Unlock</button></div>
 </div></div>
@@ -6216,7 +6226,7 @@ $("#stGo").onclick = async () => {
   if("showDirectoryPicker" in window && !saveDir && !READ_ONLY() && !window.__noFolderOK && !navigator.webdriver){
     window.__noFolderOK = true;
     err.textContent = "No backup folder yet. Choose a folder or USB stick (button below): a backup copy is rewritten there every minute, so nothing is lost if this laptop stops. Or press Start again to go without.";
-    $("#stSaveRow").classList.add("nudge"); $("#stSaveBtn").focus(); return;
+    $("#stSaveRow").classList.add("nudge"); $("#stTeach").open = true; $("#stSaveBtn").focus(); return;
   }
   const name = $("#stName").value.trim();
   if(!RESUME && !READ_ONLY() && name.length < 2){ err.textContent = "Please type your name first."; $("#stName").focus(); return; }
@@ -6287,7 +6297,7 @@ window.backupTick = async box => {
   if(!saveDir || now() - lastBackup < 60000 && !ST.endedAt) return;
   lastBackup = now();
   try{
-    const f = await saveDir.getFileHandle(fileStem(EXAM.title, ST.name, "backup") + ".bee-backup", { create: true });
+    const f = await saveDir.getFileHandle(fileStem(EXAM.title, ST.name, ST.cls, "backup") + ".bee-backup", { create: true });
     const w = await f.createWritable(); await w.write(JSON.stringify({ bee: "backup", v: 1, examId: EXAM.examId, name: ST.name, savedAt: now(), box, pics: PICS })); await w.close();
     window.lastFolderSave = now();
   }catch(e){ console.warn("backup", e); }
@@ -6345,7 +6355,7 @@ async function endTest(by){
     prefs: ST.prefs, ua: ST.ua,
     paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
   const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
-  const name = fileStem(EXAM.title, ST.name) + ".bee-answers", text = JSON.stringify(file);
+  const name = fileStem(EXAM.title, ST.name, ST.cls) + ".bee-answers", text = JSON.stringify(file);
   const done = { name, text, who: ST.name, at: ST.endedAt, by, folder: "" };
   // into the chosen folder; if there is none (or it was unplugged), into Downloads
   if(saveDir){ try{ const f = await saveDir.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(text); await w.close(); done.folder = saveDir.name; }catch(e){ console.warn(e); } }
@@ -6374,6 +6384,9 @@ function showEnded(done){
   $("#enAgain").onclick = () => saveFile(done.text, done.name);
 }
 boot();
+
+// ⌨️ the first Tab offers a jump past the tools and the question numbers, straight to the first answer
+$("#bSkip").addEventListener("click", e => { e.preventDefault(); const f = $("#paper").querySelector("textarea, input, math-field, [contenteditable=true], button"); if(f){ f.scrollIntoView({ block: "center" }); f.focus(); } });
 
 </script>
 <script>if("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script></body>

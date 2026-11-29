@@ -445,7 +445,7 @@ async def file_menu(b):
 TESTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests")
 sys.path.insert(0, TESTS)
 STU = "/tmp/g/stu"; os.makedirs(STU, exist_ok=True)
-SC, TC = "ABCD-2345", "135790"
+SC, TC = "ABCD-2345", "TCHR-7531"
 STU_SETUP = "() => { $('#stuRead').checked = true; $('#stuRead').dispatchEvent(new Event('change', {bubbles:true})); const d = $('#stuDraw'); if (d) { d.checked = true; d.dispatchEvent(new Event('change', {bubbles:true})); } $('#stuCalc').value = 'graphing'; }"
 READ_SETUP = "() => { const r = document.querySelector('input[name=stuMode][value=read]'); r.checked = true; r.dispatchEvent(new Event('change', {bubbles:true})); }"
 

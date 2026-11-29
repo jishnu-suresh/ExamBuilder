@@ -27,12 +27,13 @@
     <div class="row hidden" id="stDevRow"><input type="password" id="stDevCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stDevGo">Start anyway</button></div>
     <div class="row">
       <button class="btn primary big" id="stGo">Start the test</button>
-      <span style="flex:1"></span>
-      <button class="btn" id="stBackup" title="Carry on from a backup copy made on another computer">📂 Carry on from a backup</button>
     </div>
     <div class="saveto" id="stSaveRow">
       <div>💾 The answers file and backup copies are saved in: <b id="stSaveName">this computer's Downloads folder</b></div>
-      <button class="btn" type="button" id="stSaveBtn">📁 Choose a folder or USB stick <span class="muted">(teacher)</span></button>
+      <details class="tchopts" id="stTeach"><summary>👩‍🏫 Teacher options</summary>
+        <div class="row"><button class="btn" type="button" id="stSaveBtn">📁 Choose a folder or USB stick</button>
+        <button class="btn" id="stBackup" title="Carry on from a backup copy made on another computer">📂 Carry on from a backup</button></div>
+      </details>
     </div>
   </div>
   <div class="credit">Made with 🐝 BEE<span class="faint"> · © Jishnu</span></div>
@@ -40,6 +41,7 @@
 
 <!-- 2 · the exam -->
 <div id="scrExam" class="hidden">
+  <a href="#paper" class="skip" id="bSkip">Skip to the first question</a>
   <div class="bar">
     <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span></div><span class="saved" id="bSaved"></span></div>
     <span class="grow"></span>
@@ -96,7 +98,7 @@
   <div data-acc="overlay"><label>Coloured overlay</label><div class="seg" data-pref="overlay"><button data-v="">None</button><button data-v="yellow" class="ov-y">Yellow</button><button data-v="blue" class="ov-b">Blue</button><button data-v="green" class="ov-g">Green</button><button data-v="pink" class="ov-p">Pink</button><button data-v="peach" class="ov-o">Peach</button></div></div>
   <div data-acc="spacing"><label>Space between letters and words</label><div class="seg" data-pref="letters"><button data-v="">Normal</button><button data-v="wide">Wide</button><button data-v="wider">Wider</button></div></div>
   <label>Mouse pointer and focus</label><div class="seg" data-pref="pointer"><button data-v="">Normal</button><button data-v="big">Big pointer, thick focus outline</button></div>
-  <p class="muted" style="font-size:.8em;margin-top:10px">Keyboard: Tab moves between answers · Alt + ↓ / Alt + ↑ go to the next / previous question.</p>
+  <p class="muted" style="font-size:.8em;margin-top:10px">Keyboard: Tab moves between answers · Alt + ↓ / Alt + ↑ go to the next / previous question. In a multiple-choice question, the arrow keys change your choice, so use Tab to move on.</p>
   <div class="row"><button class="btn primary" data-close>Done</button></div>
 </div></div>
 
@@ -118,7 +120,7 @@
 <!-- teacher -->
 <div class="modal hidden" id="mTeacher"><div class="box">
   <h2>👩‍🏫 For the teacher</h2>
-  <div id="tCodeRow"><label for="tCode">Teacher code</label><input type="password" id="tCode" class="code" autocomplete="off" inputmode="numeric"><div class="err" id="tErr"></div>
+  <div id="tCodeRow"><label for="tCode">Teacher code</label><input type="password" id="tCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••"><div class="err" id="tErr"></div>
     <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="tOk">OK</button></div></div>
   <div id="tMenu" class="hidden">
     <p class="muted" id="tInfo"></p>
@@ -155,7 +157,7 @@
   <p><b>Please stop and raise your hand.</b> Your teacher will finish the test with you.</p>
   <p class="muted">Your answers are saved.</p>
   <div id="tuCodeRow">
-    <label for="tuCode">Teacher code</label><input type="password" id="tuCode" class="code" autocomplete="off" inputmode="numeric">
+    <label for="tuCode">Teacher code</label><input type="password" id="tuCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••">
     <div class="err" id="tuErr"></div>
     <div class="row"><button class="btn primary" id="tuGo">Continue</button></div>
   </div>
@@ -169,7 +171,7 @@
   <h1>The test is locked</h1>
   <p>You left the test screen. <b>Put your hand up and call your teacher.</b></p>
   <p class="muted">Your answers are safe. The clock keeps running.</p>
-  <label for="lkCode">Teacher code</label><input type="password" id="lkCode" class="code" autocomplete="off" inputmode="numeric">
+  <label for="lkCode">Teacher code</label><input type="password" id="lkCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••">
   <div class="err" id="lkErr"></div>
   <div class="row"><button class="btn primary" id="lkGo">Unlock</button></div>
 </div></div>

@@ -15,7 +15,7 @@ def ok(name, cond, info=""):
 FAKE_DESMOS = """window.Desmos = { GraphingCalculator: (el, o) => { el.innerHTML = '<div id=fakeDesmos>PRETEND DESMOS</div>'; window.__desmosOpts = o; return {}; } };"""
 
 async def make(b, kind, name):
-    c, pg, errs, d = await make_student_file(b, code="CALC-2345", tcode="246802", setup=f"() => {{ document.querySelector('#stuCalc').value = '{kind}'; }}")
+    c, pg, errs, d = await make_student_file(b, code="CALC-2345", tcode="LOCK-2468", setup=f"() => {{ document.querySelector('#stuCalc').value = '{kind}'; }}")
     f = os.path.join(OUT, f"calc_{name}.html"); await d.save_as(f)
     if kind == "graphing":       # the next exam starts again at None
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); openStudentDialog()"); await pg.wait_for_timeout(300)
@@ -43,7 +43,7 @@ async def main():
         sc, sp, e = await begin(b, files[""])
         ok("no calculator chosen → no 🧮 button", not await sp.is_visible("#bCalc"))
         # the teacher switches it on during the exam
-        await sp.click("#bTeacher"); await sp.fill("#tCode", "246802"); await sp.click("#tOk"); await sp.wait_for_timeout(300)
+        await sp.click("#bTeacher"); await sp.fill("#tCode", "LOCK-2468"); await sp.click("#tOk"); await sp.wait_for_timeout(300)
         await sp.select_option("#tCalc", "scientific"); await sp.wait_for_timeout(300)
         ok("👩‍🏫 the teacher switches the calculator on during the exam", await sp.is_visible("#bCalc") and await sp.evaluate("ST.calcKind") == "scientific")
         ok("…and it is recorded in the log", await sp.evaluate("ST.log.some(l => l.kind === 'calculator changed by the teacher' && l.to === 'scientific')"), await sp.evaluate("ST.log.slice(-2)"))

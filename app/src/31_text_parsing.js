@@ -37,8 +37,11 @@ function takeSpace(str){
 }
 const RE_BREAK = /^\s*\{\s*(?:new\s*page|page\s*break|pagebreak|newpage)\s*\}\s*$/i;
 const RE_SUBPART = /^\s*(?:\*\*)?\s*(?:sub-?part|sous-partie)\s*:\s*(.+?)\s*$/i;
+// also "**(2 marks)**" (bold, as AIs write it) and "— 2 points" / "- 3 marks" at the end of a line
+const RE_MARKS_BOLD = /\s*\*\*\s*[\[(]\s*(\d+(?:\.\d+)?)\s*(?:marks?|pts?|points?)?\s*[\])]\s*\*\*\s*$/i;
+const RE_MARKS_DASH = /\s+[—–-]\s*(\d+(?:\.\d+)?)\s*(?:marks?|pts?|points?)\s*$/i;
 function takeMarks(str){
-  let m = str.match(RE_MARKS_SQ) || str.match(RE_MARKS_PAR);
+  let m = str.match(RE_MARKS_BOLD) || str.match(RE_MARKS_SQ) || str.match(RE_MARKS_PAR) || str.match(RE_MARKS_DASH);
   // ignore brackets that sit inside maths ($…$): odd number of unescaped $ before them
   if(m && dollarCount(str.slice(0, m.index)) % 2 === 0)
     { const t = str.slice(0, m.index).replace(/\s+$/, ""); return { s: (t.match(/\*\*/g) || []).length % 2 ? t.replace(/\*\*$/, "") : t, marks: m[1] }; }   // keep a closing ** that pairs with an opening one
@@ -85,6 +88,7 @@ function finishBlock(b){
   }
   if(b.type === "section") return { id: nid(), type: "section", text: text.replace(/^#+\s*/, "").replace(/^\*\*|\*\*$/g, ""), marks: marks };
   if(b.type === "note") return text ? { id: nid(), type: "note", text, img: null } : null;
+  if(!mcq && looksLikeMCQ(text)) mcq = "single";
   const q = { id: nid(), type: "q", text, marks, lines: ansLines, img: null, mcq, optCols, width };
   if(spc){ q.space = spc.space; q.range = spc.range; if(spc.lines) q.lines = spc.lines; }
   if(nonum) q.nonum = true; if(hideMarks) q.hideMarks = true;
@@ -92,7 +96,20 @@ function finishBlock(b){
   splitSubsAndAnswers(q);
   return q;
 }
-const RE_SUB = /^\s*\(([a-h])\)\s*(.*)$/i;
+const RE_SUB = /^\s*\(?([a-h])\)\s*(.*)$/i;      // "(a) …" or "a) …"
+// a question followed by A) B) C)… (or a) b) c) with no marks) is multiple choice, even without {mcq}
+const RE_OPTLINE = /^\s*(?:\(([A-Ha-h])\)|([A-Ha-h])[.)])\s+\S/;
+function looksLikeMCQ(text){
+  const ls = String(text || "").split("\n"); const k = ls.findIndex((l, i) => i > 0 && RE_OPTLINE.test(l)); if(k < 1) return false;
+  const opts = ls.slice(k).filter(l => l.trim());
+  if(opts.length < 2 || !opts.every(l => RE_OPTLINE.test(l))) return false;
+  const letters = opts.map(l => { const m = l.match(RE_OPTLINE); return (m[1] || m[2]); });
+  if(!letters.every((c, i) => c.toLowerCase().charCodeAt(0) === 97 + i)) return false;          // A, B, C… in order
+  const upper = letters.every(c => c === c.toUpperCase());
+  // a) b) c): only short answers with no marks and no full stop or question mark are options ("a) run  b) table"); sentences are parts
+  if(!upper && (opts.length < 3 || opts.some(l => takeMarks(l).marks || l.replace(RE_OPTLINE, "").length > 45 || /[.?:!]\s*$/.test(l)))) return false;
+  return true;
+}
 const RE_ANSWER = /^\s*(?:model answer|answer key|mark scheme|marking points?)\s*:\s*(.*)$/i;
 // pull "Model answer: …" lines out of a text block
 function takeAnswer(lines){

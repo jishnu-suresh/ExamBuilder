@@ -202,13 +202,13 @@ function stuModeUI(){
 $("#stuRead").addEventListener("change", stuModeUI);
 document.querySelectorAll('input[name="stuMode"]').forEach(r => r.addEventListener("change", stuModeUI));
 $("#stuCodeNew").onclick = () => { $("#stuCode").value = BC.newCode(8); };
-$("#stuTCodeNew").onclick = () => { $("#stuTCode").value = BC.newCode(6, true); };
+$("#stuTCodeNew").onclick = () => { $("#stuTCode").value = BC.newCode(8); };
 async function openStudentDialog(){
   if(!S.items.some(it => it.type === "q")){ toast("Add some questions first."); return; }
   if(!(window.crypto && crypto.subtle)){ toast("This browser can't make sealed files. Please use Chrome, Edge, Firefox or Safari."); return; }
   $("#stuForm").classList.remove("hidden"); $("#stuDone").classList.add("hidden");
   $("#stuMin").value = parseDur(S.d.duration) || 60; $("#stuExtra").value = "0"; $("#stuNoTime").checked = false; $("#stuVer").value = ""; $("#stuCalc").value = "";   // the calculator starts at None each time: the teacher chooses it for this exam
-  $("#stuCode").value = BC.newCode(8); $("#stuTCode").value = BC.newCode(6, true);
+  $("#stuCode").value = BC.newCode(8); $("#stuTCode").value = BC.newCode(8);   // 8 letters and digits: can't be guessed from the student file
   stuTotal(); keyRow(); stuModeUI(); openModal("#stuModal");
 }
 
@@ -299,7 +299,7 @@ $("#stuGo").onclick = async () => {
   const btn = $("#stuGo");
   const code = $("#stuCode").value.trim(), tcode = $("#stuTCode").value.trim();
   if(BC.norm(code).length < 6){ toast("The start code needs at least 6 letters or numbers."); return; }
-  if(BC.norm(tcode).length < 4){ toast("The teacher code needs at least 4 characters."); return; }
+  if(BC.norm(tcode).length < 8){ toast("The teacher code needs at least 8 letters or digits (like K7MP-3XQ9), so it can't be guessed. Press ↻ for a new one."); $("#stuTCode").focus(); return; }
   if(BC.norm(code) === BC.norm(tcode)){ toast("Use two different codes."); return; }
   btn.disabled = true; const lbl = btn.textContent; btn.textContent = "Making the file…";
   try{
@@ -408,15 +408,29 @@ async function loadAnswers(files){
     }catch(e){ row.err = e.message; }
     ANS.push(row);
   }
+  // in class order, then name order (students with no class after the others, files that couldn't open last)
+  ANS.sort((a, b) => !!a.err - !!b.err || (a.err ? 0 : String(a.P.cls || "\uffff").localeCompare(String(b.P.cls || "\uffff"), undefined, { numeric: true, sensitivity: "base" }) || String(a.P.name || "").localeCompare(String(b.P.name || ""), undefined, { numeric: true, sensitivity: "base" })));
   renderAnswers(); openModal("#ansModal");
 }
 const minsOf = ms => Math.round(ms / 60000);
+// ⚠ what's worth a look in a student's record (the PDF has the details and times)
+function lookAt(P){
+  const L = P.log || [], n = re => L.filter(l => re.test(l.kind)).length, out = [];
+  const paste = n(/^tried to paste$/), keys = n(/^tried to leave with the keyboard$/), wrong = n(/^wrong teacher code$/), dev = n(/developer tools/), clock = L.filter(l => l.kind === "clock moved back").reduce((t, l) => t + (l.min || 0), 0);
+  if(paste) out.push("tried to paste" + (paste > 1 ? " ×" + paste : ""));
+  if(keys) out.push("shortcut keys" + (keys > 1 ? " ×" + keys : ""));
+  if(wrong) out.push("wrong teacher code" + (wrong > 1 ? " ×" + wrong : ""));
+  if(dev) out.push("developer tools?");
+  if(clock) out.push("clock set back " + clock + " min");
+  return out;
+}
 function renderAnswers(){
-  $("#ansList").innerHTML = ANS.length ? `<table class="ans-table"><tr><th>Student</th><th>Ended</th><th>Time used</th><th>Left the test</th><th></th></tr>${ANS.map((r, i) => r.err ? `<tr><td colspan="4" class="bad">⚠ ${esc(r.file)}: ${esc(r.err)}</td><td></td></tr>` : `<tr>
+  $("#ansList").innerHTML = ANS.length ? `<table class="ans-table"><tr><th>Student</th><th>Ended</th><th>Time writing</th><th>Left the test</th><th>To look at</th><th></th></tr>${ANS.map((r, i) => r.err ? `<tr><td colspan="5" class="bad">⚠ ${esc(r.file)}: ${esc(r.err)}</td><td></td></tr>` : `<tr>
     <td><b>${esc(r.P.name)}</b>${r.P.cls ? `<br><span class="hint">${esc(r.P.cls)}</span>` : ""}<br><span class="hint">${esc(r.T.snap.d.title || "")}${r.T.snap.version ? " · Version " + esc(r.T.snap.version) : ""}</span></td>
     <td>${new Date(r.P.endedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}${r.P.endedBy === "time" ? "<br><span class='hint'>time was up</span>" : r.P.endedBy === "teacher" ? "<br><span class='hint'>by the teacher</span>" : ""}</td>
-    <td>${minsOf(r.P.endedAt - r.P.startedAt)} min${r.P.timeMin ? ` <span class="hint">of ${r.P.timeMin + (r.P.extraMin || 0)}</span>` : ""}</td>
+    <td>${minsOf(r.P.endedAt - r.P.startedAt - (r.P.paused || 0))} min${r.P.timeMin ? ` <span class="hint">of ${r.P.timeMin + (r.P.extraMin || 0)}</span>` : ""}</td>
     <td class="${leftCount(r.P) ? "bad" : ""}">${leftCount(r.P) ? leftCount(r.P) + "×" : "never"}</td>
+    <td class="${lookAt(r.P).length ? "bad" : "hint"}">${lookAt(r.P).length ? "⚠ " + lookAt(r.P).map(esc).join("<br>") : "—"}</td>
     <td><button class="btn sm primary" data-anspdf="${i}">⬇ PDF</button></td></tr>`).join("")}</table>
     <p class="hint">Blue in the PDF = what the student typed or chose. Mark it like any paper.</p>` : "<p>No files yet.</p>";
   $("#ansZip").classList.toggle("hidden", ANS.filter(r => r.P).length < 2);   // one student: their own ⬇ PDF is enough
@@ -471,7 +485,7 @@ async function answerPDF(r){
   S = { d: snap.d, logo: snap.logo, items: withTables(snap, P) };
   const key = $("#ansKey").checked;
   try{ doc = buildPDF({ final: true, resp, key, version: snap.version || undefined }); }finally{ S = saved; }
-  return { doc, name: fileStem(snap.d.title || "Exam", P.name, key ? "answers and key" : "answers") + ".pdf" };
+  return { doc, name: fileStem(snap.d.title || "Exam", P.name, P.cls, key ? "answers and key" : "answers") + ".pdf" };
 }
 $("#ansZip").onclick = async () => {
   const btn = $("#ansZip"), lbl = btn.textContent; btn.disabled = true;

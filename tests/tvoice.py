@@ -99,7 +99,7 @@ async def main():
         ok("versions A–D: a multiple-choice question with shuffled options uses the computer voice; the rest keep yours", ver and ver[1] is False and ver[2] and ver[3], ver)
 
         # make the student file
-        await pg.fill("#stuCode", "VOIC-2345"); await pg.fill("#stuTCode", "246802")
+        await pg.fill("#stuCode", "VOIC-2345"); await pg.fill("#stuTCode", "LOCK-2468")
         dl, _ = await export_student(pg); await dl.save_as(P("exam.html"))
         html = open(P("exam.html"), encoding="utf-8").read()
         piece = await pg.evaluate("AUD().q2.src.slice(200, 260)")

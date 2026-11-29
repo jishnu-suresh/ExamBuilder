@@ -359,3 +359,11 @@ body.pad-open .toast{top:auto;bottom:18px}
 @media (max-width:1000px){ .bar .tools{flex-wrap:wrap} }
 @media (max-width:1000px){ .bar .tools .t{display:none} #bMathKb .t{display:inline} }
 #tCalc{display:block;width:100%;max-width:22em;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:.45em .6em;background:var(--paper);font:inherit;font-size:.95em;color:var(--ink)}
+.saveto .tchopts{width:100%}
+.saveto .tchopts summary{cursor:pointer;color:var(--muted);font-size:.95em;list-style:none;display:inline-block;padding:2px 0}
+.saveto .tchopts summary::-webkit-details-marker{display:none}
+.saveto .tchopts summary::after{content:" ▾"}
+.saveto .tchopts[open] summary::after{content:" ▴"}
+.saveto .tchopts .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.skip{position:fixed;left:12px;top:-60px;z-index:300;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none}
+.skip:focus{top:10px}
