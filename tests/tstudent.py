@@ -181,7 +181,9 @@ async def main():
         # ＋ Drawing (plain paper): the student picks dotted paper, lines snap to the dots, a text box of two lines, edited, moved, undone
         await sp.click(f"#q-{qs[2]} [data-add=draw]"); await sp.wait_for_timeout(500)
         ok("＋ Drawing: Paper = Blank / Grid / Dots / Lined", await sp.locator(".pad [data-paper]").count() == 4)
-        await sp.click(".pad [data-paper=dots]"); await sp.wait_for_timeout(200)
+        await sp.click(".pad [data-open=paper]"); await sp.click(".pad [data-paper=dots]"); await sp.wait_for_timeout(200)
+        tbh = await sp.evaluate("(() => { const t = document.querySelector('.pad .tb'); return [t.scrollWidth <= t.clientWidth + 1, t.getBoundingClientRect().height] })()")
+        ok("…v3.3: the pad's toolbar is one row (Size and Paper are menus)", tbh[0] and tbh[1] < 50, tbh)
         cv = sp.locator(".pad canvas"); bb = await cv.bounding_box(); Wd = await cv.evaluate("c => c.width"); kk = bb["width"] / Wd
         PT = lambda x, y: (bb["x"] + x * kk, bb["y"] + y * kk)
         await sp.click(".pad [data-tool=line]"); await sp.mouse.move(*PT(103, 98)); await sp.mouse.down(); await sp.mouse.move(*PT(296, 204), steps=6); await sp.mouse.up()
@@ -208,6 +210,13 @@ async def main():
         selected = await sp.is_visible(".pad [data-del]") and await sp.is_enabled(".pad [data-del]")
         await drg((675, 50), (700, 75)); await sp.click(".pad [data-col] >> nth=2")
         await sp.mouse.click(*PT(900, 100)); await sp.wait_for_timeout(150); await sp.click(".pad [data-del]"); await sp.wait_for_timeout(100)
+        # v3.3 eraser: it cuts a pen line in two, and takes a whole arrow away; moving a piece later brings nothing back
+        await sp.click(".pad [data-tool=pen]"); await drg((100, 535), (500, 535))
+        await sp.click(".pad [data-tool=erase]"); await drg((300, 515), (300, 550))
+        await sp.click(".pad [data-tool=arrow]"); await drg((850, 300), (950, 300)); await sp.click(".pad [data-tool=erase]"); await drg((900, 280), (900, 320))
+        er = await sp.evaluate("0")
+        await sp.evaluate("document.body.classList.contains('pad-open') && (window.__toastAt = (toast('test notice', 1500), document.querySelector('#toast').getBoundingClientRect().top))")
+        toast_low = await sp.evaluate("window.__toastAt > innerHeight / 2")
         await sp.click(".pad [data-done]"); await sp.wait_for_timeout(300)
         d2 = await sp.evaluate(f"ST.answers['{qs[2]}'].areas.main.find(b => b.t === 'draw')")
         line = d2 and next((o for o in d2["ops"] if o["tool"] == "line"), None); txt = d2 and next((o for o in d2["ops"] if o["tool"] == "text"), None)
@@ -220,6 +229,10 @@ async def main():
         ok("…✋ Move + ✕ Delete takes the circle away", selected and "circle" not in sh, list(sh))
         mtx = next((o for o in (d2 or {}).get("ops", []) if o["tool"] == "text" and o.get("m")), None)
         ok("…a Maths text box from the symbol bar", mt == "x^2 = 3/4 + √(y)" and mtx and mtx["s"] == mt, [mt, mtx])
+        pens = [o for o in (d2 or {}).get("ops", []) if o["tool"] == "pen" and abs(o["pts"][0][1] - 535) < 3]
+        ok("…⌫ Eraser cuts a pen line into two real pieces", len(pens) == 2 and max(q[0] for q in pens[0]["pts"]) < 290 and min(q[0] for q in pens[1]["pts"]) > 310, [[p["pts"][0], p["pts"][-1]] for p in pens])
+        ok("…⌫ Eraser takes the whole arrow away; no old-style eraser marks are kept", sum(o["tool"] == "arrow" for o in d2["ops"]) == 1 and not any(o["tool"] == "erase" for o in d2["ops"]), list(sh))
+        ok("…a notice shows at the bottom while the pad is open", toast_low)
         ok("…the drawing is saved with its dotted paper", d2 and d2.get("paper") == "dots" and d2["png"].startswith("data:image/png"), d2 and d2.get("paper"))
         await sp.click(f"#q-{qs[11]} img.pic + .drawon, #q-{qs[11]} .drawon"); await sp.wait_for_timeout(400)
         ok("draw on a question's picture", await sp.is_visible(".pad") and await sp.evaluate("!!document.querySelector('.pad canvas')"))

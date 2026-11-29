@@ -324,3 +324,19 @@ body.ruler-on #bRuler{background:var(--gold-l);border-color:var(--gold)}
 .txtbox .symbar button:hover{background:var(--gold-l,#FBF3DF)}
 .txtbox .symbar .mth{font-weight:700}
 .txtbox .symbar .mth.on{background:#FBF3DF;border-color:#B5892E;color:#8A6418}
+/* v3.3: the drawing pad's toolbar on one row — Size and Paper are small menus; on a narrower screen only the icons show */
+.pad .tb{flex-wrap:nowrap;overflow-x:auto}
+.pad .tb .dd{position:relative;flex:none}
+.pad .tb > .btn{flex:none}
+.pad .tb .menu{position:fixed;z-index:85;display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.pad .tb .menu.hidden{display:none}
+.pad .tb .menu .btn{text-align:left;white-space:nowrap}
+@media (max-width:1150px){ .pad .tb .t{display:none} .pad .tb > .btn, .pad .tb .dd > .btn{min-width:34px} }
+/* a notice never covers the drawing tools */
+body.pad-open .toast{top:auto;bottom:18px}
+/* v3.3: on touch screens, small buttons get a size a finger can hit */
+@media (pointer:coarse){
+  .btn{min-height:34px;min-width:34px}
+  .pad .sw{width:30px;height:30px}
+  .txtbox .symbar button{min-width:36px;height:34px}
+}

@@ -3,7 +3,7 @@
    Desmos Graphing loads from desmos.com when first opened (their terms don't allow putting it inside this file),
    so it needs the internet; without it the panel says so and the test carries on.
    The teacher can switch it on, change it or take it away during the exam (👩‍🏫 menu, with the teacher code). */
-const DESMOS_KEY = "dcb31709b452b1cf9dc26972add0fda6";      // Desmos's documented demo key: replace with BEE's own free key before release
+const DESMOS_KEY = "6e053bf7ae364e6eab7ad0d4079b603c";      // BEE's own Desmos API key (Jishnu's)
 const CALC_NAMES = { basic: "BEEcalc Basic", scientific: "BEEcalc Scientific", graphing: "BEEcalc Graphing", desmos: "Desmos Graphing" };
 const CALC = { loading: null, ui: null, kind: null };
 const calcKind = () => (ST && ST.calcKind != null ? ST.calcKind : EXAM.calc) || "";

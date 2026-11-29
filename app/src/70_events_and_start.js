@@ -186,7 +186,7 @@ document.addEventListener("click", e => {
 // 🌱 Basic / 🐝 Full mode (remembered in this browser)
 function setMode(basic){
   document.body.classList.toggle("basic", !!basic);
-  $("#btnMode").innerHTML = basic ? '🌱 <span class="lbl">Basic</span>' : '<span class="bees">🍯🐝</span>';
+  $("#btnMode").innerHTML = basic ? '🌱 <span class="lbl">Basic</span>' : '<span class="bees">🍯🐝</span><span class="lbl"> All options</span>';
   $("#btnMode").title = basic ? "Basic mode: only the everyday buttons. Click to show all options again." : "All options are shown. Click for Basic mode (only the everyday buttons).";
   $("#btnMode").setAttribute("aria-label", basic ? "Basic mode is on: show all options" : "All options are shown: switch to Basic mode");
   if(basic){ const t = document.querySelector('#setTabs [data-tab="exam"]'); if(t && !t.classList.contains("on")) t.click(); }
@@ -321,8 +321,9 @@ async function loadDemo(kind){
   toast("🐝 Demo exam opened — change anything you like. Your earlier work is in 🕰️ History.");
   return true;
 }
-$("#stDemo").onclick = async () => { if(await loadDemo()){ $("#startModal").classList.remove("open"); setTimeout(() => startTour(), 500); } };
-$("#stDemoSimple").onclick = async () => { if(await loadDemo("simple")){ $("#startModal").classList.remove("open"); setTimeout(() => startTour(), 500); } };
+let demoOpened = false;      // a demo opens straight into the exam: the tour stays for "Take the 1-minute tour"
+$("#stDemo").onclick = async () => { demoOpened = true; if(await loadDemo()){ $("#startModal").classList.remove("open"); } };
+$("#stDemoSimple").onclick = async () => { demoOpened = true; if(await loadDemo("simple")){ $("#startModal").classList.remove("open"); } };
 $("#stTour").onclick = e => { e.preventDefault(); $("#startModal").classList.remove("open"); setTimeout(() => startTour(), 300); };
 
 const TOUR = [
@@ -365,7 +366,7 @@ addEventListener("resize", placeTour); addEventListener("scroll", placeTour, { p
 document.addEventListener("keydown", e => { if(tourAt >= 0 && e.key === "Escape") endTour(); });
 // first visit: once the start screen is closed, offer the tour (not in automated browsers, so tests aren't interrupted)
 new MutationObserver(() => {
-  if($("#startModal").classList.contains("open") || tourAt >= 0 || navigator.webdriver) return;
+  if($("#startModal").classList.contains("open") || tourAt >= 0 || navigator.webdriver || demoOpened) return;
   let seen = "1"; try{ seen = localStorage.getItem("bee.toured"); }catch(_){}
   if(!seen) setTimeout(() => { if(tourAt < 0 && !document.querySelector(".modal.open")) startTour(); }, 600);
 }).observe($("#startModal"), { attributes: true, attributeFilter: ["class"] });
@@ -393,6 +394,8 @@ if(window.__PWA__){
       if(reg.waiting) offer(reg.waiting);
       reg.addEventListener("updatefound", () => { const w = reg.installing; w && w.addEventListener("statechange", () => { if(w.state === "installed") offer(w); }); });
       setInterval(() => reg.update().catch(() => {}), 3600 * 1000);
+      let lastCheck = Date.now();   // also when the teacher comes back to BEE's tab (at most every 10 minutes), so a new version shows up the same day
+      document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && Date.now() - lastCheck > 600000){ lastCheck = Date.now(); reg.update().catch(() => {}); } });
     }).catch(e => console.warn("Service worker:", e));
     let reloading = false;
     // reload only when the teacher clicked "Update now" (not when the app is first installed)
@@ -409,6 +412,15 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-11-29-v3.3", title: "v3.3 · November 2026", items: [
+    "⌫ <b>A better eraser</b> on the students' drawing pad: it rubs out the part of a pen line it touches, and takes away a whole line, shape or text. Moving a drawing later never brings back what was rubbed out.",
+    "✏️ The drawing pad's tools fit on <b>one row</b>: thickness (● ▾) and Paper (▢ ▾) are small menus. Notices now show at the bottom, away from the tools.",
+    "⏱ <b>The test's clock can't be stretched.</b> If someone sets the computer's clock back, the time left stays right, and the teacher's report says so.",
+    "🧮 <b>Desmos Graphing</b> now uses BEE's own Desmos key.",
+    "🔴 If this browser can't keep your exam (a private window or a full disk), the save button turns red: <b>Not saved · Save to a file</b>.",
+    "🪶 A <b>light one-file BEE</b> (about 11 MB, without photo reading) for computers that can't install apps: see 📖 Teacher guide → Getting started.",
+    "Smaller things: the demos open without the tour; the 🍯🐝 button says <b>All options</b>; bigger buttons on touch screens; BEE looks for a new version when you come back to it."
+  ] },
   { id: "2026-11-26-v3.2", title: "v3.2 · November 2026", items: [
     "✏️ <b>A better drawing pad for students.</b> On a plain drawing they choose the <b>Paper</b>: Blank, ▦ Grid, ⋯ Dots or ☰ Lined. On grid and dotted paper, lines and shapes snap to the points.",
     "➝ <b>Arrow</b>, ▭ <b>Box</b> and ◯ <b>Circle</b> tools.",

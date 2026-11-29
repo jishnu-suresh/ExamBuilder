@@ -36,7 +36,7 @@ async def main():
         await pg.click("#stDemoSimple"); await pg.wait_for_timeout(2500); await pg.evaluate("tourAt >= 0 && endTour()")
         sq = await pg.evaluate("({ t: S.d.title, q: S.items.length, pages: buildPDF({}).getNumberOfPages() })")
         ok("📝 the simple demo opens a short quiz", sq["t"] == "Science Quiz" and sq["q"] == 6 and sq["pages"] <= 3, sq)
-        await pg.evaluate("openStart()")
+        await pg.evaluate("(FS_OK = false, newProject()).then(() => openStart())"); await pg.wait_for_timeout(300)
         ok("a new exam: Exam details open", not await pg.evaluate("$('#detPanel').classList.contains('folded')"))
         await pg.evaluate("$('#startModal').classList.remove('open'); loadDemo()"); await pg.wait_for_timeout(3000); await pg.evaluate("tourAt >= 0 && endTour()")
         st = await pg.evaluate("({ det: $('#detPanel').classList.contains('folded'), rb: $('#rbPanel').classList.contains('folded'), sum: $('#detSum').textContent, title: !!$('#detPanel [data-k=title]').offsetParent })")

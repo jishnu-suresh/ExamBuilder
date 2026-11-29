@@ -144,10 +144,11 @@ function drawOps(g, ops){
 }
 // ✋ Move: what's under a tap, and the box round it
 const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
-function opHit(o, p){
+function opHit(o, p, reach){
   if(o.tool === "erase" || o.hidden) return false;
-  if(o.tool === "text"){ const r = textBox(o); return p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.h; }
-  const tol = o.w / 2 + 10;
+  const R = reach || 0;
+  if(o.tool === "text"){ const r = textBox(o); return p[0] >= r.x - R && p[0] <= r.x + r.w + R && p[1] >= r.y - R && p[1] <= r.y + r.h + R; }
+  const tol = o.w / 2 + (reach == null ? 10 : R);
   if(o.tool === "rect"){ const [[x0, y0], [x1, y1]] = o.pts, A = [Math.min(x0, x1), Math.min(y0, y1)], B = [Math.max(x0, x1), Math.max(y0, y1)];
     return [[A, [B[0], A[1]]], [[B[0], A[1]], B], [B, [A[0], B[1]]], [[A[0], B[1]], A]].some(([u, v]) => segDist(p, u, v) < tol); }
   if(o.tool === "circle"){ const [[x0, y0], [x1, y1]] = o.pts; return Math.abs(Math.hypot(p[0] - x0, p[1] - y0) - Math.hypot(x1 - x0, y1 - y0)) < tol; }
@@ -160,6 +161,26 @@ function opBox(o){
   let pts = o.pts; if(o.tool === "circle"){ const [[x0, y0], [x1, y1]] = o.pts, r = Math.hypot(x1 - x0, y1 - y0); pts = [[x0 - r, y0 - r], [x0 + r, y0 + r]]; }
   const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), m = o.w / 2 + 6;
   return { x: Math.min(...xs) - m, y: Math.min(...ys) - m, w: Math.max(...xs) - Math.min(...xs) + 2 * m, h: Math.max(...ys) - Math.min(...ys) + 2 * m };
+}
+// ⌫ the eraser: a pen line loses the part under it (it is cut into pieces); a line, shape or text it touches goes as a whole.
+// So everything left is a real thing again: moving it later never brings back what was rubbed out.
+function eraseAt(ops, p, r){
+  let changed = false;
+  for(let i = ops.length - 1; i >= 0; i--){
+    const o = ops[i];
+    if(o.tool === "pen" && o.pts.length > 1){
+      if(!opHit(o, p, r)) continue;
+      const near = q => Math.hypot(q[0] - p[0], q[1] - p[1]) < r + o.w / 2;
+      const dense = [o.pts[0]];
+      for(let k = 1; k < o.pts.length; k++){ const a = o.pts[k - 1], b = o.pts[k], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for(let j = 1; j <= n; j++) dense.push([Math.round(a[0] + (b[0] - a[0]) * j / n), Math.round(a[1] + (b[1] - a[1]) * j / n)]); }
+      const pieces = []; let run = [];
+      for(const q of dense){ if(near(q)){ if(run.length) pieces.push(run); run = []; } else run.push(q); }
+      if(run.length) pieces.push(run);
+      const keep = pieces.filter(x => x.length > 1).map(x => Object.assign({}, o, { pts: x.filter((q, k) => k === 0 || k === x.length - 1 || k % 2 === 0) }));
+      ops.splice(i, 1, ...keep); changed = true;
+    } else if(opHit(o, p, r)){ ops.splice(i, 1); changed = true; }
+  }
+  return changed;
 }
 function moveOp(o, dx, dy){ if(o.tool === "text"){ o.x += dx; o.y += dy; } else o.pts = o.pts.map(q => [q[0] + dx, q[1] + dy]); }
 // the picture a drawing block shows before it is drawn on
@@ -185,33 +206,37 @@ async function openPad(aid, b){
   const { W, H } = padSize(bgNow());
   const ops = JSON.parse(JSON.stringify(b.ops || [])), hist = [];
   const snap = () => { hist.push(JSON.stringify(ops)); if(hist.length > 80) hist.shift(); };    // undo goes back one change (drawn, typed, moved, deleted…)
-  let tool = "pen", col = "#1F4FB8", thick = 4, cur = null, drag = null, sel = null, mathsOn = false;
+  let tool = "pen", col = "#1F4FB8", thick = 4, cur = null, drag = null, sel = null, mathsOn = false, rub = null, ring = null;
+  const rubR = () => thick * 3 + 6;                // the eraser's reach, from the size chosen
   const SHAPES = ["line", "arrow", "rect", "circle"];
+  const PAPERS = [["blank", "▢", "Blank paper"], ["grid", "▦", "Grid"], ["dots", "⋯", "Dots"], ["lines", "☰", "Lined"]];
   const pad = document.createElement("div"); pad.className = "pad";
   pad.innerHTML = `<div class="in" role="dialog" aria-label="Drawing">
     <div class="tb">
-      <button class="btn on" data-tool="pen" title="Pen">✏️ Pen</button><button class="btn" data-tool="line" title="Straight line (on grid or dotted paper it snaps to the points)">╱ Line</button>
-      <button class="btn" data-tool="arrow" title="Arrow">➝ Arrow</button><button class="btn" data-tool="rect" title="Box: drag from one corner to the other">▭ Box</button><button class="btn" data-tool="circle" title="Circle: drag from the centre outwards">◯ Circle</button>
-      <button class="btn" data-tool="text" title="Text: tap to type (Enter for a new line). Tap a text to change it.">🅃 Text</button>
-      <button class="btn" data-tool="move" title="Move: tap something you drew, then drag it (or delete it)">✋ Move</button><button class="btn" data-tool="erase" title="Eraser">⌫ Eraser</button>
-      <button class="btn hidden" data-del disabled title="Delete what is selected (or press Delete)">✕ Delete</button>
+      ${[["pen", "✏️", "Pen", "Pen"], ["line", "╱", "Line", "Straight line (on grid or dotted paper it snaps to the points)"], ["arrow", "➝", "Arrow", "Arrow"], ["rect", "▭", "Box", "Box: drag from one corner to the other"], ["circle", "◯", "Circle", "Circle: drag from the centre outwards"],
+         ["text", "🅃", "Text", "Text: tap to type (Enter for a new line). Tap a text to change it."], ["move", "✋", "Move", "Move: tap something you drew, then drag it (or delete it)"], ["erase", "⌫", "Eraser", "Eraser: rubs out the part of a pen line it touches, and any line, shape or text it touches"]]
+        .map(([k, i, t, tip]) => `<button class="btn ${k === "pen" ? "on" : ""}" data-tool="${k}" title="${tip}" aria-label="${t}">${i}<span class="t"> ${t}</span></button>`).join("")}
+      <button class="btn hidden" data-del disabled title="Delete what is selected (or press Delete)">✕<span class="t"> Delete</span></button>
       <span class="sep"></span>
-      ${["#1F4FB8", "#24211C", "#C0392B", "#2A7D4F"].map((c, i) => `<span class="sw ${i ? "" : "on"}" data-col="${c}" style="background:${c}" title="Colour"></span>`).join("")}
+      ${["#1F4FB8", "#24211C", "#C0392B", "#2A7D4F"].map((c, i) => `<span class="sw ${i ? "" : "on"}" data-col="${c}" style="background:${c}" title="Colour" role="button" aria-label="Colour"></span>`).join("")}
+      <span class="dd"><button class="btn" data-open="size" title="How thick">●<span class="t" data-size-name> medium</span> ▾</button>
+        <span class="menu hidden" data-menu="size">${[[2, "thin"], [4, "medium"], [8, "thick"]].map(([w, t]) => `<button class="btn ${w === 4 ? "on" : ""}" data-th="${w}"><i style="display:inline-block;width:22px;height:${w}px;background:currentColor;border-radius:4px;vertical-align:middle"></i> ${t}</button>`).join("")}</span></span>
       <span class="sep"></span>
-      <button class="btn" data-th="2" title="Thin">thin</button><button class="btn on" data-th="4" title="Medium">medium</button><button class="btn" data-th="8" title="Thick">thick</button>
-      <span class="sep"></span>
-      <button class="btn" data-undo title="Undo">↶ Undo</button><button class="btn" data-clear title="Rub everything out">🗑 Clear</button>
-      ${canPaper ? `<span class="sep"></span><span class="lbl">Paper</span>${[["blank", "Blank"], ["grid", "▦ Grid"], ["dots", "⋯ Dots"], ["lines", "☰ Lined"]].map(([k, t]) => `<button class="btn ${k === paper ? "on" : ""}" data-paper="${k}" title="${t.replace(/^\S+ /, "")} paper">${t}</button>`).join("")}` : ""}
+      <button class="btn" data-undo title="Undo">↶<span class="t"> Undo</span></button><button class="btn" data-clear title="Rub everything out">🗑<span class="t"> Clear</span></button>
+      ${canPaper ? `<span class="sep"></span><span class="dd"><button class="btn" data-open="paper" title="Paper">${PAPERS.find(x => x[0] === paper)[1]}<span class="t" data-paper-name> ${PAPERS.find(x => x[0] === paper)[2]}</span> ▾</button>
+        <span class="menu hidden" data-menu="paper">${PAPERS.map(([k, i, t]) => `<button class="btn ${k === paper ? "on" : ""}" data-paper="${k}">${i} ${t}</button>`).join("")}</span></span>` : ""}
     </div>
     <canvas width="${W}" height="${H}"></canvas>
     <div class="tb" style="justify-content:flex-end"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-done>✓ Done</button></div></div>`;
-  document.body.appendChild(pad);
+  document.body.appendChild(pad); document.body.classList.add("pad-open");
+  const closePad = () => { pad.remove(); document.body.classList.remove("pad-open"); };
   const cv = pad.querySelector("canvas"), g = cv.getContext("2d");
   const bgC = document.createElement("canvas"); bgC.width = W; bgC.height = H; await drawBg(bgC.getContext("2d"), bgNow(), W, H);
   const layer = document.createElement("canvas"); layer.width = W; layer.height = H; const lg = layer.getContext("2d");
   const paint = () => {
     lg.clearRect(0, 0, W, H); drawOps(lg, cur ? ops.concat([cur]) : ops); g.clearRect(0, 0, W, H); g.drawImage(bgC, 0, 0); g.drawImage(layer, 0, 0);
     if(sel && ops.includes(sel)){ const r = opBox(sel); g.save(); g.setLineDash([7, 5]); g.strokeStyle = "#B5892E"; g.lineWidth = 2; g.strokeRect(r.x, r.y, r.w, r.h); g.restore(); }
+    if(ring && tool === "erase"){ g.save(); g.strokeStyle = "rgba(36,33,28,.55)"; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.beginPath(); g.arc(ring[0], ring[1], rubR(), 0, Math.PI * 2); g.stroke(); g.restore(); }
     const del = pad.querySelector("[data-del]"); del.classList.toggle("hidden", tool !== "move"); del.disabled = !(sel && ops.includes(sel));
   };
   paint();
@@ -263,11 +288,17 @@ async function openPad(aid, b){
       return;
     }
     cv.setPointerCapture(e.pointerId);
+    if(tool === "erase"){ rub = { last: p, snapped: false }; rubAt(p); paint(); return; }
     const q = SHAPES.includes(tool) ? toGrid(p) : p;
     cur = { tool, c: col, w: tool === "erase" ? thick * 5 : thick, pts: SHAPES.includes(tool) ? [q, q] : [q] }; paint();
   });
+  const rubAt = p => { const before = rub.snapped ? null : JSON.stringify(ops); if(eraseAt(ops, p, rubR()) && !rub.snapped){ rub.snapped = true; hist.push(before); if(hist.length > 80) hist.shift(); } };
+  cv.addEventListener("pointerleave", () => { if(ring){ ring = null; paint(); } });
   cv.addEventListener("pointermove", e => {
     const p = at(e);
+    if(tool === "erase"){ ring = p;
+      if(rub){ const a = rub.last, n = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / (rubR() / 2))); for(let j = 1; j <= n; j++) rubAt([a[0] + (p[0] - a[0]) * j / n, a[1] + (p[1] - a[1]) * j / n]); rub.last = p; }
+      paint(); return; }
     if(drag){
       if(!drag.moved && Math.hypot(p[0] - drag.x0, p[1] - drag.y0) > 5){ drag.moved = true; snap(); drag.lx = drag.x0; drag.ly = drag.y0; }
       if(drag.moved){ moveOp(drag.o, p[0] - drag.lx, p[1] - drag.ly); drag.lx = p[0]; drag.ly = p[1]; paint(); }
@@ -278,6 +309,7 @@ async function openPad(aid, b){
     paint();
   });
   const up = () => {
+    if(rub){ rub = null; paint(); return; }
     if(drag){ const d = drag; drag = null;
       if(d.moved && snapsTo() && d.o.tool !== "text" && d.o.pts){ const p0 = d.o.pts[0], s0 = toGrid(p0); moveOp(d.o, s0[0] - p0[0], s0[1] - p0[1]); }   // a moved shape lands on the grid again
       if(!d.moved && d.edit) typeText(d.o, false); paint(); return; }
@@ -291,15 +323,20 @@ async function openPad(aid, b){
   pad.tabIndex = -1;
   pad.querySelectorAll("[data-tool]").forEach(x => x.onclick = () => { tool = x.dataset.tool; if(tool !== "move") sel = null; paint(); pad.querySelectorAll("[data-tool]").forEach(y => y.classList.toggle("on", y === x)); cv.style.cursor = tool === "text" ? "text" : tool === "move" ? "move" : "crosshair"; if(tool === "move") pad.focus(); });
   pad.querySelectorAll("[data-col]").forEach(x => x.onclick = () => { col = x.dataset.col; pad.querySelectorAll("[data-col]").forEach(y => y.classList.toggle("on", y === x)); if(sel && ops.includes(sel)){ snap(); sel.c = col; paint(); } });
-  pad.querySelectorAll("[data-th]").forEach(x => x.onclick = () => { thick = +x.dataset.th; pad.querySelectorAll("[data-th]").forEach(y => y.classList.toggle("on", y === x)); if(sel && ops.includes(sel) && sel.tool !== "text"){ snap(); sel.w = thick; paint(); } });
-  pad.querySelectorAll("[data-paper]").forEach(x => x.onclick = async () => { paper = x.dataset.paper; pad.querySelectorAll("[data-paper]").forEach(y => y.classList.toggle("on", y === x)); await drawBg(bgC.getContext("2d"), bgNow(), W, H); paint(); });
+  pad.querySelectorAll("[data-th]").forEach(x => x.onclick = () => { thick = +x.dataset.th; closeMenus(); pad.querySelector("[data-size-name]").textContent = " " + x.textContent.trim(); pad.querySelectorAll("[data-th]").forEach(y => y.classList.toggle("on", y === x)); if(sel && ops.includes(sel) && sel.tool !== "text"){ snap(); sel.w = thick; paint(); } });
+  const closeMenus = () => pad.querySelectorAll("[data-menu]").forEach(m => m.classList.add("hidden"));
+  pad.querySelectorAll("[data-open]").forEach(x => x.onclick = e => { e.stopPropagation(); const m = pad.querySelector(`[data-menu=${x.dataset.open}]`), was = m.classList.contains("hidden"); closeMenus(); m.classList.toggle("hidden", !was);
+    if(was){ const r = x.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + "px"; m.style.top = r.bottom + 4 + "px"; } });
+  pad.addEventListener("click", e => { if(!e.target.closest(".dd")) closeMenus(); });
+  pad.querySelectorAll("[data-paper]").forEach(x => x.onclick = async () => { paper = x.dataset.paper; closeMenus(); pad.querySelectorAll("[data-paper]").forEach(y => y.classList.toggle("on", y === x));
+    const P = PAPERS.find(y => y[0] === paper), ob = pad.querySelector("[data-open=paper]"); ob.firstChild.textContent = P[1]; ob.querySelector("[data-paper-name]").textContent = " " + P[2]; await drawBg(bgC.getContext("2d"), bgNow(), W, H); paint(); });
   pad.querySelector("[data-undo]").onclick = () => { if(hist.length){ ops.splice(0, ops.length, ...JSON.parse(hist.pop())); sel = null; paint(); } };
   pad.querySelector("[data-clear]").onclick = () => { if(ops.length){ snap(); ops.length = 0; sel = null; paint(); } };
-  pad.querySelector("[data-cancel]").onclick = () => pad.remove();
+  pad.querySelector("[data-cancel]").onclick = () => closePad();
   pad.querySelector("[data-done]").onclick = () => {
     sel = null; paint();                       // no selection box in the saved picture
     if(canPaper) b.paper = paper;
     b.ops = ops; b.png = ops.length ? cv.toDataURL("image/png") : null; b.w = W; b.h = H;
-    pad.remove(); changed(); renderArea(aid); renderNav();
+    closePad(); changed(); renderArea(aid); renderNav();
   };
 }

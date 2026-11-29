@@ -7,7 +7,7 @@
   <button class="savechip" id="saveChip" title="Your project is saved automatically every minute">…</button>
   <span class="sp"></span>
   <button class="btn sm hidden" id="btnInstall" title="Install BEE as an app on this computer">⤓ <span class="lbl">Install app</span></button>
-  <button class="btn sm mode-btn" id="btnMode" title="All options are shown. Click for Basic mode (only the everyday buttons)."><span class="bees">🍯🐝</span></button>
+  <button class="btn sm mode-btn" id="btnMode" title="All options are shown. Click for Basic mode (only the everyday buttons)."><span class="bees">🍯🐝</span><span class="lbl"> All options</span></button>
   <button class="btn sm icon" id="btnUndo" title="Undo (Ctrl/⌘ + Z)" disabled>↩️</button>
   <button class="btn sm icon" id="btnRedo" title="Redo (Ctrl/⌘ + Shift + Z, or Ctrl + Y)" disabled>↪️</button>
   <button class="btn sm" id="btnHistory" title="Earlier versions of your exam (kept in this browser)" aria-label="History: earlier versions">🕰️ <span class="lbl lbl-wide">History</span></button>
@@ -552,7 +552,7 @@ x = 3
     <p class="start-note" id="stNote"></p>
     <div class="start-foot">
       <a href="#" id="stSkip">Continue without a project file</a><span class="dot">·</span><a href="#" id="stWipe" data-wipe>🧹 Shared computer? Remove my exams</a>
-      <div class="start-credit">🐝 BEE <span class="ver">v3.2</span> · Build • Edit • Evaluate · © Jishnu <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
+      <div class="start-credit">🐝 BEE <span class="ver">v3.3</span> · Build • Edit • Evaluate · © Jishnu <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
     </div>
   </div>
 </div>
@@ -564,7 +564,7 @@ x = 3
   <div class="tour-step" id="tourStep"></div><h3 id="tourTitle"></h3><p id="tourText"></p>
   <div class="tour-btns"><a href="#" id="tourSkip">Skip tour</a><span style="flex:1"></span><button class="btn sm" id="tourBack">← Back</button><button class="btn sm primary" id="tourNext">Next →</button></div>
 </div>
-<div class="wm"><span aria-hidden="true">🐝 BEE <span class="ver">v3.2</span> · © Jishnu</span> <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
+<div class="wm"><span aria-hidden="true">🐝 BEE <span class="ver">v3.3</span> · © Jishnu</span> <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
 <!-- VERSIONS -->
 <!-- 💻 COMPUTER VERSION FOR STUDENTS -->
 <div class="modal" id="stuModal">
@@ -756,7 +756,7 @@ if(window.pdfjsLib){
 <script type="text/plain" id="tess-eng">__TESS_ENG__</script>
 <script>
 "use strict";
-const DEFAULT_LOGO = "__LOGO__", BEE_BUILD = "__BUILD__", BEE_VERSION = "v3.2";   // the version teachers see (raise it for each release)
+const DEFAULT_LOGO = "__LOGO__", BEE_BUILD = "__BUILD__", BEE_VERSION = "v3.3";   // the version teachers see (raise it for each release)
 const GUIDE_HTML = /*__GUIDE__*/"";
 const DEFAULT_LOGO_SIZE = [__LOGO_W__, __LOGO_H__];
 let FONT_R = "__FONT_R__";

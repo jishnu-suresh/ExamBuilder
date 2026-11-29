@@ -130,6 +130,7 @@ document.addEventListener("keydown", e => {
 // the clock, as the teacher chose: "show" (countdown), "hide" (no countdown, only the 10 and 5 minute notices),
 // "checks" (countdown plus a time check every 15 minutes). A rest break pauses it.
 function tick(){
+  clockCheck();
   if(!ST || ST.endedAt || !EXAM.timeMin) return;
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");

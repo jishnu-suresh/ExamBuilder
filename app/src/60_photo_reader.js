@@ -23,6 +23,8 @@ function getTess(){
     tess.catch(() => { tess = null; });
     return tess;
   }
+  // the light offline file has no reader inside (about half the size)
+  if(!window.Tesseract || !document.getElementById("tess-eng").textContent.trim()){ const e = Promise.reject(new Error("Reading text from photos isn't in the light offline file. Your photo is kept as a picture. To read the text, use BEE online or the full offline file.")); e.catch(() => {}); return e; }
   tess = (async () => {
     // Everything goes into ONE worker script: pages opened from disk (file://) have an opaque
     // origin, so a worker may not importScripts()/fetch() other blob URLs.

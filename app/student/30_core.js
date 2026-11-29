@@ -3,7 +3,21 @@
 let EXAM = /*__EXAM__*/null;            // filled in by BEE when the teacher downloads this file
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const now = () => Date.now();
+// the test's clock: the computer's clock, corrected if someone sets it back during the test (ST.clockFix), so the time can't be stretched
+const now = () => Date.now() + ((ST && ST.clockFix) || 0);
+let CLK = null;
+function clockCheck(){
+  if(!ST || ST.endedAt){ CLK = null; return; }
+  const w = Date.now(), pf = performance.now();
+  if(CLK){
+    const dw = w - CLK.w, dp = pf - CLK.p;
+    if(dw < dp - 60000){ const back = Math.round(dp - dw); ST.clockFix = (ST.clockFix || 0) + back; logEv("clock moved back", { min: Math.round(back / 60000) }); }
+  }
+  CLK = { w, p: pf };
+  const t = now();   // set back while the test was closed: the last time the test saw is the floor
+  if(ST.lastSeen && t < ST.lastSeen - 60000){ const back = ST.lastSeen - t; ST.clockFix = (ST.clockFix || 0) + back; logEv("clock moved back", { min: Math.round(back / 60000), closed: true }); }
+  ST.lastSeen = Math.max(ST.lastSeen || 0, now());
+}
 let PAPER = null;      // the decrypted question paper
 let CK = null;         // AES key from the start code (keeps the saved answers private on this computer)
 let ST = null;         // everything the student did

@@ -186,14 +186,21 @@ document.addEventListener("click", async e => {
   if(!e.target.closest("#wipeGo")) return;
   await wipeBrowser(); location.reload();
 });
+let BROWSER_SAVE = "ok";      // how much of the exam this browser could keep: ok · noaudio · nopics · none
+const BROWSER_LOST = { noaudio: "your voice recordings", nopics: "your pictures and recordings", none: "your exam" };
 function saveLocal(clean){
   if(window.__wiped) return;
   S.savedAt = Date.now(); if(!clean) proj.dirty = true; updateChip();
   clearTimeout(saveT);
   saveT = setTimeout(async () => {
     const snap = snapshot();
-    try{ await IDB.set("state", snap); }
-    catch(e){ try{ const s2 = Object.assign({}, snap); delete s2.audio; localStorage.setItem(STORE_KEY, JSON.stringify(s2)); }catch(_){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, snap, { audio: undefined, items: S.items.map(it => Object.assign({}, it, { img: null })) }))); }catch(__){} } }
+    // the browser copy: whole (IndexedDB), or a smaller copy in localStorage without recordings, or without pictures, or none at all
+    const was = BROWSER_SAVE;
+    try{ await IDB.set("state", snap); BROWSER_SAVE = "ok"; }
+    catch(e){ try{ const s2 = Object.assign({}, snap); delete s2.audio; localStorage.setItem(STORE_KEY, JSON.stringify(s2)); BROWSER_SAVE = snap.audio && Object.keys(snap.audio).length ? "noaudio" : "ok"; }
+      catch(_){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, snap, { audio: undefined, items: S.items.map(it => Object.assign({}, it, { img: null })) }))); BROWSER_SAVE = "nopics"; }
+        catch(__){ BROWSER_SAVE = "none"; } } }
+    if(was !== BROWSER_SAVE){ updateChip(); if(BROWSER_SAVE !== "ok" && !proj.handle) toast("⚠ This browser couldn't keep " + BROWSER_LOST[BROWSER_SAVE] + ". Save the exam to a file so nothing is lost.", 7000); }
   }, 400);
 }
 
@@ -236,7 +243,8 @@ function updateChip(){
   if(st.k === "file" && !st.pending) proj.unsavedSince = 0;
   c.classList.remove("ok", "warn", "bad");
   let txt, cls;
-  if(st.k === "danger" && st.why === "perm"){ txt = "🔴 Not saving! Click to allow saving to " + proj.name; cls = "bad"; }
+  if(!proj.handle && BROWSER_SAVE !== "ok" && !st.empty){ txt = "🔴 " + (BROWSER_SAVE === "none" ? "Not saved" : "Not all saved") + " · " + (FS_OK ? "Save to a file" : "Download a copy"); cls = "bad"; }
+  else if(st.k === "danger" && st.why === "perm"){ txt = "🔴 Not saving! Click to allow saving to " + proj.name; cls = "bad"; }
   else if(st.k === "danger" && st.why === "failed"){ txt = "🔴 Couldn't save to " + proj.name + " — click to try again"; cls = "bad"; }
   else if(proj.handle){ txt = proj.writing ? "Saving to " + proj.name + "…" : proj.dirty ? "🟢 " + proj.name + " · saving within a minute" : "🟢 Saved in " + proj.name + (proj.lastWrite ? " · " + agoText(proj.lastWrite) : ""); cls = proj.dirty ? "" : "ok"; }
   else if(st.k === "file"){ txt = st.empty ? "Nothing to save yet" : "🟢 Copy downloaded " + agoText(st.download) + " · also in this browser"; cls = st.empty ? "" : "ok"; }
@@ -435,6 +443,7 @@ async function newProject(){
     S = fresh;
   }else{ await leaveCurrentFile(); await setHandle(null); S = fresh; }
   applyState(S); saveLocal(true);
+  window.__folded = 1; setFold("detPanel", false);       // a new exam starts with its details open (even after a demo)
   return true;
 }
 setInterval(() => { if(proj.dirty && proj.handle) writeProject(); }, 60000);

@@ -14,7 +14,7 @@ Everything runs on the teacher's own computer — exams and student details neve
 4. Updates arrive automatically — when a new version is ready, a bar says *“A new version is ready — Update now”*.
 
 Safari (Mac): *File → Add to Dock* also works, but Safari can't auto-save to a project file — use Chrome/Edge for that.
-No internet / no install? Download the single-file version: [`docs/download/Exam_Builder_offline.html`](docs/download/Exam_Builder_offline.html) — double-click it to run.
+No internet / no install? Download the single-file version: [`docs/download/Exam_Builder_offline.html`](docs/download/Exam_Builder_offline.html) (19 MB), or the light one without the photo reader: [`Exam_Builder_offline_light.html`](docs/download/Exam_Builder_offline_light.html) (11 MB). Double-click it to run.
 
 ## Try it with the demo files
 - [`demo_all_features.exam.json`](docs/demo/demo_all_features.exam.json) — **every feature in one exam** (cover, rubric page, sub-questions, answer key, all answer spaces…): click **🐝 Try the demo exam** on the start screen, or open it with **📂 Open**

@@ -517,7 +517,7 @@ async def stu_draw(b):
         await student_in(c, f)
         await c.pg.evaluate("document.querySelectorAll('.q')[1].scrollIntoView({block:'start'}); scrollBy(0,-80)"); await c.wait(0.6); await c.go()
         await c.click(".q >> nth=1 >> [data-add=draw]", wait=1000)
-        if await c.pg.locator(".pad [data-paper=grid]").count(): await c.click(".pad [data-paper=grid]", wait=700)
+        if await c.pg.locator(".pad [data-open=paper]").count(): await c.click(".pad [data-open=paper]", wait=500); await c.click(".pad [data-paper=grid]", wait=700)
         bb = await c.pg.locator(".pad canvas").first.bounding_box()
         x, y, w, h = bb["x"], bb["y"], bb["width"], bb["height"]
         await c.moveto(x + w * .15, y + h * .75); await c.pg.mouse.down()

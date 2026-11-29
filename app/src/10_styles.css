@@ -555,3 +555,8 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .rec-b{display:flex;gap:6px;flex-wrap:wrap}
 .rec-b [data-rec].on{background:#d9534f;color:#fff;border-color:#c9302c}
 #recModal{z-index:55}   /* opens from the 💻 Computer version window, so it sits above it */
+/* v3.3: on touch screens, small buttons get a size a finger can hit */
+@media (pointer:coarse){
+  .btn.sm, .btn.icon, .q-tools .btn, .top .btn{min-height:34px;min-width:34px}
+  .modal .btn{min-height:34px}
+}
