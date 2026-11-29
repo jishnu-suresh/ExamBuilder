@@ -24,7 +24,10 @@ async def export_student(pg, key_mode="make", keyfile=None):
     handled = False
     for _ in range(900):                          # up to 7½ minutes: the sealing is slow on purpose, and slower still in WebKit on GitHub's machines
         h = [d for d in downs if d.suggested_filename.endswith(".html")]
-        if h: return h[0], [d for d in downs if d.suggested_filename.endswith(".beekey")]
+        if h:
+            await pg.wait_for_timeout(1800)          # 🖨 the invigilator sheet follows by itself
+            pg.__sheets = [d for d in downs if "invigilator-sheet" in d.suggested_filename and d.suggested_filename.endswith(".pdf")]
+            return h[0], [d for d in downs if d.suggested_filename.endswith(".beekey")]
         if not handled and await pg.evaluate("$('#needKeyModal').classList.contains('open')"):
             handled = True
             if key_mode == "make":
@@ -99,6 +102,7 @@ async def main():
         stored = await pg.evaluate("teacherKeys().then(ks => ks.map(k => Object.keys(k)))")
         ok("teacher key: locked with the password in this browser and in the backup", "privBox" in bk and "priv" not in bk and '"d":' not in json.dumps(bk) and all("priv" not in k and "privBox" in k for k in stored), [list(bk), stored])
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))")
+        ok("🖨 the invigilator sheet downloads by itself with the student file", len(getattr(pg, "__sheets", [])) == 1, [d.suggested_filename for d in getattr(pg, "__sheets", [])])
         await pg.evaluate("$('#stuModal').classList.add('open')")
         async with pg.expect_download() as dl: await pg.click("#stuSheet")
         sheet = await dl.value; await sheet.save_as(P("sheet.pdf"))

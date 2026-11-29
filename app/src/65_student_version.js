@@ -333,6 +333,8 @@ $("#stuGo").onclick = async () => {
     $("#stuForm").classList.add("hidden"); $("#stuDone").classList.remove("hidden"); repaint($("#stuModal .box"));
     await new Promise(r => setTimeout(r, 80));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    // 🖨 the invigilator sheet comes with it, so it isn't forgotten (the button below downloads it again)
+    setTimeout(() => { try{ $("#stuSheet").click(); }catch(e){ console.warn("invigilator sheet:", e); } }, 900);
     setTimeout(() => repaint($("#stuModal .box")), 400);
   }catch(e){ console.error(e); toast("Couldn't make the student file: " + e.message); }
   finally{ btn.disabled = false; btn.textContent = lbl; }
