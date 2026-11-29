@@ -101,7 +101,11 @@ async def main():
         ok("📂 the student link shows 'Choose the exam file'", await ip.is_visible("#pkBtn"))
         async with ip.expect_file_chooser() as fc: await ip.click("#pkBtn")
         await (await fc.value).set_files(P("exam.html")); await ip.wait_for_selector("#stGo:visible", timeout=20000)
-        await ip.fill("#stName", "Sam iPad"); await ip.fill("#stCode", "ABCD-2345"); await ip.click("#stGo")
+        await ip.wait_for_timeout(300); await ip.fill("#stName", "Sam iPad"); await ip.fill("#stCode", "ABCD-2345")
+        if await ip.input_value("#stCode") != "ABCD-2345":            # WebKit's driver sometimes drops a password field's text on a touch page: type it
+            print(f"NOTE [{NAME}] the start code field was empty after fill; typing it", flush=True)
+            await ip.click("#stCode"); await ip.keyboard.type("ABCD-2345")
+        await ip.click("#stGo")
         try: await ip.wait_for_selector("#paper textarea", timeout=20000)
         except Exception: print(f"NOTE [{NAME}] the link test didn't start:", await ip.text_content("#stErr"), flush=True)
         await ip.locator("#paper textarea").first.fill("27"); await ip.locator("#paper textarea").first.dispatch_event("input"); await ip.wait_for_timeout(4500)
