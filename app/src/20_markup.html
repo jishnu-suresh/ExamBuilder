@@ -552,7 +552,7 @@ x = 3
     <p class="start-note" id="stNote"></p>
     <div class="start-foot">
       <a href="#" id="stSkip">Continue without a project file</a><span class="dot">·</span><a href="#" id="stWipe" data-wipe>🧹 Shared computer? Remove my exams</a>
-      <div class="start-credit">🐝 BEE <span class="ver">v3.5</span> · Build • Edit • Evaluate · © Jishnu <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
+      <div class="start-credit">🐝 BEE <span class="ver">v3.6</span> · Build • Edit • Evaluate · © Jishnu <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
     </div>
   </div>
 </div>
@@ -564,7 +564,7 @@ x = 3
   <div class="tour-step" id="tourStep"></div><h3 id="tourTitle"></h3><p id="tourText"></p>
   <div class="tour-btns"><a href="#" id="tourSkip">Skip tour</a><span style="flex:1"></span><button class="btn sm" id="tourBack">← Back</button><button class="btn sm primary" id="tourNext">Next →</button></div>
 </div>
-<div class="wm"><span aria-hidden="true">🐝 BEE <span class="ver">v3.5</span> · © Jishnu</span> <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
+<div class="wm"><span aria-hidden="true">🐝 BEE <span class="ver">v3.6</span> · © Jishnu</span> <a class="fb-link" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener" title="Report a problem or share an idea (feedback form)" aria-label="Feedback form: report a problem or share an idea">💬</a></div>
 <!-- VERSIONS -->
 <!-- 💻 COMPUTER VERSION FOR STUDENTS -->
 <div class="modal" id="stuModal">
@@ -602,10 +602,13 @@ x = 3
         <label class="f" style="margin-top:6px">⏱ Clock<select id="accClock"><option value="show">Show the countdown</option><option value="hide">Hide the countdown (only the 10 and 5 minute notices)</option><option value="checks">Countdown plus a time check every 15 minutes</option></select></label>
       </div>
       <p class="hint" id="stuTotal" style="margin:8px 0 0"></p>
+      <div class="seg codemode" id="stuCodeMode" role="group" aria-label="Codes" style="margin-top:12px"><button type="button" data-cm="new" class="on">🎲 New codes for this exam</button><button type="button" data-cm="day">🤝 Codes agreed for today</button></div>
+      <p class="hint hidden" id="stuDayHint" style="margin:6px 0 0">Type the codes everyone agreed for today. Leave a box empty and BEE makes that code up for this exam only. BEE remembers today's codes in this browser until midnight. <a href="#" id="stuDayForget">Forget today's codes</a></p>
       <div class="fields" style="margin-top:10px">
         <label class="f">Start code <span class="hint">— you type it to start</span><span style="display:flex;gap:6px"><input type="text" id="stuCode" style="font:700 15px ui-monospace,monospace;letter-spacing:.08em"><button class="btn sm" type="button" id="stuCodeNew" title="New code">🔄</button></span></label>
         <label class="f">Teacher code <span class="hint">— unlocks a locked test</span><span style="display:flex;gap:6px"><input type="text" id="stuTCode" autocomplete="off" style="font:700 15px ui-monospace,monospace;letter-spacing:.08em"><button class="btn sm" type="button" id="stuTCodeNew" title="New code">🔄</button></span></label>
       </div>
+      <p class="hint code-warn hidden" id="stuCodeWarn" style="margin:6px 0 0"></p>
       <p class="hint" style="margin:8px 0 0">Keep both codes away from students. The start code also keeps the questions locked inside the file until the test starts.</p>
       <div class="key-row" id="stuKey"></div>
       <div class="actions" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" id="stuGo">⬇ Download the student file</button></div>
@@ -757,7 +760,7 @@ if(window.pdfjsLib){
 <script type="text/plain" id="tess-eng">__TESS_ENG__</script>
 <script>
 "use strict";
-const DEFAULT_LOGO = "__LOGO__", BEE_BUILD = "__BUILD__", BEE_VERSION = "v3.5";   // the version teachers see (raise it for each release)
+const DEFAULT_LOGO = "__LOGO__", BEE_BUILD = "__BUILD__", BEE_VERSION = "v3.6";   // the version teachers see (raise it for each release)
 const GUIDE_HTML = /*__GUIDE__*/"";
 const DEFAULT_LOGO_SIZE = [__LOGO_W__, __LOGO_H__];
 let FONT_R = "__FONT_R__";

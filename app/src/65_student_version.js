@@ -208,9 +208,31 @@ async function openStudentDialog(){
   if(!(window.crypto && crypto.subtle)){ toast("This browser can't make sealed files. Please use Chrome, Edge, Firefox or Safari."); return; }
   $("#stuForm").classList.remove("hidden"); $("#stuDone").classList.add("hidden");
   $("#stuMin").value = parseDur(S.d.duration) || 60; $("#stuExtra").value = "0"; $("#stuNoTime").checked = false; $("#stuVer").value = ""; $("#stuCalc").value = "";   // the calculator starts at None each time: the teacher chooses it for this exam
-  $("#stuCode").value = BC.newCode(8); $("#stuTCode").value = BC.newCode(8);   // 8 letters and digits: can't be guessed from the student file
+  setCodeMode(dayCodes() ? "day" : "new");      // today's agreed codes, if there are any, else new ones
   stuTotal(); keyRow(); stuModeUI(); openModal("#stuModal");
 }
+/* 🤝 codes agreed for the day (one start code and one teacher code for every exam in the room):
+   typed once, remembered in this browser until midnight, never in the project file */
+const DAY_K = "bee-day-codes", today = () => new Date().toLocaleDateString("en-CA");
+function dayCodes(){ try{ const d = JSON.parse(localStorage.getItem(DAY_K) || "null"); if(d && d.date === today() && (d.code || d.tcode)) return d; localStorage.removeItem(DAY_K); }catch(e){} return null; }
+let CODE_MODE = "new";
+function setCodeMode(m){
+  CODE_MODE = m; document.querySelectorAll("#stuCodeMode [data-cm]").forEach(b => b.classList.toggle("on", b.dataset.cm === m));
+  $("#stuDayHint").classList.toggle("hidden", m !== "day");
+  ["#stuCode", "#stuTCode"].forEach(s => $(s).placeholder = m === "day" ? "agreed code, or leave empty" : "");
+  if(m === "new"){ $("#stuCode").value = BC.newCode(8); $("#stuTCode").value = BC.newCode(8); }   // 8 letters and digits: can't be guessed from the student file
+  else { const d = dayCodes() || {}; $("#stuCode").value = d.code || ""; $("#stuTCode").value = d.tcode || ""; }
+  codeWarn();
+}
+document.querySelectorAll("#stuCodeMode [data-cm]").forEach(b => b.onclick = () => setCodeMode(b.dataset.cm));
+$("#stuDayForget").onclick = e => { e.preventDefault(); try{ localStorage.removeItem(DAY_K); }catch(_){} setCodeMode("day"); toast("Today's codes are forgotten in this browser."); };
+// a gentle word about codes that are easy to guess (it doesn't stop the export)
+const easyCode = c => { const n = BC.norm(c); return n.length > 0 && (/^(.)\1+$/.test(n) || /^(.)\1{3}(.)\2{3}$/.test(n) || "0123456789".includes(n) || "ABCDEFGHIJKLMNOPQRSTUVWXYZ".includes(n) || /^(1234|ABCD|0000|1111|AAAA)/.test(n) || /PASSWORD|TEACHER|EXAM|TEST|SCHOOL/.test(n)); };
+function codeWarn(){
+  const w = $("#stuCodeWarn"), bad = [["start code", $("#stuCode").value], ["teacher code", $("#stuTCode").value]].filter(([, v]) => easyCode(v)).map(([n]) => n);
+  w.classList.toggle("hidden", !bad.length); if(bad.length) w.textContent = `⚠ The ${bad.join(" and the ")} ${bad.length > 1 ? "are" : "is"} easy to guess. A mix of letters and digits (like K7MP-3XQ9) is safer.`;
+}
+["#stuCode", "#stuTCode"].forEach(s => $(s).addEventListener("input", codeWarn));
 
 /* ---- the paper as HTML (same reader as the printed paper) ---- */
 // spoken form of maths and text (66_speech.js): language and British/American set when the file is made
@@ -297,10 +319,13 @@ async function playerTemplate(){
 let lastExport = null;
 $("#stuGo").onclick = async () => {
   const btn = $("#stuGo");
-  const code = $("#stuCode").value.trim(), tcode = $("#stuTCode").value.trim();
+  // agreed codes: an empty box gets a code made up for this exam only
+  const typed = { code: $("#stuCode").value.trim(), tcode: $("#stuTCode").value.trim() };
+  const day = CODE_MODE === "day", code = typed.code || (day ? BC.newCode(8) : ""), tcode = typed.tcode || (day ? BC.newCode(8) : "");
   if(BC.norm(code).length < 6){ toast("The start code needs at least 6 letters or numbers."); return; }
   if(BC.norm(tcode).length < 8){ toast("The teacher code needs at least 8 letters or digits (like K7MP-3XQ9), so it can't be guessed. Press ↻ for a new one."); $("#stuTCode").focus(); return; }
-  if(BC.norm(code) === BC.norm(tcode)){ toast("Use two different codes."); return; }
+  if(BC.norm(code) === BC.norm(tcode)){ toast("The start code and the teacher code must be different."); return; }
+  if(CODE_MODE === "day"){ try{ localStorage.setItem(DAY_K, JSON.stringify({ date: today(), code: typed.code || "", tcode: typed.tcode || "" })); }catch(_){} }
   btn.disabled = true; const lbl = btn.textContent; btn.textContent = "Making the file…";
   try{
     const ver = $("#stuVer").value, mode = stuMode(), accent = (S.d.lang || "en") === "en" ? $("#stuVoice").value : (S.d.lang === "fr" ? "fr-FR" : S.d.lang);
@@ -327,7 +352,7 @@ $("#stuGo").onclick = async () => {
     const tpl = await playerTemplate();
     const html = tpl.replace("/*__EXAM" + "__*/null", () => JSON.stringify(EXAM).replace(/<\//g, "<\\/").replace(/<!--/g, "<\\!--"));
     const name = fileStem(S.d.title || "Exam", ver && "Version " + ver, mode === "read" ? "read-aloud" : "computer version") + ".html";
-    lastExport = { mode, name, code, tcode, title: S.d.title || "Exam", subject: S.d.subject || "", ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud };
+    lastExport = { mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud };
     $("#stuFile").textContent = name; $("#stuShowCode").textContent = code; $("#stuShowTCode").textContent = tcode;
     // show "ready" first, then download: Safari could leave the window blank when both happened at once
     $("#stuForm").classList.add("hidden"); $("#stuDone").classList.remove("hidden"); repaint($("#stuModal .box"));
@@ -362,6 +387,11 @@ $("#stuSheet").onclick = () => {
   box(20, "START CODE - OK TO SHARE", X.code, "you may share it with the class", [42, 125, 79], [238, 247, 241], true);
   box(PW - 100, "TEACHER CODE - DO NOT SHARE", X.tcode, "NEVER share it - keep it to yourself", [192, 57, 43], [253, 238, 236], false);
   y += 32;
+  if(X.shared && (X.shared.code || X.shared.tcode)){   // 🤝 the day's agreed codes: the invigilator knows they open the other exams too
+    const which = X.shared.code && X.shared.tcode ? "Both codes are" : X.shared.code ? "The start code is" : "The teacher code is";
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(118, 110, 98);
+    doc.text(`${which} shared with other exams today (codes agreed for the day).`, PW / 2, y - 2, { align: "center" }); y += 5;
+  }
   // the two things everyone in the room must know, in bold
   const notice = (lines, col, fill) => {
     doc.setFont("helvetica", "bold"); doc.setFontSize(10.5);

@@ -412,6 +412,11 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-11-30-v3.6", title: "v3.6 · November 2026", items: [
+    "🤝 <b>Codes agreed for today:</b> on exam days with many exams in one room, type the start code and teacher code everyone agreed in the 💻 Computer version window. Leave a box empty and BEE makes that code up for this exam only. BEE fills them in again for your next exams and forgets them at midnight; the invigilator sheet says they are shared.",
+    "🟢🔴 The two codes are easier to tell apart: the start code is green (OK to share), the teacher code red (do NOT share), in BEE and on the invigilator sheet.",
+    "A gentle warning when a code is easy to guess, like AAAA-1111."
+  ] },
   { id: "2026-11-29-v3.5", title: "v3.5 · November 2026", items: [
     "🔐 <b>A stronger teacher code:</b> 8 letters and digits (like K7MP-3XQ9) instead of 6 digits, so it can't be worked out from the student file. Files you made before keep their code.",
     "📥 <b>Student answers:</b> the answer-key choice and ⬇ All PDFs (ZIP) are now at the top; students are listed by class and name; a new <b>To look at</b> column shows anything worth checking (trying to paste, the computer's clock set back…); \"Time writing\" leaves out rest breaks. File names include the class.",

@@ -574,3 +574,6 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .codes div.share span,.codes div.share small{color:#22663F;font-weight:600}
 .codes div.secret span,.codes div.secret small{color:#A8321F;font-weight:600}
 .codes small{display:block;font-size:11.5px;margin-top:2px}
+.seg.codemode{display:inline-flex}
+.code-warn{color:#8A5A12}
+#stuDayForget{color:var(--gold-d);white-space:nowrap}
