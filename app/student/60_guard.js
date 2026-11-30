@@ -36,13 +36,13 @@ function settle(ms){
   clearTimeout(settleT); settleT = setTimeout(() => { settleUntil = 0; if(!running || !ST || ST.endedAt) return;
     if(document.visibilityState === "hidden") left("switched to another window or app, or minimised");
     else if(!document.hasFocus()) left("clicked outside the test");
-    else if(fullWanted && !document.fullscreenElement && !touchOnly()) left("left full screen"); }, settleUntil - Date.now() + 50);
+    else if(fullWanted && !document.fullscreenElement && !noFullScreen()) left("left full screen"); }, settleUntil - Date.now() + 50);
 }
 const settling = () => Date.now() < settleUntil;
 let fullWanted = false;
 async function goFull(){
-  // iPad and other touch-only devices: no full screen (Safari leaves it whenever the on-screen keyboard opens); switching apps is still caught
-  if(typeof touchOnly === "function" && touchOnly()){ fullWanted = false; return; }
+  // iPads (with or without a keyboard) and other touch-only devices: no full screen (Safari leaves it whenever a text box gets the focus); switching apps is still caught
+  if(typeof noFullScreen === "function" && noFullScreen()){ fullWanted = false; return; }
   settle(3000);
   try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen){ await document.documentElement.requestFullscreen({ navigationUI: "hide" }); fullWanted = true; } else if(document.fullscreenElement) fullWanted = true; }catch(_){ fullWanted = false; }
   settle(1500);
@@ -80,7 +80,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 window.addEventListener("blur", () => setTimeout(() => { if(!document.hasFocus()) left("clicked outside the test"); }, 150));
 window.addEventListener("focus", back);
 // leaving full screen counts as leaving the test: beep, lock, only the teacher can reopen it
-document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !touchOnly()) left("left full screen"); });
+document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !noFullScreen()) left("left full screen"); });
 // keys that try to leave, while the keyboard is captured
 document.addEventListener("keydown", e => {
   if(!running || !ST || ST.endedAt) return;

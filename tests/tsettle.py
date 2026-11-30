@@ -11,8 +11,10 @@ os.makedirs(OUT, exist_ok=True)
 res = []
 def ok(name, cond, info=""):
     res.append(bool(cond)); print(("PASS " if cond else "FAIL ") + name + ("" if cond else f"   → {info}"))
-async def start(b, f, name, **kw):
-    ctx = await b.new_context(**kw); sp = await ctx.new_page(); errs = []; sp.on("pageerror", lambda e: errs.append(str(e)))
+async def start(b, f, name, init=None, **kw):
+    ctx = await b.new_context(**kw)
+    if init: await ctx.add_init_script(init)
+    sp = await ctx.new_page(); errs = []; sp.on("pageerror", lambda e: errs.append(str(e)))
     await sp.goto("file://" + f); await sp.wait_for_timeout(1200)
     await sp.fill("#stName", name); await sp.fill("#stCode", "SETL-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
     return ctx, sp, errs
@@ -47,7 +49,27 @@ async def main():
         await sp.evaluate("Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))"); await sp.wait_for_timeout(400)
         ok("…switching to another app still locks", await sp.evaluate("ST.locked && ST.locked.how") == "switched to another window or app, or minimised")
         await ctx.close()
-        ok("no script errors", not (e0 or errs or errs2 or errs3 or errs4), [e0, errs, errs2, errs3, errs4])
+        # an iPad with a keyboard or trackpad: Safari says it is a Mac, has a fine pointer, but a touch screen
+        MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+        IPAD_KB = """Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+          const mm = window.matchMedia.bind(window); window.matchMedia = q => /any-pointer:\\s*fine/.test(q) ? { matches: true, media: q, addEventListener(){}, removeEventListener(){} } : /pointer:\\s*coarse/.test(q) ? { matches: false, media: q, addEventListener(){}, removeEventListener(){} } : mm(q);"""
+        ctx, sp, errs5 = await start(b, f, "Ipad Keyboard", init=IPAD_KB, viewport={"width": 1180, "height": 820}, user_agent=MAC_UA)
+        await sp.wait_for_timeout(3500)
+        ok("iPad with a keyboard: recognised, and BEE doesn't ask for full screen", await sp.evaluate("!touchOnly() && appleTouch() && !fullWanted && !document.fullscreenElement"),
+           await sp.evaluate("[touchOnly(), appleTouch(), fullWanted, navigator.maxTouchPoints]"))
+        ok("…(as on a real iPad with a keyboard: 5 touch points and a fine pointer)", await sp.evaluate("navigator.maxTouchPoints === 5 && matchMedia('(any-pointer: fine)').matches"))
+        await sp.click("#paper textarea >> nth=0"); await sp.keyboard.type("typing on the keyboard")
+        await sp.evaluate("document.dispatchEvent(new Event('fullscreenchange'))"); await sp.wait_for_timeout(300)
+        ok("…clicking an answer box and typing doesn't lock", not await sp.evaluate("!!ST.locked"))
+        await sp.evaluate("Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))"); await sp.wait_for_timeout(400)
+        ok("…switching to another app still locks", await sp.evaluate("ST.locked && ST.locked.how") == "switched to another window or app, or minimised")
+        await ctx.close()
+        # a real Mac (no touch screen) still goes full screen, and leaving it locks
+        ctx, sp, errs6 = await start(b, f, "Real Mac", viewport={"width": 1280, "height": 800}, user_agent=MAC_UA)
+        await sp.wait_for_timeout(3500)
+        ok("a Mac without a touch screen is not taken for an iPad", await sp.evaluate("!appleTouch() && !noFullScreen()"))
+        await ctx.close()
+        ok("no script errors", not (e0 or errs or errs2 or errs3 or errs4 or errs5 or errs6), [e0, errs, errs2, errs3, errs4, errs5, errs6])
         await b.close()
     print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)
 asyncio.run(main())

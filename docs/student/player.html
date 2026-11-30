@@ -4670,13 +4670,13 @@ function settle(ms){
   clearTimeout(settleT); settleT = setTimeout(() => { settleUntil = 0; if(!running || !ST || ST.endedAt) return;
     if(document.visibilityState === "hidden") left("switched to another window or app, or minimised");
     else if(!document.hasFocus()) left("clicked outside the test");
-    else if(fullWanted && !document.fullscreenElement && !touchOnly()) left("left full screen"); }, settleUntil - Date.now() + 50);
+    else if(fullWanted && !document.fullscreenElement && !noFullScreen()) left("left full screen"); }, settleUntil - Date.now() + 50);
 }
 const settling = () => Date.now() < settleUntil;
 let fullWanted = false;
 async function goFull(){
-  // iPad and other touch-only devices: no full screen (Safari leaves it whenever the on-screen keyboard opens); switching apps is still caught
-  if(typeof touchOnly === "function" && touchOnly()){ fullWanted = false; return; }
+  // iPads (with or without a keyboard) and other touch-only devices: no full screen (Safari leaves it whenever a text box gets the focus); switching apps is still caught
+  if(typeof noFullScreen === "function" && noFullScreen()){ fullWanted = false; return; }
   settle(3000);
   try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen){ await document.documentElement.requestFullscreen({ navigationUI: "hide" }); fullWanted = true; } else if(document.fullscreenElement) fullWanted = true; }catch(_){ fullWanted = false; }
   settle(1500);
@@ -4714,7 +4714,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 window.addEventListener("blur", () => setTimeout(() => { if(!document.hasFocus()) left("clicked outside the test"); }, 150));
 window.addEventListener("focus", back);
 // leaving full screen counts as leaving the test: beep, lock, only the teacher can reopen it
-document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !touchOnly()) left("left full screen"); });
+document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !noFullScreen()) left("left full screen"); });
 // keys that try to leave, while the keyboard is captured
 document.addEventListener("keydown", e => {
   if(!running || !ST || ST.endedAt) return;
@@ -6230,7 +6230,11 @@ $("#stClass").addEventListener("keydown", e => { if(e.key === "Enter") $("#stCod
 // so the teacher code lets the test start anyway — and the log says so)
 // (not on iPads and phones: they have no developer tools here, and their on-screen keyboard changes the window's size)
 const touchOnly = () => navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
-const devtoolsLikely = () => !touchOnly() && outerWidth > 0 && (outerWidth - innerWidth > 200 || outerHeight - innerHeight > 260);
+// iPad / iPhone, with or without a keyboard or trackpad (iPadOS Safari says it is a Mac, but a Mac has no touch screen):
+// Safari there leaves full screen whenever a text box gets the focus, so BEE never asks for full screen on them
+const appleTouch = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const noFullScreen = () => touchOnly() || appleTouch();
+const devtoolsLikely = () => !touchOnly() && !appleTouch() && outerWidth > 0 && (outerWidth - innerWidth > 200 || outerHeight - innerHeight > 260);
 let devOK = false, devOverride = false;
 $("#stDevGo").onclick = async () => {
   if(!(await teacherOK($("#stDevCode").value))){ $("#stErr").textContent = "That's not the teacher code."; return; }

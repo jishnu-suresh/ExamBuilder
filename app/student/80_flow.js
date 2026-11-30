@@ -92,7 +92,11 @@ $("#stClass").addEventListener("keydown", e => { if(e.key === "Enter") $("#stCod
 // so the teacher code lets the test start anyway — and the log says so)
 // (not on iPads and phones: they have no developer tools here, and their on-screen keyboard changes the window's size)
 const touchOnly = () => navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
-const devtoolsLikely = () => !touchOnly() && outerWidth > 0 && (outerWidth - innerWidth > 200 || outerHeight - innerHeight > 260);
+// iPad / iPhone, with or without a keyboard or trackpad (iPadOS Safari says it is a Mac, but a Mac has no touch screen):
+// Safari there leaves full screen whenever a text box gets the focus, so BEE never asks for full screen on them
+const appleTouch = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const noFullScreen = () => touchOnly() || appleTouch();
+const devtoolsLikely = () => !touchOnly() && !appleTouch() && outerWidth > 0 && (outerWidth - innerWidth > 200 || outerHeight - innerHeight > 260);
 let devOK = false, devOverride = false;
 $("#stDevGo").onclick = async () => {
   if(!(await teacherOK($("#stDevCode").value))){ $("#stErr").textContent = "That's not the teacher code."; return; }
