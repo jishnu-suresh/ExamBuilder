@@ -367,3 +367,4 @@ body.pad-open .toast{top:auto;bottom:18px}
 .saveto .tchopts .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .skip{position:fixed;left:12px;top:-60px;z-index:300;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none}
 .skip:focus{top:10px}
+.lockscr .lk-why{font-size:.85em;margin-top:-4px}

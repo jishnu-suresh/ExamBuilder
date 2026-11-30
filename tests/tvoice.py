@@ -158,7 +158,7 @@ async def main():
         ok("choosing a computer voice reads with it instead", await sp.evaluate("!TTS.rec && VO.paused && speechSynthesis.q.length > 0"))
         await sp.select_option("#ttsVoice", "__teacher"); await sp.wait_for_timeout(500)
         ok("…and back to your voice", await sp.evaluate("TTS.rec && !VO.paused"))
-        await sp.evaluate("left('test')"); await sp.wait_for_timeout(300)
+        await sp.evaluate("(settleUntil = 0, left('test'))"); await sp.wait_for_timeout(300)
         ok("leaving the test locks it and stops the recording", await sp.is_visible("#scrLock") and await sp.evaluate("VO.paused"))
         ok("no errors in the student file", not serrs, serrs[:3])
         await sc.close()

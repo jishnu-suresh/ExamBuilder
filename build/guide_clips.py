@@ -569,7 +569,7 @@ async def stu_lock(b):
     async with Clip(b, "stu_lock") as c:
         await student_in(c, f); await c.go()
         await c.say("The student leaves the test window…", 1600); await c.wait(1.2)
-        await c.pg.evaluate("left('test')"); await c.wait(2)
+        await c.pg.evaluate("(settleUntil = 0, left('test'))"); await c.wait(2)
         await c.click("#lkCode"); await c.type(TC, delay=110)
         await c.click("#lkGo", wait=1800)
 

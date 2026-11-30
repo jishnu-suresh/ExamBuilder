@@ -27,11 +27,28 @@ async function keepAwake(){
 }
 // full screen, and in Chrome/Edge the keyboard too: Esc, Alt+Tab, the Windows key… stay inside the test
 // (the browser always keeps one way out: holding Esc for 2 seconds — that still locks the test and beeps)
+/* settling: going full screen moves the window (Safari on a Mac animates it into its own space), and for a moment it has
+   no focus. Focus changes in the first seconds of the test, or while full screen opens, don't lock at once: when things
+   have settled, BEE looks again and locks only if the student really is away. */
+let settleUntil = 0, settleT = null;
+function settle(ms){
+  settleUntil = Math.max(settleUntil, Date.now() + ms);
+  clearTimeout(settleT); settleT = setTimeout(() => { settleUntil = 0; if(!running || !ST || ST.endedAt) return;
+    if(document.visibilityState === "hidden") left("switched to another window or app, or minimised");
+    else if(!document.hasFocus()) left("clicked outside the test");
+    else if(fullWanted && !document.fullscreenElement && !touchOnly()) left("left full screen"); }, settleUntil - Date.now() + 50);
+}
+const settling = () => Date.now() < settleUntil;
+let fullWanted = false;
 async function goFull(){
-  try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); }catch(_){}
+  // iPad and other touch-only devices: no full screen (Safari leaves it whenever the on-screen keyboard opens); switching apps is still caught
+  if(typeof touchOnly === "function" && touchOnly()){ fullWanted = false; return; }
+  settle(3000);
+  try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen){ await document.documentElement.requestFullscreen({ navigationUI: "hide" }); fullWanted = true; } else if(document.fullscreenElement) fullWanted = true; }catch(_){ fullWanted = false; }
+  settle(1500);
   try{ if(document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); }catch(_){}
 }
-function guardStart(){ running = true; soundOn(); goFull(); keepAwake(); devBase = null; }
+function guardStart(){ running = true; settle(3000); soundOn(); goFull(); keepAwake(); devBase = null; }
 // developer tools opened during the test (docked in the window): written in the log once (no alarm: zooming looks the same)
 let devBase = null, devSeen = false;
 setInterval(() => {
@@ -45,6 +62,7 @@ const away = () => document.visibilityState === "hidden" || !document.hasFocus()
 // every time the student leaves: beep, lock, record — and keep beeping until they come back
 function left(how){
   if(!running || !ST || ST.endedAt || (typeof picking !== "undefined" && picking)) return;
+  if(settling() && !/^pressed /.test(how)) return;   // the first seconds / full screen opening: looked at again when things settle (keys still lock at once)
   if(ST.timeUpAt){ logEv("left", { how, afterTimeUp: true }); return; }
   if(!awaySince) awaySince = now();
   logEv("left", { how });
@@ -62,7 +80,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 window.addEventListener("blur", () => setTimeout(() => { if(!document.hasFocus()) left("clicked outside the test"); }, 150));
 window.addEventListener("focus", back);
 // leaving full screen counts as leaving the test: beep, lock, only the teacher can reopen it
-document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement && running && ST && !ST.endedAt) left("left full screen"); });
+document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !touchOnly()) left("left full screen"); });
 // keys that try to leave, while the keyboard is captured
 document.addEventListener("keydown", e => {
   if(!running || !ST || ST.endedAt) return;
@@ -93,6 +111,7 @@ function showLock(){
   try{ window.mathVirtualKeyboard && mathVirtualKeyboard.hide(); }catch(_){}
   $$(".modal").forEach(m => m.classList.add("hidden")); $("#accBar").classList.add("hidden");
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const why = $("#lkWhy"); if(why) why.textContent = ST && ST.locked && ST.locked.how ? "Reason: " + ST.locked.how : "";
   $("#scrLock").classList.remove("hidden"); $("#lkCode").value = ""; $("#lkErr").textContent = ""; setTimeout(() => $("#lkCode").focus(), 50);
   flashOn(); }
 // until the teacher unlocks: the lock screen glows softly, and the window's title alternates (calmly, every 2 s),

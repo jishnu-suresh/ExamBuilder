@@ -111,6 +111,12 @@ $("#stGo").onclick = async () => {
     err.textContent = "No backup folder yet. Choose a folder or USB stick (button below): a backup copy is rewritten there every minute, so nothing is lost if this laptop stops. Or press Start again to go without.";
     $("#stSaveRow").classList.add("nudge"); $("#stTeach").open = true; $("#stSaveBtn").focus(); return;
   }
+  // a folder chosen earlier: the browser may want to ask again before BEE can save there — ask now, before the test starts,
+  // so no browser question takes the focus once the test is running
+  if(saveDir && saveDir.queryPermission){
+    try{ picking = true; if(await saveDir.queryPermission({ mode: "readwrite" }) !== "granted" && await saveDir.requestPermission({ mode: "readwrite" }) !== "granted"){ saveDir = null; $("#stSaveName").textContent = "this computer's Downloads folder"; } }
+    catch(_){ } finally{ setTimeout(() => { picking = false; }, 600); }
+  }
   const name = $("#stName").value.trim();
   if(!RESUME && !READ_ONLY() && name.length < 2){ err.textContent = "Please type your name first."; $("#stName").focus(); return; }
   const code = $("#stCode").value;

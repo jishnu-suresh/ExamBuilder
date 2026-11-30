@@ -55,7 +55,7 @@ async def main():
         # the student file opens with the agreed start code, and the agreed teacher code unlocks
         sc, s1, se = await student(b, f1)
         await s1.fill("#stName", "Day One"); await s1.fill("#stCode", "SPRG-26QX"); await s1.click("#stGo"); await s1.wait_for_selector("#paper textarea")
-        await s1.evaluate("left('test')"); await s1.wait_for_timeout(300); await s1.fill("#lkCode", "INVG-7Q4K"); await s1.click("#lkGo"); await s1.wait_for_timeout(1500)
+        await s1.evaluate("(settleUntil = 0, left('test'))"); await s1.wait_for_timeout(300); await s1.fill("#lkCode", "INVG-7Q4K"); await s1.click("#lkGo"); await s1.wait_for_timeout(1500)
         ok("the student file opens with the agreed start code, and the agreed teacher code unlocks it", not await s1.is_visible("#scrLock"))
         await sc.close()
         # after midnight: forgotten
