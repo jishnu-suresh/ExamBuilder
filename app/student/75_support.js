@@ -45,12 +45,9 @@ function saveHighlights(){
 function restoreHighlights(){
   $$("#paper .rich").forEach((el, k) => { el.dataset.r = k; if(ST.hl && ST.hl[k]) el.innerHTML = ST.hl[k]; });
 }
-document.addEventListener("mouseup", () => {
-  if(!HL.on || ST.endedAt) return;
-  const sel = getSelection(); if(!sel.rangeCount || sel.isCollapsed) return;
-  const range = sel.getRangeAt(0);
-  if(!richOf(range.startContainer) || !richOf(range.endContainer)) return;
-  // wrap every piece of text inside the selection (it can cross bold, italics, lines…)
+// wrap every piece of text inside a range (it can cross bold, italics, lines…)
+function hlRange(range){
+  if(!richOf(range.startContainer) || !richOf(range.endContainer)) return false;
   const texts = [], root = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => range.intersectsNode(n) && n.textContent.trim() && richOf(n) && !n.parentElement.closest("mark.hl, svg, button") ? 1 : 2 });
   for(let n; (n = w.nextNode());) texts.push(n);
@@ -62,12 +59,44 @@ document.addEventListener("mouseup", () => {
     const mid = n.splitText(s); mid.splitText(e - s);
     const m = document.createElement("mark"); m.className = "hl"; mid.before(m); m.appendChild(mid);
   });
-  sel.removeAllRanges();
   if(texts.length){ ST.hlCount = (ST.hlCount || 0) + 1; if(ST.hlCount === 1) logEv("used the highlighter"); saveHighlights(); }
+  return texts.length > 0;
+}
+function hlSelection(){
+  if(!HL.on || !ST || ST.endedAt) return;
+  const sel = getSelection(); if(!sel.rangeCount || sel.isCollapsed) return;
+  if(hlRange(sel.getRangeAt(0))) sel.removeAllRanges();
+}
+// a computer: when the mouse button is let go after selecting words
+let hlDown = false, hlT = null;
+document.addEventListener("pointerdown", () => { hlDown = true; }, true);
+document.addEventListener("pointerup", () => { hlDown = false; }, true);
+document.addEventListener("mouseup", hlSelection);
+// an iPad: words are selected with a long press and the handles, which sends no "mouse up" — highlight once the selection rests
+document.addEventListener("selectionchange", () => {
+  if(!HL.on) return; clearTimeout(hlT);
+  hlT = setTimeout(() => { if(!hlDown) hlSelection(); }, 800);
 });
+// a touch screen: a tap on a word highlights that word; a tap on a highlight removes it
+function wordAt(x, y){
+  let r = null;
+  if(document.caretRangeFromPoint) r = document.caretRangeFromPoint(x, y);
+  else if(document.caretPositionFromPoint){ const p = document.caretPositionFromPoint(x, y); if(p){ r = document.createRange(); r.setStart(p.offsetNode, p.offset); } }
+  if(!r || r.startContainer.nodeType !== 3) return null;
+  const t = r.startContainer.textContent; let a = r.startOffset, b = r.startOffset;
+  const W = /[\p{L}\p{N}'’-]/u;
+  while(a > 0 && W.test(t[a - 1])) a--; while(b < t.length && W.test(t[b])) b++;
+  if(b <= a) return null;
+  const w = document.createRange(); w.setStart(r.startContainer, a); w.setEnd(r.startContainer, b); return w;
+}
+let hlTouch = false;
+document.addEventListener("pointerdown", e => { hlTouch = e.pointerType === "touch" || e.pointerType === "pen"; }, true);
 document.addEventListener("click", e => {
-  const m = e.target.closest && e.target.closest("mark.hl"); if(!m || !HL.on) return;
-  m.replaceWith(...m.childNodes); saveHighlights();
+  if(!HL.on || !ST || ST.endedAt) return;
+  const m = e.target.closest && e.target.closest("mark.hl");
+  if(m){ m.replaceWith(...m.childNodes); saveHighlights(); return; }
+  if(!hlTouch || !getSelection().isCollapsed || !e.target.closest || !e.target.closest("#paper .rich")) return;
+  const w = wordAt(e.clientX, e.clientY); if(w) hlRange(w);
 });
 
 /* ☕ supervised rest break: the teacher starts it (teacher code), the clock stops, the paper is covered */

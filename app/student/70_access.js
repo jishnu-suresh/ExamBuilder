@@ -115,7 +115,7 @@ function readUnit(i){
   if(i < 0 || i >= UNITS.length) return stopReading();
   const rec = !!(UNITS[i].audio && !UNITS[i].audioBad && teacherOn());
   if(!rec && !hasTTS()) return toast("This computer can't read aloud.");
-  if(hasTTS()) speechSynthesis.cancel();
+  ttsStop();
   try{ VO.pause(); }catch(_){}
   TTS.i = i; TTS.rec = rec; TTS.chunks = rec ? [{ t: "" }] : chunks(UNITS[i].text); TTS.k = 0; TTS.paused = false; TTS.tok++;
   $("#tts").classList.remove("hidden"); document.body.classList.add("tts-up");
@@ -134,10 +134,25 @@ function speakChunk(){
     if(nx && nx.gap) setTimeout(() => { if(tok === TTS.tok && !TTS.paused) speakChunk(); }, 600 / (ST.prefs.rate || 1));   // a breath before each answer
     else speakChunk(); };
   u.onerror = e => { if(tok !== TTS.tok || e.error === "interrupted" || e.error === "canceled") return; TTS.k++; speakChunk(); };
-  speechSynthesis.speak(u);
+  sayNow(u);
 }
-function stopReading(){ TTS.tok++; if(hasTTS()) speechSynthesis.cancel(); try{ VO.pause(); }catch(_){} TTS.rec = false; TTS.i = -1; TTS.paused = false; $$(".reading").forEach(e => e.classList.remove("reading")); $("#tts").classList.add("hidden"); document.body.classList.remove("tts-up"); }
-function again(){ if(TTS.rec) return readUnit(TTS.i); TTS.tok++; speechSynthesis.cancel(); TTS.paused = false; $("#ttsPlay").textContent = "⏸"; speakChunk(); }   // the same sentence again, with a new speed or voice
+/* iPad / iPhone Safari: speech started straight after stopping the old speech is silently dropped, and the very first
+   speech must start from a tap. So: stop only when something is speaking, wait a moment before speaking again, and
+   "wake" the voice with a silent word on the student's first tap. */
+let ttsCut = 0;
+function ttsStop(){ if(!hasTTS()) return; if(speechSynthesis.speaking || speechSynthesis.pending){ speechSynthesis.cancel(); ttsCut = Date.now(); } }
+function sayNow(u){
+  const wait = Math.max(0, ttsCut + 150 - Date.now());
+  if(!wait) return speechSynthesis.speak(u);
+  const tok = TTS.tok; setTimeout(() => { if(tok === TTS.tok) speechSynthesis.speak(u); }, wait);
+}
+let ttsAwake = false;
+["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => {
+  if(ttsAwake || !hasTTS() || !PAPER || !ST || ST.endedAt) return; ttsAwake = true;
+  try{ const w = new SpeechSynthesisUtterance(" "); w.volume = 0; speechSynthesis.speak(w); }catch(_){}
+}, true));
+function stopReading(){ TTS.tok++; ttsStop(); try{ VO.pause(); }catch(_){} TTS.rec = false; TTS.i = -1; TTS.paused = false; $$(".reading").forEach(e => e.classList.remove("reading")); $("#tts").classList.add("hidden"); document.body.classList.remove("tts-up"); }
+function again(){ if(TTS.rec) return readUnit(TTS.i); TTS.tok++; ttsStop(); TTS.paused = false; $("#ttsPlay").textContent = "⏸"; speakChunk(); }   // the same sentence again, with a new speed or voice
 $("#ttsPlay").onclick = () => {
   if(TTS.i < 0) return;
   if(TTS.k >= TTS.chunks.length) return readUnit(TTS.i);              // finished: read it again
@@ -159,7 +174,7 @@ $("#ttsRate").addEventListener("change", () => { if(TTS.i >= 0 && !TTS.paused &&
 $("#ttsVoice").addEventListener("change", e => { ST.prefs.voice = e.target.value; changed();
   if(TTS.i < 0) return;
   if(!TTS.paused) readUnit(TTS.i);
-  else { TTS.tok++; if(hasTTS()) speechSynthesis.cancel(); try{ VO.pause(); }catch(_){} TTS.k = TTS.chunks.length; }   // paused: ▶ starts this part again in the new voice
+  else { TTS.tok++; ttsStop(); try{ VO.pause(); }catch(_){} TTS.k = TTS.chunks.length; }   // paused: ▶ starts this part again in the new voice
 });
 $("#ttsGo").addEventListener("change", e => { ST.prefs.keepReading = e.target.checked; changed(); });
 function setupReading(){
