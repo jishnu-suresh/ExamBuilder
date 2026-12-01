@@ -366,6 +366,7 @@ $("#stuGo").onclick = async () => {
 };
 
 /* ---- 🖨 invigilator sheet ---- */
+const TAKE_A_TEST_QR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARgAAAEYAQAAAACv9dQhAAABkklEQVR42u2aSW7DUAxDySL3v/LrQtNvF+0BJBtIHNsrgiJFKUb/Hl/a+454vkGguMgrSWzG55MIuZFCxg923s4f4jMIhMhb82QzPvOOQZIxkk9/pr6KSBaOosLIHD6JTwmPX/Jg6sn5V6rN7/P8S5+GIXhDEOcHdOdf5V1jXdUMofMvyaJkRxC/g1Fmuz5jFTpYj3MZh6Xt5o+rwhxnds9Td8vxQdhyCDNUZdkuq9/e/xgZY1kms5cZUdqMT1QTFh4hYgyf9f5OjzXS32fEISQ4f496CjvPwlLSant9fTUqo83w9kPW+nxBg9IxIzRbeLm/16wwxFnO+OWeBXk7PiqqqHJFQpU3zHL+/AzwUVKeEZnXzzdacVAzKRQpni3vn7PEKm0Jx37HRa/t9RUF1alCjG4ja7n+vFftZr3HuHyhZ/5MDsgyXOT17U8jW+QO45lFR3O9fr6hmoUZ3MZVwf72g+oNvIVag0K8ffm9lYhavLsWheb4wyxMK4cR5RXOv70/nHRRXdDE1O388f1/7M/jG2jAINqwz8IjAAAAAElFTkSuQmCC";   // → https://jishnu-suresh.github.io/take-a-test/
 $("#stuSheet").onclick = () => {
   const X = lastExport; if(!X) return;
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: "mm", format: S.d.paper === "letter" ? "letter" : "a4" });
@@ -373,9 +374,16 @@ $("#stuSheet").onclick = () => {
   const room = h => { if(y + h > PH - 17){ doc.addPage(); y = 20; } };     // a long sheet carries on, on a second page
   const T = (s, size, style, col, x, opt) => { doc.setFont("helvetica", style || "normal"); doc.setFontSize(size); doc.setTextColor(...(col || [38, 34, 28])); doc.text(s, x || 20, y, opt); };
   const para = (s, size) => { doc.setFont("helvetica", "normal"); doc.setFontSize(size || 10.5); doc.setTextColor(38, 34, 28); doc.splitTextToSize(s, PW - 46).forEach(l => { room(4.7); doc.text(l, 26, y); y += 4.7; }); };
+  // 📱 top right: a QR code that opens the test page (take-a-test), for devices that can't open the file directly
+  const QS = 24, QX = PW - 20 - QS;
+  try{ doc.addImage(TAKE_A_TEST_QR, "PNG", QX, 11, QS, QS); }catch(e){ console.warn("QR", e); }
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(118, 110, 98);
+  doc.text("Scan to open", QX + QS / 2, 11 + QS + 3.5, { align: "center" }); doc.text("the test page", QX + QS / 2, 11 + QS + 6.7, { align: "center" });
+  const fitW = QX - 6 - 20, fit = (t, size, style) => { doc.setFont("helvetica", style); let z = size; doc.setFontSize(z); while(z > 11 && doc.getTextWidth(t) > fitW){ z -= .5; doc.setFontSize(z); }
+    let u = t; while(doc.getTextWidth(u) > fitW && u.length > 4) u = u.slice(0, -2).trimEnd() + "…"; return [u, z]; };   // the title never runs under the QR code
   T(X.mode === "read" ? "INVIGILATOR SHEET - READ-ALOUD VERSION" : "INVIGILATOR SHEET - COMPUTER VERSION", 9, "bold", [140, 102, 32]); y += 7;
-  T(X.title, 17, "bold"); y += 6;
-  T([X.subject, X.ver ? "Version " + X.ver : "", X.nq + " questions"].filter(Boolean).join("   |   "), 10.5, "normal", [118, 110, 98]); y += 6;
+  { const [t, z] = fit(X.title, 17, "bold"); T(t, z, "bold"); } y += 6;
+  { const [t, z] = fit([X.subject, X.ver ? "Version " + X.ver : "", X.nq + " questions"].filter(Boolean).join("   |   "), 10.5, "normal"); T(t, z, "normal", [118, 110, 98]); } y += 6;
   T(X.timeMin ? `Time: ${X.timeMin} minutes` + (X.extraPct ? `  (${X.base} min + ${X.extraPct}% extra time)` : "") : "Time: no limit", 10.5, "bold"); y += 7;
   // green = can be shared, red = never: the words say it too (black-and-white printers, colour-blind readers)
   const box = (x, label, code, note, col, fill, dashed) => {
@@ -399,19 +407,19 @@ $("#stuSheet").onclick = () => {
     doc.setDrawColor(...col); doc.setFillColor(...fill); doc.setLineWidth(.7); doc.roundedRect(20, y, PW - 40, h, 2.5, 2.5, "FD");
     doc.setTextColor(...col); L.forEach((l, i) => doc.text(l, 26, y + 7.5 + i * 5.2)); y += h + 5;
   };
-  notice(["You may share the START CODE with the whole class (say it, or write it on the board).", "NEVER share the TEACHER CODE: it unlocks tests, adds time and ends them."], [138, 100, 24], [251, 243, 223]);
-  notice(["TELL STUDENTS: DON'T PRESS Cmd, Ctrl OR THE WINDOWS KEY.", "Any of them LOCKS THE TEST until you type the teacher code. Shift and Option/AltGr (capitals, accents) are fine."], [176, 58, 46], [252, 237, 234]);
+  notice(["Share the START CODE with the class. NEVER share the TEACHER CODE: it unlocks tests, adds time and ends them."], [138, 100, 24], [251, 243, 223]);
+  notice(["TELL STUDENTS: DON'T PRESS Cmd, Ctrl OR THE WINDOWS KEY - it LOCKS THE TEST. (Shift and Option/AltGr are fine.)"], [176, 58, 46], [252, 237, 234]);
   const step = (n, title, body) => { room(14); T(n + "  " + title, 11.5, "bold"); y += 5.5; body.forEach(b => para("•  " + b)); y += 2.5; };
   if(X.mode === "read"){
-    step("1", "Before the test", ["Copy \u201C" + X.name + "\u201D to the student's laptop. The questions stay locked inside it until you type the start code.", "Give the student the printed paper as usual: they write their answers on paper. The laptop only shows and reads the questions.", "Open the file with Chrome or Edge (Firefox and Safari also work). No internet is needed. Plug in the charger and give the student headphones.", "Voices: the most natural ones (marked with a star) are Edge\u2019s \u201CNatural\u201D voices and Chrome\u2019s Google voices, but they need the internet. With no internet, Windows uses its standard voices (clear, a little robotic). On a Mac, download an Enhanced or Premium voice beforehand (System Settings > Accessibility > Spoken Content > System voice > Manage voices) for a natural voice offline."]);
-    step("2", "Starting", ["Type the START CODE and press Open the paper. It goes full screen."]);
-    step("3", "During the test", ["The student clicks the speaker next to a question. The reading bar can pause, stop, go back or forward, slow down, change the voice and keep reading by itself.", "If the student leaves the screen, or presses Cmd, Ctrl or the Windows key, the laptop beeps and the paper LOCKS. Type the TEACHER CODE to unlock it.", "If the file closes by mistake, open it again and type the START CODE."]);
-    step("4", "At the end", ["The student presses Finish (or time runs out). Collect the printed paper as usual: there is nothing to collect from the laptop."]);
+    step("1", "Before the test", ["Copy \u201C" + X.name + "\u201D to the student's laptop and open it in Chrome or Edge (no internet needed). The student writes on the printed paper as usual.", "Plug in the charger; give the student headphones. Most natural voices: Edge \u201CNatural\u201D or Chrome Google voices (need internet); on a Mac, download an Enhanced voice beforehand."]);
+    step("2", "Starting", ["Type the START CODE and press Open the paper."]);
+    step("3", "During the test", ["The student clicks the speaker next to a question. Leaving the screen LOCKS the paper: type the TEACHER CODE.", "File closed by mistake? Open it again and type the START CODE."]);
+    step("4", "At the end", ["The student presses Finish. Collect the printed paper: nothing to collect from the laptop."]);
   }else{
-    step("1", "Before the test", ["Copy “" + X.name + "” to each student's laptop (USB stick or shared folder). The questions stay locked inside it until you type the start code.", "Open it with Chrome or Edge (Firefox and Safari also work). No internet is needed.", "Plug in the chargers; close other programs. Chrome/Edge: “Choose a folder or USB stick” on the start screen keeps backups (every minute) and the answers file there; otherwise they go to Downloads."]);
-    step("2", "Starting", ["The student types their name and the START CODE (you can type it, or share it with the class), then presses Start. The test goes full screen and the clock starts."]);
-    step("3", "During the test", ["If the student leaves the test screen (another window, Alt+Tab, Esc) or presses Cmd, Ctrl or the Windows key, the laptop beeps and the test LOCKS. Type the TEACHER CODE to unlock it. Every time is recorded on the answer PDF.", "Teacher menu (the teacher button at the top, then the TEACHER CODE): add time, change the calculator, or end the test for this student.", "Rest break (if allowed): teacher menu, then “Start a rest break”: the paper is covered and the clock stops until the TEACHER CODE.", "If the laptop crashes or the file closes: open the same file again and type the START CODE. The student carries on where they were; the clock kept running (add time if needed).", "On another laptop: copy the same file there, press “Carry on from a backup”, choose the backup file from the save folder, type the START CODE."]);
-    step("4", "At the end", ["The student presses End the test (or time runs out). A sealed answers file is saved in the folder you chose, or in Downloads: “<title> - <name>.bee-answers”. Collect these files.", "In BEE: Download, then Student answers. BEE makes a PDF of each paper with the answers in blue, ready to mark, plus the record of times and exits.", "Only a BEE with the school key (" + X.kid.slice(0, 6) + ") and its password can open these files."]);
+    step("1", "Before the test", ["Copy \u201C" + X.name + "\u201D to each laptop and open it in Chrome or Edge (no internet needed). Plug in the chargers.", "Optional: \u201CTeacher options\u201D on the start screen chooses a folder or USB stick for backups and answers (otherwise: Downloads)."]);
+    step("2", "Starting", ["The student types their name and the START CODE, then presses Start. The clock starts."]);
+    step("3", "During the test", ["Leaving the test screen or pressing Cmd, Ctrl or the Windows key LOCKS it: type the TEACHER CODE. Every lock is recorded.", "Teacher button (top) + TEACHER CODE: add time, change the calculator, rest break, or end the test.", "File closed or laptop crashed? Open the same file again and type the START CODE. On another laptop: \u201CTeacher options\u201D, then \u201CCarry on from a backup\u201D."]);
+    step("4", "At the end", ["The student presses End the test (or time runs out). Collect the \u201C.bee-answers\u201D files straight away.", "In BEE: Download, then Student answers, makes a PDF of each paper ready to mark (school key " + X.kid.slice(0, 6) + " needed)."]);
   }
   doc.setFont("helvetica", "italic"); doc.setFontSize(8.5); doc.setTextColor(118, 110, 98);
   for(let pg = 1; pg <= doc.getNumberOfPages(); pg++){ doc.setPage(pg); doc.text("Keep this sheet away from students: it has the TEACHER CODE. Made with BEE - " + new Date().toLocaleDateString() + (doc.getNumberOfPages() > 1 ? "  -  page " + pg + " of " + doc.getNumberOfPages() : ""), PW / 2, PH - 12, { align: "center" }); }
