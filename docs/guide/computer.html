@@ -119,9 +119,10 @@ ol.legend li.on{background:var(--gold-l);border-radius:6px}
 <p><b>When time runs out</b> the student stops and raises their hand. Type the teacher code, then choose <b>Let them finish</b> (1 or 2 minutes, after which the test ends and saves by itself), give more time (+5, +10, +15, +30 or any number you type), or finish the test now. In the last 2 minutes only the clock pulses gently.</p>
 <p><b>Opened twice?</b> If a student opens the file again on the same laptop, the newest window carries on with the answers so far and the older one stops, so nothing typed is lost.</p>
 <p><b>The clock can't be stretched.</b> If someone sets the computer's clock back, the test keeps the right time and the report says so.</p>
-<p><b>Shortcut keys lock it too.</b> Pressing <kbd>Cmd</kbd> (Mac), the <kbd>Windows</kbd> key or <kbd>Ctrl</kbd>, alone or with any other key, locks the test at once. So <kbd>Cmd</kbd>+<kbd>Space</kbd>, <kbd>Cmd</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd> and the like all lock it.</p>
+<p><b>Shortcut keys lock it too.</b> Pressing <kbd>Cmd</kbd> (Mac), the <kbd>Windows</kbd> key or <kbd>Ctrl</kbd> (alone or with another key) beeps, does nothing and shows a warning the first time, for a slip of the finger. <b>Pressing one again within 3 seconds locks the test.</b> Anything that actually leaves the test, like <kbd>Cmd</kbd>+<kbd>Tab</kbd> or <kbd>Cmd</kbd>+<kbd>Space</kbd>, locks it at once. Every warning is recorded and shows under “To look at”.</p>
+<p><b>No swiping back.</b> A two-finger swipe (or the Back button) stays on the test. On Macs, turn off the three- and four-finger trackpad swipes before the exam (System Settings › Trackpad › More Gestures), as they switch apps and so lock the test.</p>
 </div><div><figure class="clip"><div class="media"><video src="media/stu_lock.mp4" poster="media/stu_lock.jpg" muted loop playsinline preload="none" aria-label=""></video><img class="poster" src="media/stu_lock.jpg" alt="" loading="lazy"><button class="play" aria-label="Play">▶</button><span class="badge">▶ clip</span></div></figure></div></div>
-<div class="note"><div>Students only need to type, so <kbd>Shift</kbd> (capitals) and <kbd>Option</kbd>/<kbd>AltGr</kbd> (é, @, €) work as usual and never lock. Copy, cut, paste and dragging text in or out are switched off during the test. Tell students before the exam: <b>don't touch Cmd, Ctrl or the Windows key</b>.</div></div>
+<div class="note"><div>Students only need to type, so <kbd>Shift</kbd> (capitals) and <kbd>Option</kbd>/<kbd>AltGr</kbd> (é, @, €) work as usual and never lock. Copy, cut, paste and dragging text in or out are switched off during the test. Tell students before the exam: <b>don't touch Cmd, Ctrl or the Windows key: a second press locks the test</b>.</div></div>
 <div class="step"><div class="txt"><span class="num">4</span><h3>The 👩‍🏫 teacher menu</h3>
 <p>Click <span class="btn">👩‍🏫</span> on the student's screen and type the teacher code to:</p>
 <ul><li><b>add time</b> (+5 to +30 minutes) or start a <b>rest break</b> (it pauses the clock),</li>
@@ -133,7 +134,8 @@ ol.legend li.on{background:var(--gold-l);border-radius:6px}
 <h2 id="end">The end of the test</h2>
 <div class="step"><div class="txt"><span class="num">5</span><h3>End the test → an answers file</h3>
 <p>The student clicks <span class="btn">End the test</span>. BEE lists the questions they haven't answered, and asks once more. When time is up, the screen asks them to raise their hand: type the teacher code, then add time or finish.</p>
-<p>The answers are saved as one sealed <code>.bee-answers</code> file, in Downloads unless you chose another folder.</p>
+<p>The answers are saved as one sealed <code>.bee-answers</code> file, in Downloads unless you chose another folder. Where the device can (Safari on iPads and Macs, Chrome or Edge on many laptops), the end screen also has <span class="btn">📤 Send to teacher</span>: AirDrop, Mail, Teams… If the device is offline, it says to turn Wi-Fi on first (AirDrop only needs Wi-Fi and Bluetooth switched on).</p>
+<p>A file renamed on the way (an iPad adding <code>.json</code>, a download adding “(1)”) still opens in BEE: what's inside counts, not the name.</p>
 </div><div><figure class="clip"><div class="media"><video src="media/stu_end.mp4" poster="media/stu_end.jpg" muted loop playsinline preload="none" aria-label=""></video><img class="poster" src="media/stu_end.jpg" alt="" loading="lazy"><button class="play" aria-label="Play">▶</button><span class="badge">▶ clip</span></div></figure></div></div>
 
 <h2 id="mark">Mark the answers</h2>
@@ -143,7 +145,7 @@ ol.legend li.on{background:var(--gold-l);border-radius:6px}
 </div><div><figure class="clip"><div class="media"><video src="media/answers_open.mp4" poster="media/answers_open.jpg" muted loop playsinline preload="none" aria-label=""></video><img class="poster" src="media/answers_open.jpg" alt="" loading="lazy"><button class="play" aria-label="Play">▶</button><span class="badge">▶ clip</span></div></figure></div></div>
 
 <div class="pager"><a href="saving.html"><small>← Back</small>💾 Saving & going back</a><a class="next" href="students.html"><small>Next →</small>🧑‍🎓 What students see</a></div></main></div>
-<div class="foot">🐝 BEE v3.8 · Build • Edit • Evaluate · © Jishnu · <a href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener">💬 Feedback</a></div>
+<div class="foot">🐝 BEE v3.9 · Build • Edit • Evaluate · © Jishnu · <a href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener">💬 Feedback</a></div>
 <div class="credit" aria-hidden="true">🐝 BEE<span class="faint"> · © Jishnu</span></div>
 <div id="lb" aria-hidden="true"></div>
 <script>

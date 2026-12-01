@@ -408,7 +408,7 @@ $("#stuSheet").onclick = () => {
     doc.setTextColor(...col); L.forEach((l, i) => doc.text(l, 26, y + 7.5 + i * 5.2)); y += h + 5;
   };
   notice(["Share the START CODE with the class. NEVER share the TEACHER CODE: it unlocks tests, adds time and ends them."], [138, 100, 24], [251, 243, 223]);
-  notice(["TELL STUDENTS: DON'T PRESS Cmd, Ctrl OR THE WINDOWS KEY - it LOCKS THE TEST. (Shift and Option/AltGr are fine.)"], [176, 58, 46], [252, 237, 234]);
+  notice(["TELL STUDENTS: DON'T PRESS Cmd, Ctrl OR THE WINDOWS KEY - the first press warns, a second LOCKS THE TEST. (Shift and Option/AltGr are fine.)"], [176, 58, 46], [252, 237, 234]);
   const step = (n, title, body) => { room(14); T(n + "  " + title, 11.5, "bold"); y += 5.5; body.forEach(b => para("•  " + b)); y += 2.5; };
   if(X.mode === "read"){
     step("1", "Before the test", ["Copy \u201C" + X.name + "\u201D to the student's laptop and open it in Chrome or Edge (no internet needed). The student writes on the printed paper as usual.", "Plug in the charger; give the student headphones. Most natural voices: Edge \u201CNatural\u201D or Chrome Google voices (need internet); on a Mac, download an Enhanced voice beforehand."]);
@@ -416,10 +416,10 @@ $("#stuSheet").onclick = () => {
     step("3", "During the test", ["The student clicks the speaker next to a question. Leaving the screen LOCKS the paper: type the TEACHER CODE.", "File closed by mistake? Open it again and type the START CODE."]);
     step("4", "At the end", ["The student presses Finish. Collect the printed paper: nothing to collect from the laptop."]);
   }else{
-    step("1", "Before the test", ["Copy \u201C" + X.name + "\u201D to each laptop and open it in Chrome or Edge (no internet needed). Plug in the chargers.", "Optional: \u201CTeacher options\u201D on the start screen chooses a folder or USB stick for backups and answers (otherwise: Downloads)."]);
+    step("1", "Before the test", ["Copy \u201C" + X.name + "\u201D to each laptop and open it in Chrome or Edge (no internet needed). Plug in the chargers. Macs: turn off 3- and 4-finger trackpad swipes (System Settings > Trackpad > More Gestures).", "Optional: \u201CTeacher options\u201D on the start screen chooses a folder or USB stick for backups and answers (otherwise: Downloads)."]);
     step("2", "Starting", ["The student types their name and the START CODE, then presses Start. The clock starts."]);
-    step("3", "During the test", ["Leaving the test screen or pressing Cmd, Ctrl or the Windows key LOCKS it: type the TEACHER CODE. Every lock is recorded.", "Teacher button (top) + TEACHER CODE: add time, change the calculator, rest break, or end the test.", "File closed or laptop crashed? Open the same file again and type the START CODE. On another laptop: \u201CTeacher options\u201D, then \u201CCarry on from a backup\u201D."]);
-    step("4", "At the end", ["The student presses End the test (or time runs out). Collect the \u201C.bee-answers\u201D files straight away.", "In BEE: Download, then Student answers, makes a PDF of each paper ready to mark (school key " + X.kid.slice(0, 6) + " needed)."]);
+    step("3", "During the test", ["Leaving the test screen, or pressing Cmd, Ctrl or the Windows key twice within 3 seconds, LOCKS it: type the TEACHER CODE. Every lock is recorded.", "Teacher button (top) + TEACHER CODE: add time, change the calculator, rest break, or end the test.", "File closed or laptop crashed? Open the same file again and type the START CODE. On another laptop: \u201CTeacher options\u201D, then \u201CCarry on from a backup\u201D."]);
+    step("4", "At the end", ["The student presses End the test (or time runs out). Collect the \u201C.bee-answers\u201D files straight away (or students press Send to teacher). A renamed file still opens.", "In BEE: Download, then Student answers, makes a PDF of each paper ready to mark (school key " + X.kid.slice(0, 6) + " needed)."]);
   }
   doc.setFont("helvetica", "italic"); doc.setFontSize(8.5); doc.setTextColor(118, 110, 98);
   for(let pg = 1; pg <= doc.getNumberOfPages(); pg++){ doc.setPage(pg); doc.text("Keep this sheet away from students: it has the TEACHER CODE. Made with BEE - " + new Date().toLocaleDateString() + (doc.getNumberOfPages() > 1 ? "  -  page " + pg + " of " + doc.getNumberOfPages() : ""), PW / 2, PH - 12, { align: "center" }); }
@@ -429,7 +429,8 @@ $("#stuSheet").onclick = () => {
 /* ---- 📥 open student answers ---- */
 const ANS = [];
 function pickAnswers(){
-  fileChooser(".bee-answers", true, files => { toast("Opening " + (files.length === 1 ? files[0].name : files.length + " answer files") + "…", 2500); loadAnswers(files); });
+  // any name: iPads add ".json", downloading again adds "(1)", "_2"… — what's inside decides
+  fileChooser("", true, files => { toast("Opening " + (files.length === 1 ? files[0].name : files.length + " answer files") + "…", 2500); loadAnswers(files); });
 }
 $("#ansMore").onclick = pickAnswers;
 async function loadAnswers(files){
@@ -437,8 +438,8 @@ async function loadAnswers(files){
   for(const f of files){
     const row = { file: f.name };
     try{
-      const o = JSON.parse(await f.text());
-      if(o.bee !== "answers" || !o.sealed) throw new Error("not a BEE answers file");
+      let o = null; try{ o = JSON.parse(await f.text()); }catch(_){}
+      if(!o || o.bee !== "answers" || !o.sealed) throw new Error("not a BEE answers file");
       const k = ks.find(k => k.kid === o.kid);
       if(!k) throw new Error("sealed with a school key this computer doesn't have (" + String(o.kid).slice(0, 6) + "). Load the school key file first (🐝 School key)");
       const priv = await openKey(k); if(!priv) throw new Error("the school key password is needed to open it");

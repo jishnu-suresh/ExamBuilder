@@ -9,7 +9,7 @@ const fileStem = (...parts) => {
   return [ps[0].slice(0, room).replace(/-$/, ""), ...rest].join("_");
 };
 function saveFile(text, name, type){
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type || "application/json" })); a.download = name;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type || "application/octet-stream" })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
 
@@ -275,6 +275,30 @@ function showEnded(done){
   $("#enFile").textContent = done.name;
   if(done.folder) $("#enWhere").innerHTML = `It is in the folder <b>${esc(done.folder)}</b> that your teacher chose. (The button below puts another copy in Downloads.)`;
   $("#enAgain").onclick = () => saveFile(done.text, done.name);
+  sendSetup(done);
+}
+/* 📤 Send to teacher: the device's own share menu (AirDrop, Mail, Teams…), where the browser offers it with files
+   (Safari on iPad and Mac, Chrome/Edge on Windows and recent Macs). Chrome only shares some file types, so there the
+   file goes as "….bee-answers.txt" — BEE opens answers files whatever their name. A web page can't switch Wi-Fi on:
+   it only says so when the computer is offline. */
+function shareFile(done){
+  if(!navigator.share || !navigator.canShare) return null;
+  for(const name of [done.name, done.name + ".txt"]){
+    try{ const f = new File([done.text], name, { type: name.endsWith(".txt") ? "text/plain" : "application/octet-stream" }); if(navigator.canShare({ files: [f] })) return f; }catch(_){}
+  }
+  return null;
+}
+function sendSetup(done){
+  const f = shareFile(done), box = $("#enSendBox"); if(!box) return;
+  box.classList.toggle("hidden", !f); if(!f) return;
+  $("#enAgain").classList.remove("primary");
+  const off = () => { const o = $("#enOffline"); o.classList.toggle("hidden", navigator.onLine !== false);
+    o.textContent = "This device is offline: turn Wi-Fi on to send by Mail or Teams. (AirDrop works without the internet, with Wi-Fi and Bluetooth switched on.)"; };
+  off(); window.addEventListener("online", off); window.addEventListener("offline", off);
+  $("#enSend").onclick = async () => {
+    try{ await navigator.share({ files: [f], title: done.name }); toast("Done. Check with your teacher that it arrived."); }
+    catch(e){ if(e && e.name !== "AbortError") toast("Couldn't open the send menu here. Use ⬇ Download instead and give the file to your teacher."); }
+  };
 }
 boot();
 

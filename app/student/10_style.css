@@ -3,6 +3,8 @@
   --gold:#B5892E; --gold-d:#8C6620; --gold-l:#F4E9CC; --blue:#1F4FB8; --blue-l:#EAF0FC;
   --red:#B4452F; --green:#2A7D4F; --fs:17px; --lh:1.6; --font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
 }
+/* no two-finger "swipe back" (Chrome on a Mac trackpad) or pull-to-refresh during the test */
+html, body{overscroll-behavior:none}
 body.f-easy{--font:"Atkinson Hyperlegible",system-ui,sans-serif}
 body.f-dys{--font:"OpenDyslexic",system-ui,sans-serif; --lh:1.75}
 body.sp-wide{--lh:2.05}

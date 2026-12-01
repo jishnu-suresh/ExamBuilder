@@ -80,7 +80,12 @@
     <p id="enWho"></p>
     <p>Your answers are saved in a sealed file: <b id="enFile"></b>. Only your teacher can open it.</p>
     <p class="muted" id="enWhere">It is in this computer's <b>Downloads</b> folder. Give it to your teacher (USB stick, shared folder or email).</p>
-    <div class="row"><button class="btn primary" id="enAgain">⬇ Download the answers file again</button></div>
+    <div id="enSendBox" class="hidden">
+      <div class="row"><button class="btn primary" id="enSend">📤 Send to teacher</button></div>
+      <p class="muted" id="enSendHow">Choose <b>AirDrop</b>, <b>Mail</b> or <b>Teams</b>, the way your teacher asked.</p>
+      <p class="err hidden" id="enOffline"></p>
+    </div>
+    <div class="row"><button class="btn" id="enAgain">⬇ Download the answers file again</button></div>
     <div class="row" id="enNewRow" style="border-top:1px solid var(--line);padding-top:14px"><button class="btn" id="enNew">👩‍🏫 New student on this computer</button></div>
     <div id="enNewBox" class="hidden" style="border-top:1px solid var(--line);margin-top:14px;padding-top:6px">
       <p class="muted">For the teacher: the next student starts the test on this computer. The answers above are already saved.</p>

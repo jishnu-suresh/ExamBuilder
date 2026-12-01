@@ -73,7 +73,15 @@ async function goFull(){
   settle(1500);
   try{ if(document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); }catch(_){}
 }
-function guardStart(){ running = true; settle(3000); soundOn(); goFull(); keepAwake(); devBase = null; }
+function guardStart(){ running = true; settle(3000); soundOn(); goFull(); keepAwake(); devBase = null; holdPage(); }
+// a "back" (trackpad swipe, mouse button, Alt+←) stays on the test: one extra history step, put back each time
+let pageHeld = false;
+function holdPage(){ if(pageHeld) return; try{ history.pushState({ bee: 1 }, ""); pageHeld = true; }catch(_){} }
+window.addEventListener("popstate", () => {
+  if(!pageHeld) return; pageHeld = false;
+  if(!running || !ST || ST.endedAt) return;
+  holdPage(); logEv("tried to go back a page"); beep(); toast("Going back a page is switched off during the test."); saveNow();
+});
 // developer tools opened during the test (docked in the window): written in the log once (no alarm: zooming looks the same)
 let devBase = null, devSeen = false;
 setInterval(() => {
@@ -113,24 +121,36 @@ window.addEventListener("focus", back);
 // leaving full screen counts as leaving the test: beep, lock, only the teacher can reopen it
 document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !noFullScreen()) left("left full screen"); });
 // keys that try to leave, while the keyboard is captured
+let keyWarnAt = 0, modHeld = false;
+const modUp = e => { if(!e || ["Meta", "OS", "Control"].includes(e.key) || !(e.metaKey || e.ctrlKey)) modHeld = false; };
+document.addEventListener("keyup", modUp, true);
+window.addEventListener("blur", () => { modHeld = false; });
 document.addEventListener("keydown", e => {
   if(!running || !ST || ST.endedAt) return;
   const k = (e.key || "").toLowerCase();
   if(e.key === "F12" || ((e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && ["i", "j", "c", "ˆ", "∆", "ç"].includes(k)) || ((e.ctrlKey || e.metaKey) && k === "u")){
     e.preventDefault(); e.stopPropagation(); logEv("tried to open the developer tools", { key: e.key }); beep(); toast("Developer tools are switched off during the test."); return;
   }
-  // Students only type. Cmd (Mac) / the Windows key locks at once (Cmd+Space, Cmd+Tab…), and so does Ctrl + any key
-  // (undo, copy, paste included). Shift and Option/AltGr are for typing (capitals, symbols, é, @, €) and never lock;
+  // Students only type. Cmd (Mac) / the Windows key / Ctrl: the first press only beeps, blocks the shortcut and warns
+  // (a slip of the finger); a second press within 3 seconds locks. Holding the key down counts once, and a key pressed
+  // with it (Cmd+C) is part of the same press. Cmd+Tab, Cmd+Space, Cmd+Q never reach the page, but the window losing
+  // the focus still locks at once. Shift and Option/AltGr are for typing (capitals, symbols, é, @, €) and never count;
   // Ctrl+Alt is AltGr on Windows keyboards (and VoiceOver on a Mac), so it is left alone too.
   const altGr = !!(e.getModifierState && e.getModifierState("AltGraph"));
   const meta = e.key === "Meta" || e.key === "OS" || e.metaKey, ctrl = e.ctrlKey && !e.altKey && e.key !== "Control";
   if(!altGr && (meta || ctrl)){
     e.preventDefault(); e.stopPropagation();
-    if(ST.locked || ST.timeUpAt) return;
+    if(ST.locked || ST.timeUpAt || e.repeat) return;
     const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
     const mod = meta ? (mac ? "Cmd" : "the Windows key") : "Ctrl", alone = ["Meta", "OS", "Control"].includes(e.key);
-    left("pressed " + mod + (alone ? "" : " + " + (e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key)));
-    return;
+    const what = mod + (alone ? "" : " + " + (e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key));
+    if(modHeld){ if(!alone) logEv("tried to leave with the keyboard", { key: what }); return; }   // same press
+    modHeld = true;
+    if(Date.now() - keyWarnAt < 3000){ keyWarnAt = 0; left("pressed " + what + " twice within 3 seconds"); return; }
+    keyWarnAt = Date.now();
+    logEv("tried to leave with the keyboard", { key: what }); beep();
+    toast((mac ? "Cmd" : "Ctrl and Windows") + " keys are off during the test. Press again and the test locks.");
+    saveNow(); return;
   }
   if(e.altKey && (e.key === "Tab" || e.key === "F4")){
     e.preventDefault(); logEv("tried to leave with the keyboard", { key: "Alt+" + e.key }); beep(); toast("Stay on the test, please.");

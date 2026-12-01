@@ -412,6 +412,12 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-12-01-v3.9", title: "v3.9 · December 2026", items: [
+    "⌨️ <b>A slip of the finger no longer locks:</b> the first press of Cmd, Ctrl or the Windows key beeps, does nothing and warns the student. A second press within 3 seconds locks the test. Leaving the test (Cmd+Tab, Spotlight, another app) still locks at once, and every warning shows under \u201CTo look at\u201D.",
+    "👆 <b>No swiping back:</b> a two-finger swipe or the Back button stays on the test. The invigilator sheet reminds you to turn off three- and four-finger swipes on Macs.",
+    "📥 <b>Answers files open whatever their name:</b> iPads add \u201C.json\u201D, downloads add \u201C(1)\u201D; BEE now looks at what's inside. iPads should also keep the right name from now on.",
+    "📤 <b>Send to teacher:</b> where the device allows it (Safari on iPads and Macs, Chrome or Edge on many laptops), the end screen sends the answers file by AirDrop, Mail or Teams, and says so if the device is offline."
+  ] },
   { id: "2026-12-01-v3.8", title: "v3.8 · December 2026", items: [
     "⏰ <b>Time's up, then a short wrap-up:</b> when time runs out the student stops and raises their hand, as before. After your teacher code you can now choose <b>Let them finish: 1 minute or 2 minutes</b>. The student finishes their last sentence with a small countdown, then the test ends and saves by itself.",
     "⏱ <b>The last 2 minutes:</b> only the clock pulses gently, with no extra message (on computers set to reduce motion, it is outlined instead).",

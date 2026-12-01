@@ -1,4 +1,5 @@
-"""⌨️ During the test students only type: Cmd / the Windows key / Ctrl + any key lock the test at once;
+"""⌨️ During the test students only type: Cmd / the Windows key / Ctrl + any key warn (beep, blocked) the first time
+and lock the test when pressed again within 3 seconds; holding a key counts once;
 Shift and Option/AltGr (capitals, symbols, accents) never do; copy, cut, paste and drop are off everywhere.
 Needs the website served on 127.0.0.1:8765 (run_all.py does this)."""
 import asyncio, os, sys
@@ -26,15 +27,27 @@ async def main():
         await sp.keyboard.down("Control"); await sp.keyboard.down("Alt"); await sp.keyboard.press("2"); await sp.keyboard.up("Alt"); await sp.keyboard.up("Control")   # AltGr+2 on Windows
         await sp.wait_for_timeout(300)
         ok("typing with Shift, Option and AltGr never locks", not await sp.is_visible("#scrLock") and (await ta.input_value()).startswith("Hello World? (a+b)=2A"), await ta.input_value())
-        cases = [("Meta", "pressed Cmd" if sys.platform == "darwin" else "pressed the Windows key"), ("Meta+Space", None), ("Control+c", "pressed Ctrl + C"), ("Control+v", "pressed Ctrl + V"),
-                 ("Control+z", "pressed Ctrl + Z"), ("Control+t", "pressed Ctrl + T"), ("Meta+Tab", None)]
-        for keys, how in cases:
-            await ta.click(); await sp.keyboard.press(keys); await sp.wait_for_timeout(250)
+        W = "Cmd" if sys.platform == "darwin" else "the Windows key"
+        cases = [("Meta", W), ("Meta+Space", W), ("Control+c", "Ctrl + C"), ("Control+v", "Ctrl + V"),
+                 ("Control+z", "Ctrl + Z"), ("Control+t", "Ctrl + T"), ("Meta+Tab", W)]
+        for keys, what in cases:
+            await ta.click(); b0 = await sp.evaluate("beeps"); n0 = await sp.evaluate("ST.log.filter(l => l.kind === 'tried to leave with the keyboard').length")
+            await sp.keyboard.press(keys); await sp.wait_for_timeout(250)
+            warned = await sp.evaluate("beeps") > b0 and await sp.evaluate("ST.log.filter(l => l.kind === 'tried to leave with the keyboard').length") > n0
+            ok(f"{keys} once → beep and a warning, no lock", warned and not await sp.is_visible("#scrLock") and "Press again" in (await sp.text_content("body")), warned)
+            await sp.keyboard.press(keys); await sp.wait_for_timeout(250)
             locked = await sp.is_visible("#scrLock")
             last = await sp.evaluate("(ST.log.filter(l => l.kind === 'left').pop() || {}).how || ''")
-            ok(f"{keys} → the test locks, with the alarm, recorded", locked and await sp.evaluate("beeps") > 0 and (how is None or last == how), [locked, last])
+            ok(f"{keys} again within 3 s → the test locks, recorded", locked and last == "pressed " + what + " twice within 3 seconds", [locked, last])
             await sp.evaluate(UNLOCK); await sp.wait_for_timeout(400)
             if await sp.is_visible("#scrLock"): ok(f"teacher code reopens it after {keys}", False); break
+        # holding the key down counts once; after 3 quiet seconds it is only a warning again
+        await ta.click(); await sp.keyboard.down("Meta"); await sp.keyboard.down("Meta"); await sp.keyboard.down("Meta"); await sp.keyboard.up("Meta")
+        await sp.wait_for_timeout(250)
+        ok("holding Cmd down (key repeat) is one press, no lock", not await sp.is_visible("#scrLock"))
+        await sp.wait_for_timeout(3200); await sp.keyboard.press("Meta"); await sp.wait_for_timeout(250)
+        ok("a press 3+ seconds later only warns again", not await sp.is_visible("#scrLock"))
+        await sp.wait_for_timeout(3200)
         ok("the teacher code reopens the test each time", not await sp.is_visible("#scrLock"))
         # pasting, even into an answer, and copying out
         await ta.click()
@@ -47,7 +60,7 @@ async def main():
         ok("paste, copy and drop are switched off, even inside an answer", r == [True, True, True, True], r)
         ok("the answer kept what was typed", (await ta.input_value()).startswith("Hello World"))
         # the lock screen itself: the teacher can type the code; extra presses don't pile up locks
-        await sp.keyboard.press("Meta"); await sp.wait_for_timeout(200); n = await sp.evaluate("ST.log.filter(l => l.kind === 'left').length")
+        await sp.keyboard.press("Meta"); await sp.keyboard.press("Meta"); await sp.wait_for_timeout(200); await sp.keyboard.press("Meta"); await sp.wait_for_timeout(200); n = await sp.evaluate("ST.log.filter(l => l.kind === 'left').length")
         await sp.keyboard.press("Control+v"); await sp.wait_for_timeout(200)
         ok("while locked, more presses add nothing", await sp.evaluate("ST.log.filter(l => l.kind === 'left').length") == n)
         await sp.click("#lkCode"); await sp.keyboard.type("LOCK-2468"); await sp.click("#lkGo"); await sp.wait_for_timeout(500)

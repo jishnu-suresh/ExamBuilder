@@ -67,7 +67,7 @@ Students can also answer on a laptop, offline. You make the exam in BEE as usual
 2. **Note the two codes** on the 🖨 invigilator sheet (it downloads with the file): the **start code** (give it to students when the exam starts) and the **teacher code** (keep it to yourself).
 3. **Put the file on each laptop**, for example with a USB stick. Students double-click it, type their name and the start code, and the test opens full screen.
    - **Exams on iPads:** difficult to monitor, so I don't recommend them at all; use laptops. There is a workaround if you really need one: **ask Jishnu**.
-4. **During the test:** if a student leaves the test window, or presses **Cmd**, **Ctrl** or the **Windows** key (alone or with any key), it beeps and locks until you type the teacher code. Shift and Option/AltGr work as usual for typing; copy and paste are off. The teacher menu lets you add time or end the test for one student.
+4. **During the test:** if a student leaves the test window, or presses **Cmd**, **Ctrl** or the **Windows** key twice within 3 seconds, it beeps and locks until you type the teacher code (the first press only beeps and warns). Shift and Option/AltGr work as usual for typing; copy and paste are off. The teacher menu lets you add time or end the test for one student.
 5. **When time is up**, the screen asks the student to raise their hand. Type the teacher code, then add time or **Finish**: the answers are saved as one `.bee-answers` file.
 6. **Mark:** collect the answer files and open them with ⬇ Download → 👩‍🏫 Teacher → **📥 Student answers**. Each becomes a PDF of the paper with the student's answers in blue.
 
