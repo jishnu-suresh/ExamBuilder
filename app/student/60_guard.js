@@ -21,10 +21,35 @@ function beep(){
     });
   }catch(e){ console.warn(e); }
 }
-async function keepAwake(){
-  try{ if("wakeLock" in navigator && document.visibilityState === "visible" && !wake){ wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } }
-  catch(e){ if(!keepAwake.told){ keepAwake.told = 1; toast("Keep the charger plugged in so the screen doesn't go to sleep.", 6000); } }
+/* ☀️ keep the screen awake for the whole test. The browser's "screen wake lock" is asked for at the start, and again whenever
+   the browser drops it (the page was hidden for a moment, battery saver…), on every tap or key, and every minute.
+   Where the browser says no (an older browser, battery saver), a tiny silent video playing on a loop keeps the screen on. */
+const AWAKE_WEBM = "data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAH9EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggHn7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYg0cHFjyTjXw5yBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhDuaygDgibCBELqBEJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYg0cHFjyTjXw2fIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnXD54EAo6OBAACAEAIAnQEqEAAQAABHCIWFiJmEiAICAAwNYAD+/6tQgKOZgQPoALEBAAEQEAAYADA/9AwAAAD+/6tQgBxTu2uRu4+zgQC3iveBAfGCAZ/wgQM=", AWAKE_MP4 = "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMtbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAld0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHPbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABem1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAATpzdGJsAAAAunN0c2QAAAAAAAAAAQAAAKphdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAAMGF2Y0MBQsAK/+EAF2dCwAqmEXsBEAAAAwAQAAADACDxImEYAQAGaMhCDxMgAAAAEHBhc3AAAAABAAAAAQAAABRidHJ0AAAAAAAAClgAAApYAAAAGHN0dHMAAAAAAAAAAQAAAAIAAEAAAAAAFHN0c3MAAAAAAAAAAQAAAAEAAAAcc3RzYwAAAAAAAAABAAAAAQAAAAIAAAABAAAAHHN0c3oAAAAAAAAAAAAAAAIAAAKLAAAACwAAABRzdGNvAAAAAAAAAAEAAANdAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2MC4xNi4xMDAAAAAIZnJlZQAAAp5tZGF0AAACdAYF//9w3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAgcmVmPTE2IGRlYmxvY2s9MTotMzotMyBhbmFseXNlPTB4MToweDEzMSBtZT11bWggc3VibWU9MTAgcHN5PTEgcHN5X3JkPTIuMDA6MC43MCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0yNCBjaHJvbWFfbWU9MSB0cmVsbGlzPTIgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTQgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD02MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjIwAIAAAAAPZYiCAvnP//+HooAAq8/AAAAAB0GaHAXznUA=";
+let awakeVid = null, lastInput = Date.now();
+function vidAwake(on){
+  try{
+    if(!on){ if(awakeVid) awakeVid.pause(); return; }
+    if(!awakeVid){
+      const v = awakeVid = document.createElement("video");
+      v.muted = true; v.loop = true; v.playsInline = true; ["muted", "playsinline", "loop"].forEach(a => v.setAttribute(a, "")); v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
+      Object.assign(v.style, { position: "fixed", left: "0", bottom: "0", width: "2px", height: "2px", opacity: "0.01", pointerEvents: "none", zIndex: "1" });
+      [[AWAKE_WEBM, "video/webm"], [AWAKE_MP4, "video/mp4"]].forEach(([src, type]) => { const s = document.createElement("source"); s.src = src; s.type = type; v.appendChild(s); });
+      document.body.appendChild(v);
+    }
+    const p = awakeVid.play(); if(p && p.catch) p.catch(() => { if(!keepAwake.told){ keepAwake.told = 1; toast("This computer may let its screen sleep: plug in the charger, or set its sleep time to Never for the exam.", 6000); } });
+  }catch(_){}
 }
+async function keepAwake(){
+  if(document.visibilityState !== "visible") return;
+  if(wake && !wake.released) return;
+  if("wakeLock" in navigator){
+    try{ wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; if(running && ST && !ST.endedAt) setTimeout(keepAwake, 1000); }); vidAwake(false); return; }
+    catch(_){ wake = null; }
+  }
+  if(running && ST && !ST.endedAt) vidAwake(true);
+}
+["pointerdown", "pointermove", "keydown", "wheel", "input", "touchstart"].forEach(ev => document.addEventListener(ev, () => { lastInput = Date.now(); if(running && !wake && !(awakeVid && !awakeVid.paused)) keepAwake(); }, { capture: true, passive: true }));
+setInterval(() => { if(running && ST && !ST.endedAt) keepAwake(); }, 60000);
 // full screen, and in Chrome/Edge the keyboard too: Esc, Alt+Tab, the Windows key… stay inside the test
 // (the browser always keeps one way out: holding Esc for 2 seconds — that still locks the test and beeps)
 /* settling: going full screen moves the window (Safari on a Mac animates it into its own space), and for a moment it has
@@ -57,7 +82,7 @@ setInterval(() => {
   if(devBase == null){ devBase = d; return; }
   if(!devSeen && d - devBase > 200){ devSeen = true; logEv("the window's page area shrank a lot (developer tools may have been opened)"); saveNow(); }
 }, 2000);
-function guardStop(){ running = false; try{ flashOff(); }catch(_){} clearInterval(beepT); beepT = null; try{ navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); }catch(_){} try{ wake && wake.release(); }catch(_){} if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function guardStop(){ running = false; try{ flashOff(); }catch(_){} clearInterval(beepT); beepT = null; try{ navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); }catch(_){} try{ wake && wake.release(); }catch(_){} wake = null; vidAwake(false); if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 const away = () => document.visibilityState === "hidden" || !document.hasFocus();
 // every time the student leaves: beep, lock, record — and keep beeping until they come back
 function left(how){
@@ -76,7 +101,13 @@ function back(){
   const ms = now() - awaySince; awaySince = 0;
   logEv("back", { ms });
 }
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") left("switched to another window or app, or minimised"); else { back(); keepAwake(); } });
+// hidden after minutes with no one touching the computer: it most likely went to sleep or locked its screen by itself — it still
+// locks the test (we can't be sure), but the reason says so, for the teacher
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "hidden"){ const idle = Date.now() - lastInput;
+    left(idle > 120000 ? `the computer went to sleep or locked its screen (no one had touched it for ${Math.round(idle / 60000)} min)` : "switched to another window or app, or minimised"); }
+  else { back(); keepAwake(); }
+});
 window.addEventListener("blur", () => setTimeout(() => { if(!document.hasFocus()) left("clicked outside the test"); }, 150));
 window.addEventListener("focus", back);
 // leaving full screen counts as leaving the test: beep, lock, only the teacher can reopen it

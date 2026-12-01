@@ -412,6 +412,12 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-12-01-v3.7", title: "v3.7 · December 2026", items: [
+    "✂ <b>Cut, copy and paste buttons</b> for students in the 💻 Computer version, handy in literature exams: they can move words in their answer, or copy words from a question to quote them. It works only inside the test (nothing comes in from, or goes out to, the computer), and Ctrl/Cmd+C and V still lock the test. On by default; you can switch it off when you make the file.",
+    "☀️ <b>The screen stays awake</b> for the whole test, on battery too. BEE asks the laptop again if it drops the request, and keeps the screen on another way if the laptop says no (battery saver). If a laptop does go to sleep, the lock screen says so.",
+    "📱 The invigilator sheet has a QR code that opens the test page, and shorter instructions on one page.",
+    "iPads: read aloud and the highlighter work (a tap on a word highlights it); no full screen on iPads, with or without a keyboard; the lock screen shows why it locked."
+  ] },
   { id: "2026-11-30-v3.6", title: "v3.6 · November 2026", items: [
     "🤝 <b>Codes agreed for today:</b> on exam days with many exams in one room, type the start code and teacher code everyone agreed in the 💻 Computer version window. Leave a box empty and BEE makes that code up for this exam only. BEE fills them in again for your next exams and forgets them at midnight; the invigilator sheet says they are shared.",
     "🟢🔴 The two codes are easier to tell apart: the start code is green (OK to share), the teacher code red (do NOT share), in BEE and on the invigilator sheet.",

@@ -164,7 +164,7 @@ function startExam(){
   // the paper comes first: an extra that can't start here (in a preview, an old browser…) never stops the questions appearing
   const safe = (f, what) => { try{ f(); }catch(e){ console.warn("BEE: " + what + " could not start here", e); } };
   show("#scrExam"); safe(() => { if(!RO) setupMathKeyboard(); }, "the maths keyboard"); renderPaper();
-  safe(applyPrefs, "the display settings"); safe(setupReading, "read aloud"); safe(setupCalc, "the calculator");
+  safe(applyPrefs, "the display settings"); safe(setupReading, "read aloud"); safe(setupCalc, "the calculator"); safe(clipUI, "cut, copy and paste");
   safe(() => { if(ST.prefs.accents && !RO){ accBar(); $("#accBar").classList.remove("hidden"); } }, "the accents bar");
   safe(guardStart, "the exam lock"); tick(); changed(); saveNow();
   window.scrollTo(0, 0);

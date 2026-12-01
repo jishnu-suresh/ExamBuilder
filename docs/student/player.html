@@ -3599,12 +3599,12 @@ body.pad-open .toast{top:auto;bottom:18px}
 .bar .timer{font-size:1.15em}
 @media (max-width:1480px){ .bar .tools .t{display:none} .bar .tools .btn{min-width:38px;justify-content:center} }
 /* tablets: the tools get a row of their own under the name and the clock */
-@media (max-width:1000px){ .bar{flex-wrap:wrap} .bar .grow{display:none} .bar .idbox{flex:1} .bar .tools{order:3;width:100%;justify-content:flex-start} .bar .tools .t{display:inline} }
+@media (max-width:1180px){ .bar{flex-wrap:wrap} .bar .grow{display:none} .bar .idbox{flex:1} .bar .tools{order:3;width:100%;justify-content:flex-start} .bar .tools .t{display:inline} }
 /* notices show at the bottom, never over the top bar's buttons */
 .toast{top:auto;bottom:18px}
 .bar .tools .btn{flex:none;white-space:nowrap}
-@media (max-width:1000px){ .bar .tools{flex-wrap:wrap} }
-@media (max-width:1000px){ .bar .tools .t{display:none} #bMathKb .t{display:inline} }
+@media (max-width:1180px){ .bar .tools{flex-wrap:wrap} }
+@media (max-width:1180px){ .bar .tools .t{display:none} #bMathKb .t{display:inline} }
 #tCalc{display:block;width:100%;max-width:22em;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:.45em .6em;background:var(--paper);font:inherit;font-size:.95em;color:var(--ink)}
 .saveto .tchopts{width:100%}
 .saveto .tchopts summary{cursor:pointer;color:var(--muted);font-size:.95em;list-style:none;display:inline-block;padding:2px 0}
@@ -3670,6 +3670,9 @@ body.pad-open .toast{top:auto;bottom:18px}
       <button class="btn hidden" id="bCalc" title="Calculator" aria-label="Calculator">🧮<span class="t"> Calculator</span></button>
       <button class="btn hidden" id="bRuler" title="Reading ruler: a band that follows the line you are reading" aria-label="Reading ruler">📏<span class="t"> Ruler</span></button>
       <button class="btn hidden" id="bHigh" title="Highlighter: select words in a question to highlight them" aria-label="Highlighter">🖍<span class="t"> Highlight</span></button>
+      <button class="btn hidden" id="bCut" title="Cut the selected words of your answer" aria-label="Cut">✂<span class="t"> Cut</span></button>
+      <button class="btn hidden" id="bCopy" title="Copy the selected words (from your answer or the question)" aria-label="Copy">⧉<span class="t"> Copy</span></button>
+      <button class="btn hidden" id="bPaste" title="Paste" aria-label="Paste" disabled>📋<span class="t"> Paste</span></button>
       <button class="btn hidden" id="bReadAll" title="Read the paper aloud from the beginning">▶ Read from the start</button>
     </div>
     <div class="endbox">
@@ -4632,6 +4635,55 @@ async function openPad(aid, b){
   };
 }
 
+/* ✂ cut, copy and paste — inside the test only.
+   BEE keeps its own clipboard: nothing comes in from the computer's clipboard and nothing goes out, so prepared text
+   can't be pasted in and the paper can't be copied out. Ctrl/Cmd+C and Ctrl/Cmd+V still lock the test: students use these buttons.
+   Words can be copied from an answer, or from the question paper (to quote a passage in a literature answer). */
+const CLIP = { text: "", from: "" };
+let clipField = null, clipSel = [0, 0], paperSel = { text: "", t: 0 };
+const clipOn = () => !!(EXAM && EXAM.clip) && !READ_ONLY();
+const isField = el => el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|search|)$/.test(el.type || ""))) && el.closest("#paper, .txtbox") && !el.readOnly;
+function clipUI(){
+  const on = clipOn(); ["#bCut", "#bCopy", "#bPaste"].forEach(s => $(s).classList.toggle("hidden", !on));
+  $("#bPaste").disabled = !CLIP.text; $("#bPaste").title = CLIP.text ? "Paste: “" + CLIP.text.slice(0, 40) + (CLIP.text.length > 40 ? "…" : "") + "”" : "Paste (copy or cut some words first)";
+}
+// remember where the student is writing, and what they selected on the paper (the highlighter may clear it right after)
+document.addEventListener("selectionchange", () => {
+  const a = document.activeElement;
+  if(isField(a)){ clipField = a; clipSel = [a.selectionStart, a.selectionEnd]; return; }
+  const s = getSelection(); if(s && !s.isCollapsed && s.rangeCount && s.getRangeAt(0).commonAncestorContainer.parentElement && (s.anchorNode.parentElement || s.anchorNode).closest && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement).closest("#paper")) paperSel = { text: s.toString(), t: Date.now() };
+});
+// the buttons never take the focus away from the answer being written (so the selection and the cursor stay)
+["#bCut", "#bCopy", "#bPaste"].forEach(s => ["mousedown", "pointerdown"].forEach(ev => $(s).addEventListener(ev, e => e.preventDefault())));
+function fieldNow(){ const a = document.activeElement; if(isField(a)) return [a, a.selectionStart, a.selectionEnd]; if(clipField && document.contains(clipField)) return [clipField, clipSel[0], clipSel[1]]; return [null, 0, 0]; }
+const tidy = t => String(t).replace(/ /g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+function clipTake(cut){
+  if(!ST || ST.endedAt) return;
+  const [f, s, e] = fieldNow();
+  if(f && e > s){
+    CLIP.text = f.value.slice(s, e); CLIP.from = "answer";
+    if(cut){ f.focus(); f.setRangeText("", s, e, "end"); f.dispatchEvent(new Event("input", { bubbles: true })); }
+    else f.focus();
+  } else if(!cut){
+    const sel = getSelection(), live = sel && !sel.isCollapsed && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest("#paper") ? sel.toString() : "";
+    const t = live || (Date.now() - paperSel.t < 20000 ? paperSel.text : "");
+    if(!tidy(t)) return toast("Select some words first: in your answer, or in the question.");
+    CLIP.text = tidy(t); CLIP.from = "paper";
+  } else return toast(f ? "Select some words in your answer first." : "Click in your answer and select some words first.");
+  ST.clipN = (ST.clipN || 0) + 1; if(ST.clipN === 1) logEv("used cut, copy and paste");
+  toast((cut ? "✂ Cut" : "⧉ Copied") + ": “" + CLIP.text.slice(0, 50) + (CLIP.text.length > 50 ? "…" : "") + "”. Click where it should go, then 📋 Paste.", 3500); clipUI();
+}
+function clipPaste(){
+  if(!ST || ST.endedAt || !CLIP.text) return;
+  const [f, s, e] = fieldNow();
+  if(!f) return toast("Click in your answer where the words should go, then 📋 Paste.");
+  f.focus(); f.setRangeText(CLIP.text, s, e, "end"); f.dispatchEvent(new Event("input", { bubbles: true }));
+  clipField = f; clipSel = [f.selectionStart, f.selectionEnd];
+}
+$("#bCut").onclick = () => clipTake(true);
+$("#bCopy").onclick = () => clipTake(false);
+$("#bPaste").onclick = clipPaste;
+
 /* ---- staying on the test: full screen, a warning sound and a lock only the teacher can open ---- */
 let running = false, audio = null, wake = null, awaySince = 0, beepT = null, beeps = 0;
 // sound must be switched on during a click (browsers mute pages that never asked): called by Start and Unlock
@@ -4655,10 +4707,35 @@ function beep(){
     });
   }catch(e){ console.warn(e); }
 }
-async function keepAwake(){
-  try{ if("wakeLock" in navigator && document.visibilityState === "visible" && !wake){ wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } }
-  catch(e){ if(!keepAwake.told){ keepAwake.told = 1; toast("Keep the charger plugged in so the screen doesn't go to sleep.", 6000); } }
+/* ☀️ keep the screen awake for the whole test. The browser's "screen wake lock" is asked for at the start, and again whenever
+   the browser drops it (the page was hidden for a moment, battery saver…), on every tap or key, and every minute.
+   Where the browser says no (an older browser, battery saver), a tiny silent video playing on a loop keeps the screen on. */
+const AWAKE_WEBM = "data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAH9EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggHn7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYg0cHFjyTjXw5yBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhDuaygDgibCBELqBEJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYg0cHFjyTjXw2fIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnXD54EAo6OBAACAEAIAnQEqEAAQAABHCIWFiJmEiAICAAwNYAD+/6tQgKOZgQPoALEBAAEQEAAYADA/9AwAAAD+/6tQgBxTu2uRu4+zgQC3iveBAfGCAZ/wgQM=", AWAKE_MP4 = "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMtbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAld0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHPbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABem1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAATpzdGJsAAAAunN0c2QAAAAAAAAAAQAAAKphdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAAMGF2Y0MBQsAK/+EAF2dCwAqmEXsBEAAAAwAQAAADACDxImEYAQAGaMhCDxMgAAAAEHBhc3AAAAABAAAAAQAAABRidHJ0AAAAAAAAClgAAApYAAAAGHN0dHMAAAAAAAAAAQAAAAIAAEAAAAAAFHN0c3MAAAAAAAAAAQAAAAEAAAAcc3RzYwAAAAAAAAABAAAAAQAAAAIAAAABAAAAHHN0c3oAAAAAAAAAAAAAAAIAAAKLAAAACwAAABRzdGNvAAAAAAAAAAEAAANdAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2MC4xNi4xMDAAAAAIZnJlZQAAAp5tZGF0AAACdAYF//9w3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAgcmVmPTE2IGRlYmxvY2s9MTotMzotMyBhbmFseXNlPTB4MToweDEzMSBtZT11bWggc3VibWU9MTAgcHN5PTEgcHN5X3JkPTIuMDA6MC43MCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0yNCBjaHJvbWFfbWU9MSB0cmVsbGlzPTIgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTQgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD02MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjIwAIAAAAAPZYiCAvnP//+HooAAq8/AAAAAB0GaHAXznUA=";
+let awakeVid = null, lastInput = Date.now();
+function vidAwake(on){
+  try{
+    if(!on){ if(awakeVid) awakeVid.pause(); return; }
+    if(!awakeVid){
+      const v = awakeVid = document.createElement("video");
+      v.muted = true; v.loop = true; v.playsInline = true; ["muted", "playsinline", "loop"].forEach(a => v.setAttribute(a, "")); v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
+      Object.assign(v.style, { position: "fixed", left: "0", bottom: "0", width: "2px", height: "2px", opacity: "0.01", pointerEvents: "none", zIndex: "1" });
+      [[AWAKE_WEBM, "video/webm"], [AWAKE_MP4, "video/mp4"]].forEach(([src, type]) => { const s = document.createElement("source"); s.src = src; s.type = type; v.appendChild(s); });
+      document.body.appendChild(v);
+    }
+    const p = awakeVid.play(); if(p && p.catch) p.catch(() => { if(!keepAwake.told){ keepAwake.told = 1; toast("This computer may let its screen sleep: plug in the charger, or set its sleep time to Never for the exam.", 6000); } });
+  }catch(_){}
 }
+async function keepAwake(){
+  if(document.visibilityState !== "visible") return;
+  if(wake && !wake.released) return;
+  if("wakeLock" in navigator){
+    try{ wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; if(running && ST && !ST.endedAt) setTimeout(keepAwake, 1000); }); vidAwake(false); return; }
+    catch(_){ wake = null; }
+  }
+  if(running && ST && !ST.endedAt) vidAwake(true);
+}
+["pointerdown", "pointermove", "keydown", "wheel", "input", "touchstart"].forEach(ev => document.addEventListener(ev, () => { lastInput = Date.now(); if(running && !wake && !(awakeVid && !awakeVid.paused)) keepAwake(); }, { capture: true, passive: true }));
+setInterval(() => { if(running && ST && !ST.endedAt) keepAwake(); }, 60000);
 // full screen, and in Chrome/Edge the keyboard too: Esc, Alt+Tab, the Windows key… stay inside the test
 // (the browser always keeps one way out: holding Esc for 2 seconds — that still locks the test and beeps)
 /* settling: going full screen moves the window (Safari on a Mac animates it into its own space), and for a moment it has
@@ -4691,7 +4768,7 @@ setInterval(() => {
   if(devBase == null){ devBase = d; return; }
   if(!devSeen && d - devBase > 200){ devSeen = true; logEv("the window's page area shrank a lot (developer tools may have been opened)"); saveNow(); }
 }, 2000);
-function guardStop(){ running = false; try{ flashOff(); }catch(_){} clearInterval(beepT); beepT = null; try{ navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); }catch(_){} try{ wake && wake.release(); }catch(_){} if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function guardStop(){ running = false; try{ flashOff(); }catch(_){} clearInterval(beepT); beepT = null; try{ navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); }catch(_){} try{ wake && wake.release(); }catch(_){} wake = null; vidAwake(false); if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 const away = () => document.visibilityState === "hidden" || !document.hasFocus();
 // every time the student leaves: beep, lock, record — and keep beeping until they come back
 function left(how){
@@ -4710,7 +4787,13 @@ function back(){
   const ms = now() - awaySince; awaySince = 0;
   logEv("back", { ms });
 }
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") left("switched to another window or app, or minimised"); else { back(); keepAwake(); } });
+// hidden after minutes with no one touching the computer: it most likely went to sleep or locked its screen by itself — it still
+// locks the test (we can't be sure), but the reason says so, for the teacher
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "hidden"){ const idle = Date.now() - lastInput;
+    left(idle > 120000 ? `the computer went to sleep or locked its screen (no one had touched it for ${Math.round(idle / 60000)} min)` : "switched to another window or app, or minimised"); }
+  else { back(); keepAwake(); }
+});
 window.addEventListener("blur", () => setTimeout(() => { if(!document.hasFocus()) left("clicked outside the test"); }, 150));
 window.addEventListener("focus", back);
 // leaving full screen counts as leaving the test: beep, lock, only the teacher can reopen it
@@ -6346,7 +6429,7 @@ function startExam(){
   // the paper comes first: an extra that can't start here (in a preview, an old browser…) never stops the questions appearing
   const safe = (f, what) => { try{ f(); }catch(e){ console.warn("BEE: " + what + " could not start here", e); } };
   show("#scrExam"); safe(() => { if(!RO) setupMathKeyboard(); }, "the maths keyboard"); renderPaper();
-  safe(applyPrefs, "the display settings"); safe(setupReading, "read aloud"); safe(setupCalc, "the calculator");
+  safe(applyPrefs, "the display settings"); safe(setupReading, "read aloud"); safe(setupCalc, "the calculator"); safe(clipUI, "cut, copy and paste");
   safe(() => { if(ST.prefs.accents && !RO){ accBar(); $("#accBar").classList.remove("hidden"); } }, "the accents bar");
   safe(guardStart, "the exam lock"); tick(); changed(); saveNow();
   window.scrollTo(0, 0);

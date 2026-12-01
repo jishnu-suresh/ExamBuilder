@@ -8,6 +8,7 @@
 40_paper.js
 50_answers.js
 55_drawing.js
+56_clip.js
 60_guard.js
 70_access.js
 75_support.js

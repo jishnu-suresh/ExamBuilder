@@ -352,12 +352,12 @@ body.pad-open .toast{top:auto;bottom:18px}
 .bar .timer{font-size:1.15em}
 @media (max-width:1480px){ .bar .tools .t{display:none} .bar .tools .btn{min-width:38px;justify-content:center} }
 /* tablets: the tools get a row of their own under the name and the clock */
-@media (max-width:1000px){ .bar{flex-wrap:wrap} .bar .grow{display:none} .bar .idbox{flex:1} .bar .tools{order:3;width:100%;justify-content:flex-start} .bar .tools .t{display:inline} }
+@media (max-width:1180px){ .bar{flex-wrap:wrap} .bar .grow{display:none} .bar .idbox{flex:1} .bar .tools{order:3;width:100%;justify-content:flex-start} .bar .tools .t{display:inline} }
 /* notices show at the bottom, never over the top bar's buttons */
 .toast{top:auto;bottom:18px}
 .bar .tools .btn{flex:none;white-space:nowrap}
-@media (max-width:1000px){ .bar .tools{flex-wrap:wrap} }
-@media (max-width:1000px){ .bar .tools .t{display:none} #bMathKb .t{display:inline} }
+@media (max-width:1180px){ .bar .tools{flex-wrap:wrap} }
+@media (max-width:1180px){ .bar .tools .t{display:none} #bMathKb .t{display:inline} }
 #tCalc{display:block;width:100%;max-width:22em;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:.45em .6em;background:var(--paper);font:inherit;font-size:.95em;color:var(--ink)}
 .saveto .tchopts{width:100%}
 .saveto .tchopts summary{cursor:pointer;color:var(--muted);font-size:.95em;list-style:none;display:inline-block;padding:2px 0}
