@@ -4825,36 +4825,24 @@ window.addEventListener("focus", back);
 // leaving full screen counts as leaving the test: beep, lock, only the teacher can reopen it
 document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !noFullScreen()) left("left full screen"); });
 // keys that try to leave, while the keyboard is captured
-let keyWarnAt = 0, modHeld = false;
-const modUp = e => { if(!e || ["Meta", "OS", "Control"].includes(e.key) || !(e.metaKey || e.ctrlKey)) modHeld = false; };
-document.addEventListener("keyup", modUp, true);
-window.addEventListener("blur", () => { modHeld = false; });
 document.addEventListener("keydown", e => {
   if(!running || !ST || ST.endedAt) return;
   const k = (e.key || "").toLowerCase();
   if(e.key === "F12" || ((e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && ["i", "j", "c", "ˆ", "∆", "ç"].includes(k)) || ((e.ctrlKey || e.metaKey) && k === "u")){
     e.preventDefault(); e.stopPropagation(); logEv("tried to open the developer tools", { key: e.key }); beep(); toast("Developer tools are switched off during the test."); return;
   }
-  // Students only type. Cmd (Mac) / the Windows key / Ctrl: the first press only beeps, blocks the shortcut and warns
-  // (a slip of the finger); a second press within 3 seconds locks. Holding the key down counts once, and a key pressed
-  // with it (Cmd+C) is part of the same press. Cmd+Tab, Cmd+Space, Cmd+Q never reach the page, but the window losing
-  // the focus still locks at once. Shift and Option/AltGr are for typing (capitals, symbols, é, @, €) and never count;
+  // Students only type. Cmd (Mac) / the Windows key locks at once (Cmd+Space, Cmd+Tab…), and so does Ctrl + any key
+  // (undo, copy, paste included). Shift and Option/AltGr are for typing (capitals, symbols, é, @, €) and never lock;
   // Ctrl+Alt is AltGr on Windows keyboards (and VoiceOver on a Mac), so it is left alone too.
   const altGr = !!(e.getModifierState && e.getModifierState("AltGraph"));
   const meta = e.key === "Meta" || e.key === "OS" || e.metaKey, ctrl = e.ctrlKey && !e.altKey && e.key !== "Control";
   if(!altGr && (meta || ctrl)){
     e.preventDefault(); e.stopPropagation();
-    if(ST.locked || ST.timeUpAt || e.repeat) return;
+    if(ST.locked || ST.timeUpAt) return;
     const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
     const mod = meta ? (mac ? "Cmd" : "the Windows key") : "Ctrl", alone = ["Meta", "OS", "Control"].includes(e.key);
-    const what = mod + (alone ? "" : " + " + (e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key));
-    if(modHeld){ if(!alone) logEv("tried to leave with the keyboard", { key: what }); return; }   // same press
-    modHeld = true;
-    if(Date.now() - keyWarnAt < 3000){ keyWarnAt = 0; left("pressed " + what + " twice within 3 seconds"); return; }
-    keyWarnAt = Date.now();
-    logEv("tried to leave with the keyboard", { key: what }); beep();
-    toast((mac ? "Cmd" : "Ctrl and Windows") + " keys are off during the test. Press again and the test locks.");
-    saveNow(); return;
+    left("pressed " + mod + (alone ? "" : " + " + (e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key)));
+    return;
   }
   if(e.altKey && (e.key === "Tab" || e.key === "F4")){
     e.preventDefault(); logEv("tried to leave with the keyboard", { key: "Alt+" + e.key }); beep(); toast("Stay on the test, please.");
@@ -6595,14 +6583,12 @@ function showEnded(done){
   sendSetup(done);
 }
 /* 📤 Send to teacher: the device's own share menu (AirDrop, Mail, Teams…), where the browser offers it with files
-   (Safari on iPad and Mac, Chrome/Edge on Windows and recent Macs). Chrome only shares some file types, so there the
-   file goes as "….bee-answers.txt" — BEE opens answers files whatever their name. A web page can't switch Wi-Fi on:
+   with the file's real name (Safari on iPads and Macs; Chrome and Edge refuse a ".bee-answers" file, so there the
+   button stays hidden and the student downloads it as before). A web page can't switch Wi-Fi on:
    it only says so when the computer is offline. */
 function shareFile(done){
   if(!navigator.share || !navigator.canShare) return null;
-  for(const name of [done.name, done.name + ".txt"]){
-    try{ const f = new File([done.text], name, { type: name.endsWith(".txt") ? "text/plain" : "application/octet-stream" }); if(navigator.canShare({ files: [f] })) return f; }catch(_){}
-  }
+  try{ const f = new File([done.text], done.name, { type: "application/octet-stream" }); if(navigator.canShare({ files: [f] })) return f; }catch(_){}
   return null;
 }
 function sendSetup(done){

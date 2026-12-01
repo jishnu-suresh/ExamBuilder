@@ -100,8 +100,8 @@ async def main():
         ok("Scientific: the mean key gives mean([2, 4, 9]) = 5", (await sp.input_value(".bc-in")).replace(" ", "") == "mean([2,4,9])" and await out() == "= 5", [await sp.input_value(".bc-in"), await out()])
         await sp.fill(".bc-in", "stdev([2,4,4,4,5,5,7,9])"); await sp.wait_for_timeout(60)
         ok("…and stdev([…]) works", (await out()).startswith("= 2.138"), await out())
-        await sp.keyboard.press("Meta"); await sp.keyboard.press("Meta"); await sp.wait_for_timeout(200)
-        ok("Cmd twice still locks the test while using the calculator", await sp.is_visible("#scrLock"))
+        await sp.keyboard.press("Meta"); await sp.wait_for_timeout(200)
+        ok("Cmd still locks the test while using the calculator", await sp.is_visible("#scrLock"))
         await sc.close()
 
         # ---------- Graphing

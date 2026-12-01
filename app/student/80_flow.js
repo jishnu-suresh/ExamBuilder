@@ -278,14 +278,12 @@ function showEnded(done){
   sendSetup(done);
 }
 /* 📤 Send to teacher: the device's own share menu (AirDrop, Mail, Teams…), where the browser offers it with files
-   (Safari on iPad and Mac, Chrome/Edge on Windows and recent Macs). Chrome only shares some file types, so there the
-   file goes as "….bee-answers.txt" — BEE opens answers files whatever their name. A web page can't switch Wi-Fi on:
+   with the file's real name (Safari on iPads and Macs; Chrome and Edge refuse a ".bee-answers" file, so there the
+   button stays hidden and the student downloads it as before). A web page can't switch Wi-Fi on:
    it only says so when the computer is offline. */
 function shareFile(done){
   if(!navigator.share || !navigator.canShare) return null;
-  for(const name of [done.name, done.name + ".txt"]){
-    try{ const f = new File([done.text], name, { type: name.endsWith(".txt") ? "text/plain" : "application/octet-stream" }); if(navigator.canShare({ files: [f] })) return f; }catch(_){}
-  }
+  try{ const f = new File([done.text], done.name, { type: "application/octet-stream" }); if(navigator.canShare({ files: [f] })) return f; }catch(_){}
   return null;
 }
 function sendSetup(done){
