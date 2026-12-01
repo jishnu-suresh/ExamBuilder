@@ -1,0 +1,10 @@
+/* 🐝 BEE practice add-on: PRACTICE everywhere, so nobody takes it for a real test */
+.pr-pill{position:fixed;left:12px;bottom:12px;z-index:9000;pointer-events:none;background:#B3261E;color:#fff;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:7px 11px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.pr-badge{display:inline-block;background:#B3261E;color:#fff;font:800 13px/1 system-ui,sans-serif;letter-spacing:.14em;padding:6px 12px;border-radius:6px;margin-bottom:8px}
+.pr-codes{margin:12px 0 4px;padding:10px 12px;border:2px dashed #B3261E;border-radius:10px;background:#FFF6F5;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;text-align:left}
+.pr-codes b{width:100%;color:#B3261E}
+.pr-codes code,.pr-lockhint code{font:700 17px/1.2 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid #E5B9B5;border-radius:5px;padding:2px 7px;letter-spacing:.06em}
+.pr-codes small{width:100%;color:#6b5f5e}
+.pr-lockhint{margin:8px 0 2px;color:#B3261E;font-weight:600}
+body.practice #paper{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300'%3E%3Ctext x='40' y='190' transform='rotate(-28 210 150)' font-family='Arial,sans-serif' font-weight='700' font-size='54' fill='%23B3261E' fill-opacity='0.05'%3EPRACTICE%3C/text%3E%3C/svg%3E")}
+@media print{.pr-pill{display:none}}

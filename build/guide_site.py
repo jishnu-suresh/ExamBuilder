@@ -22,6 +22,7 @@ PAGES = [  # slug, emoji, title, one line for the welcome page
     ("saving", "💾", "Saving & going back", "Where your work is, undo and earlier versions"),
     ("computer", "💻", "Exams on computers", "Make the file, run the exam, mark the answers"),
     ("students", "🧑‍🎓", "What students see", "Answer boxes, maths, drawing and reading help"),
+    ("for-students", "🎒", "For students", "The practice test and a guide to give students"),
     ("read-aloud", "🔊", "Read aloud", "The computer voice, or your own voice"),
     ("calculator", "🧮", "Calculator", "BEEcalc Basic, Scientific, Graphing, and Desmos"),
     ("help", "🛟", "Help & tips", "If something goes wrong, and how to tell Jishnu"),
@@ -184,7 +185,7 @@ def _cards():
     out = []
     for slug, e, t, line in PAGES[1:]:
         img = {"start": "start_screen", "first-exam": "add_mcq", "questions": "q_subparts", "insert": "ins_row", "ai-photos": "ai_paste", "paper": "look",
-               "saving": "save_chip", "computer": "stu_dialog", "students": "stu_draw", "read-aloud": "read_computer", "calculator": "calc_curves", "help": "editor_map", "releases": "overview"}[slug]
+               "saving": "save_chip", "computer": "stu_dialog", "students": "stu_draw", "for-students": "practice_start", "read-aloud": "read_computer", "calculator": "calc_curves", "help": "editor_map", "releases": "overview"}[slug]
         out.append(f'<a class="card" href="{slug}.html"><img src="media/{img}.jpg" alt="" loading="lazy"><div><b>{e} {t}</b><span>{line}</span></div></a>')
     return '<div class="cards">' + "".join(out) + "</div>"
 
@@ -240,7 +241,7 @@ def build(out_dir, version):
         open(os.path.join(g, slug + ".html"), "w", encoding="utf-8").write(page(i, version))
     want = set()
     for f in sorted(os.listdir(os.path.join(SRC, "media"))):
-        if f.endswith((".mp4", ".jpg")):
+        if f.endswith((".mp4", ".jpg", ".png", ".pdf")):
             want.add(f); src, dst = os.path.join(SRC, "media", f), os.path.join(md, f)
             if not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(src): shutil.copyfile(src, dst)
     for f in os.listdir(md):

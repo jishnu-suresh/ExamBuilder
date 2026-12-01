@@ -1,0 +1,232 @@
+{
+ "app": "exam-builder",
+ "version": 2,
+ "savedAt": 0,
+ "d": {
+  "title": "Practice test: try BEE",
+  "subtitle": "Not a real test: nothing here counts",
+  "year": "",
+  "subject": "Practice",
+  "duration": "20 min",
+  "teacher": "",
+  "className": "",
+  "date": "",
+  "totalOverride": "",
+  "instructions": "Try every part. Nothing here counts.\nStart code: ABCD-EFGH. Teacher code: A1B2-C3D4.",
+  "school": "The Hive Academy",
+  "paper": "a4",
+  "fontSize": "11",
+  "accent": "#2E2E2E",
+  "lineSpacing": "1",
+  "largePrint": false,
+  "answerMode": "inline",
+  "showMarks": true,
+  "nameEveryPage": false,
+  "restartNumbering": false,
+  "sectionNewPage": false,
+  "endMarker": true,
+  "scoreTable": false,
+  "bigInline": true,
+  "rubricOn": false,
+  "rubric": {
+   "title": "Scoring by Section (for Teacher)",
+   "showParts": true,
+   "showTotal": true,
+   "showGrade": true,
+   "showComments": true,
+   "showDesc": true,
+   "groups": [
+    {
+     "heading": "Essay (Question 16) — breakdown",
+     "items": [
+      {
+       "name": "Ideas & content",
+       "desc": "Relevant, interesting ideas that answer the task",
+       "pts": "4"
+      },
+      {
+       "name": "Organisation",
+       "desc": "Clear paragraphs, introduction and conclusion",
+       "pts": "4"
+      },
+      {
+       "name": "Language & style",
+       "desc": "Varied vocabulary and sentences, suitable tone",
+       "pts": "4"
+      },
+      {
+       "name": "Grammar & spelling",
+       "desc": "Accurate spelling, punctuation and grammar",
+       "pts": "3"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "logo": {
+  "isDefault": true
+ },
+ "items": [
+  {
+   "id": "p01",
+   "type": "note",
+   "text": "**Welcome to your practice test!** Nothing here counts. Each question lets you try one part of BEE, so a real test feels familiar.\nPress a 🔊 button to hear a question read aloud. Press 🚩 to mark a question you want to come back to."
+  },
+  {
+   "id": "p02",
+   "type": "section",
+   "text": "Part A: Choosing and filling in",
+   "marks": ""
+  },
+  {
+   "id": "p03",
+   "type": "q",
+   "text": "Which of these is the capital city of France? *(Click an answer. Click it again to take it back.)*",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "optCols": "2",
+   "options": [
+    "Madrid",
+    "Paris",
+    "Rome",
+    "Berlin"
+   ],
+   "correct": [
+    1
+   ]
+  },
+  {
+   "id": "p04",
+   "type": "q",
+   "text": "Choose **all** the even numbers.",
+   "marks": "1",
+   "lines": "",
+   "mcq": "multi",
+   "optCols": "4",
+   "options": [
+    "3",
+    "8",
+    "12",
+    "15"
+   ],
+   "correct": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "p05",
+   "type": "q",
+   "text": "Fill in the table: double each number. *(Click a box in the table and type.)*\n| Number | 2 | 5 | 9 |\n|---|---|---|---|\n| Double |   |   |   |",
+   "marks": "1",
+   "lines": ""
+  },
+  {
+   "id": "p06",
+   "type": "section",
+   "text": "Part B: Maths, the calculator and drawing",
+   "marks": ""
+  },
+  {
+   "id": "p07",
+   "type": "q",
+   "text": "Use the 🧮 calculator (top of the screen) to work out $38 \\times 47$.",
+   "marks": "1",
+   "lines": "1"
+  },
+  {
+   "id": "p08",
+   "type": "q",
+   "text": "Write $\\frac{1}{2} + \\frac{1}{3}$ as one fraction. Press **＋ Maths** under the answer box to type a fraction (type 1 / 6 and it becomes a fraction).",
+   "marks": "2",
+   "lines": "2"
+  },
+  {
+   "id": "p09",
+   "type": "q",
+   "text": "On the axes, draw the line $y = x + 1$. Click the drawing to open it: try the pen, the shapes, the text tool and the eraser, then press **Done**.",
+   "marks": "2",
+   "lines": "8",
+   "space": "axes",
+   "range": "-5..5"
+  },
+  {
+   "id": "p10",
+   "type": "section",
+   "text": "Part C: Reading — English and History",
+   "marks": ""
+  },
+  {
+   "id": "p11",
+   "type": "note",
+   "text": "Abraham Lincoln gave this short speech in 1863, during the American Civil War, at a cemetery for soldiers in Gettysburg, Pennsylvania. Press 🔊 to hear it. Select some words to highlight them."
+  },
+  {
+   "id": "p12",
+   "type": "note",
+   "text": "Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal.\nNow we are engaged in a great civil war, testing whether that nation, or any nation so conceived and so dedicated, can long endure. We are met on a great battle-field of that war. We have come to dedicate a portion of that field, as a final resting place for those who here gave their lives that that nation might live. It is altogether fitting and proper that we should do this.\nBut, in a larger sense, we can not dedicate—we can not consecrate—we can not hallow—this ground. The brave men, living and dead, who struggled here, have consecrated it, far above our poor power to add or detract. The world will little note, nor long remember what we say here, but it can never forget what they did here. It is for us the living, rather, to be dedicated here to the unfinished work which they who fought here have thus far so nobly advanced. It is rather for us to be here dedicated to the great task remaining before us—that from these honored dead we take increased devotion to that cause for which they gave the last full measure of devotion—that we here highly resolve that these dead shall not have died in vain—that this nation, under God, shall have a new birth of freedom—and that government of the people, by the people, for the people, shall not perish from the earth."
+  },
+  {
+   "id": "p13",
+   "type": "q",
+   "text": "Lincoln begins with “Four score and seven years ago”. A *score* is 20. How many years is that?",
+   "marks": "1",
+   "lines": "1"
+  },
+  {
+   "id": "p14",
+   "type": "q",
+   "text": "Lincoln repeats words and patterns in his speech.",
+   "marks": "",
+   "lines": "",
+   "subs": [
+    {
+     "id": "p14a",
+     "text": "Copy **one** phrase where he repeats a word or a pattern. *Tip: select the words in the speech, press* **⧉ Copy**, *click in your answer and press* **Paste**.",
+     "marks": "1",
+     "lines": "2",
+     "space": "lines"
+    },
+    {
+     "id": "p14b",
+     "text": "Why might a speaker repeat words like this?",
+     "marks": "2",
+     "lines": "3",
+     "space": "lines"
+    }
+   ]
+  },
+  {
+   "id": "p15",
+   "type": "q",
+   "text": "In your own words, what does Lincoln ask the people listening to do? Write 3–4 sentences.",
+   "marks": "3",
+   "lines": "5"
+  },
+  {
+   "id": "p16",
+   "type": "section",
+   "text": "Part D: The lock and the end",
+   "marks": ""
+  },
+  {
+   "id": "p17",
+   "type": "note",
+   "text": "**Try the lock (it's safe here).** Press **Ctrl** (or **Cmd** on a Mac) once. The test locks with a sound, just as in a real test. Type the teacher code **A1B2-C3D4** to carry on. In a real test only your teacher has this code, so never press these keys!"
+  },
+  {
+   "id": "p18",
+   "type": "q",
+   "text": "Did the lock and the teacher code work? Write **yes** or **no**, and one thing you would like to ask your teacher about tests on the computer.",
+   "marks": "1",
+   "lines": "2"
+  },
+  {
+   "id": "p19",
+   "type": "note",
+   "text": "**Finished?** Press **End the test** (top right). You get a PDF of your answers with PRACTICE written across it. It's only for you: nobody marks it."
+  }
+ ]
+}
