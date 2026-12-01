@@ -130,6 +130,7 @@
     <p class="muted" id="tSaveInfo"></p>
     <div class="row hidden" id="tBreakRow" style="margin:0 0 10px"><button class="btn" id="tBreak">☕ Start a rest break (pauses the clock)</button></div>
     <label>Add time</label><div class="seg"><button data-add="5">+5 min</button><button data-add="10">+10 min</button><button data-add="15">+15 min</button><button data-add="30">+30 min</button></div>
+    <div class="addown"><input type="number" id="tAddN" min="1" max="240" step="1" inputmode="numeric" placeholder="other" aria-label="Other number of minutes"> <span class="muted">min</span> <button class="btn" type="button" id="tAddGo">Add</button></div>
     <label for="tCalc" style="margin-top:10px">🧮 Calculator</label><select id="tCalc"><option value="">None</option><option value="basic">BEEcalc Basic</option><option value="scientific">BEEcalc Scientific</option><option value="graphing">BEEcalc Graphing</option><option value="desmos">Desmos Graphing (needs internet)</option></select>
     <div class="row" style="margin-top:6px"><button class="btn" id="tSave">📁 Change where answers are saved</button></div>
     <div class="row"><button class="btn danger" id="tEnd">End the test for this student</button><span style="flex:1"></span><button class="btn primary" data-close>Close</button></div>
@@ -165,10 +166,13 @@
     <div class="row"><button class="btn primary" id="tuGo">Continue</button></div>
   </div>
   <div id="tuMenu" class="hidden">
-    <label>Give more time</label><div class="seg"><button data-add="5">+5 min</button><button data-add="10">+10 min</button><button data-add="15">+15 min</button><button data-add="30">+30 min</button></div>
-    <div class="row"><button class="btn primary" id="tuEnd">✔ Finish the test and save the answers</button></div>
+    <label>Let them finish their last sentence, then the test ends by itself</label><div class="seg"><button data-wrap="1">1 minute</button><button data-wrap="2">2 minutes</button></div>
+    <label style="margin-top:10px">Or give more time</label><div class="seg"><button data-add="5">+5 min</button><button data-add="10">+10 min</button><button data-add="15">+15 min</button><button data-add="30">+30 min</button></div>
+    <div class="addown"><input type="number" id="tuAddN" min="1" max="240" step="1" inputmode="numeric" placeholder="other" aria-label="Other number of minutes"> <span class="muted">min</span> <button class="btn" type="button" id="tuAddGo">Add</button></div>
+    <div class="row"><button class="btn primary" id="tuEnd">✔ Finish the test now and save the answers</button></div>
   </div>
 </div></div>
+<div class="wrap-pill hidden" id="wrapPill" role="status" aria-live="polite"></div>
 <div class="lockscr hidden" id="scrLock"><div class="box">
   <div class="big">🔒</div>
   <h1>The test is locked</h1>

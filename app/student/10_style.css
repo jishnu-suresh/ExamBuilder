@@ -368,3 +368,10 @@ body.pad-open .toast{top:auto;bottom:18px}
 .skip{position:fixed;left:12px;top:-60px;z-index:300;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none}
 .skip:focus{top:10px}
 .lockscr .lk-why{font-size:.85em;margin-top:-4px}
+/* v3.8: the last 2 minutes — only the clock pulses, gently (a colour change when the computer asks for less motion) */
+@keyframes clockPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,0);transform:scale(1)}50%{box-shadow:0 0 0 6px rgba(192,57,43,.22);transform:scale(1.04)}}
+.timer.ending{animation:clockPulse 1.6s ease-in-out infinite;background:#FBD3CD}
+@media (prefers-reduced-motion: reduce){ .timer.ending{animation:none;outline:2px solid var(--red)} }
+.addown{display:flex;align-items:center;gap:6px;margin-top:6px}
+.addown input{width:5.5em;padding:.4em .5em;border:1px solid var(--line);border-radius:8px;font:inherit}
+.wrap-pill{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:60;background:#FFF6DD;border:1px solid #EBD39A;color:#6B5212;padding:8px 16px;border-radius:999px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12)}

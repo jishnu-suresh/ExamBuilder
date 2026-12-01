@@ -3615,6 +3615,13 @@ body.pad-open .toast{top:auto;bottom:18px}
 .skip{position:fixed;left:12px;top:-60px;z-index:300;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none}
 .skip:focus{top:10px}
 .lockscr .lk-why{font-size:.85em;margin-top:-4px}
+/* v3.8: the last 2 minutes — only the clock pulses, gently (a colour change when the computer asks for less motion) */
+@keyframes clockPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,0);transform:scale(1)}50%{box-shadow:0 0 0 6px rgba(192,57,43,.22);transform:scale(1.04)}}
+.timer.ending{animation:clockPulse 1.6s ease-in-out infinite;background:#FBD3CD}
+@media (prefers-reduced-motion: reduce){ .timer.ending{animation:none;outline:2px solid var(--red)} }
+.addown{display:flex;align-items:center;gap:6px;margin-top:6px}
+.addown input{width:5.5em;padding:.4em .5em;border:1px solid var(--line);border-radius:8px;font:inherit}
+.wrap-pill{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:60;background:#FFF6DD;border:1px solid #EBD39A;color:#6B5212;padding:8px 16px;border-radius:999px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 
 </style>
 </head>
@@ -3748,6 +3755,7 @@ body.pad-open .toast{top:auto;bottom:18px}
     <p class="muted" id="tSaveInfo"></p>
     <div class="row hidden" id="tBreakRow" style="margin:0 0 10px"><button class="btn" id="tBreak">☕ Start a rest break (pauses the clock)</button></div>
     <label>Add time</label><div class="seg"><button data-add="5">+5 min</button><button data-add="10">+10 min</button><button data-add="15">+15 min</button><button data-add="30">+30 min</button></div>
+    <div class="addown"><input type="number" id="tAddN" min="1" max="240" step="1" inputmode="numeric" placeholder="other" aria-label="Other number of minutes"> <span class="muted">min</span> <button class="btn" type="button" id="tAddGo">Add</button></div>
     <label for="tCalc" style="margin-top:10px">🧮 Calculator</label><select id="tCalc"><option value="">None</option><option value="basic">BEEcalc Basic</option><option value="scientific">BEEcalc Scientific</option><option value="graphing">BEEcalc Graphing</option><option value="desmos">Desmos Graphing (needs internet)</option></select>
     <div class="row" style="margin-top:6px"><button class="btn" id="tSave">📁 Change where answers are saved</button></div>
     <div class="row"><button class="btn danger" id="tEnd">End the test for this student</button><span style="flex:1"></span><button class="btn primary" data-close>Close</button></div>
@@ -3783,10 +3791,13 @@ body.pad-open .toast{top:auto;bottom:18px}
     <div class="row"><button class="btn primary" id="tuGo">Continue</button></div>
   </div>
   <div id="tuMenu" class="hidden">
-    <label>Give more time</label><div class="seg"><button data-add="5">+5 min</button><button data-add="10">+10 min</button><button data-add="15">+15 min</button><button data-add="30">+30 min</button></div>
-    <div class="row"><button class="btn primary" id="tuEnd">✔ Finish the test and save the answers</button></div>
+    <label>Let them finish their last sentence, then the test ends by itself</label><div class="seg"><button data-wrap="1">1 minute</button><button data-wrap="2">2 minutes</button></div>
+    <label style="margin-top:10px">Or give more time</label><div class="seg"><button data-add="5">+5 min</button><button data-add="10">+10 min</button><button data-add="15">+15 min</button><button data-add="30">+30 min</button></div>
+    <div class="addown"><input type="number" id="tuAddN" min="1" max="240" step="1" inputmode="numeric" placeholder="other" aria-label="Other number of minutes"> <span class="muted">min</span> <button class="btn" type="button" id="tuAddGo">Add</button></div>
+    <div class="row"><button class="btn primary" id="tuEnd">✔ Finish the test now and save the answers</button></div>
   </div>
 </div></div>
+<div class="wrap-pill hidden" id="wrapPill" role="status" aria-live="polite"></div>
 <div class="lockscr hidden" id="scrLock"><div class="box">
   <div class="big">🔒</div>
   <h1>The test is locked</h1>
@@ -4871,6 +4882,8 @@ function tick(){
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");
   t.textContent = ST.breakAt ? "☕ paused" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
+  t.classList.toggle("ending", !ST.breakAt && ms > 0 && ms <= 2 * 60000);          // the last 2 minutes: only the clock pulses, gently
+  const wp = $("#wrapPill"); wp.classList.toggle("hidden", !(ST.wrapUp && ms > 0)); if(ST.wrapUp && ms > 0) wp.textContent = "⏱ Finish your last sentence: the test ends in " + dur(ms);
   if(ST.breakAt) return;
   ST.warned = ST.warned || {};
   const note = (txt, ms) => mode === "hide" ? timeNote(txt) : toast(txt, ms);
@@ -4881,6 +4894,7 @@ function tick(){
     if(ST.lastCheck == null) ST.lastCheck = q;
     if(q < ST.lastCheck && ms > 10 * 60000){ ST.lastCheck = q; timeNote("Time check: " + Math.round(ms / 60000) + " minutes left."); }
   }
+  if(ms <= 0 && ST.wrapUp){ ST.wrapUp = false; wp.classList.add("hidden"); logEv("wrap-up time over"); endTest("time"); return; }   // the wrap-up the teacher gave: it ends by itself
   if(ms <= 0 && $("#scrTimeUp").classList.contains("hidden")) timeUp();   // also after a reload: the screen comes back
 }
 // ⏰ time's up: the paper is covered (no more typing) until the teacher adds time or finishes the test
@@ -4890,7 +4904,7 @@ function timeUp(){
   try{ window.mathVirtualKeyboard && mathVirtualKeyboard.hide(); }catch(_){}
   $$(".modal").forEach(m => m.classList.add("hidden"));
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  $("#tuCodeRow").classList.remove("hidden"); $("#tuMenu").classList.add("hidden"); $("#tuCode").value = ""; $("#tuErr").textContent = "";
+  $("#tuCodeRow").classList.remove("hidden"); $("#tuMenu").classList.add("hidden"); $("#tuCode").value = ""; $("#tuErr").textContent = ""; $("#tuAddN").value = "";
   $("#scrTimeUp").classList.remove("hidden"); setTimeout(() => $("#tuCode").focus(), 50);
   title0 = title0 || document.title; document.title = "⏰ Time's up · waiting for the teacher";
 }
@@ -4901,10 +4915,17 @@ $("#tuGo").onclick = async () => {
   if(!(await teacherOK($("#tuCode").value))){ $("#tuErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
   $("#tuCodeRow").classList.add("hidden"); $("#tuMenu").classList.remove("hidden");
 };
-document.querySelectorAll("#tuMenu [data-add]").forEach(b => b.onclick = () => {
-  const m = +b.dataset.add; ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null;
-  logEv("time added by teacher", { min: m }); changed(); saveNow(); timeUpDone(); goFull(); tick(); toast(`${m} more minutes.`);
-});
+// after "time's up": more time (as many minutes as the teacher wants), or a short wrap-up that ends the test by itself
+function moreTime(m, wrap){
+  m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null; ST.wrapUp = !!wrap;
+  logEv(wrap ? "wrap-up time given" : "time added by teacher", { min: m }); changed(); saveNow(); timeUpDone(); goFull(); tick();
+  toast(wrap ? `${m} minute${m > 1 ? "s" : ""} to finish, then the test ends by itself.` : `${m} more minutes.`, 4000);
+}
+document.querySelectorAll("#tuMenu [data-add]").forEach(b => b.onclick = () => moreTime(b.dataset.add));
+document.querySelectorAll("#tuMenu [data-wrap]").forEach(b => b.onclick = () => moreTime(b.dataset.wrap, true));
+$("#tuAddGo").onclick = () => moreTime($("#tuAddN").value);
+$("#tuAddN").addEventListener("keydown", e => { if(e.key === "Enter") moreTime($("#tuAddN").value); });
 $("#tuEnd").onclick = () => { timeUpDone(); endTest("time"); };
 function timeNote(txt){
   const n = document.createElement("div"); n.className = "time-note"; n.setAttribute("role", "status"); n.textContent = "⏱ " + txt;
@@ -4926,9 +4947,13 @@ function teacherInfo(){
   if($("#tCalc")) $("#tCalc").value = (ST.calcKind != null ? ST.calcKind : EXAM.calc) || "";
   $("#tInfo").innerHTML = `${esc(ST.name)} · started ${hm(ST.startedAt)}${EXAM.timeMin ? ` · time allowed ${EXAM.timeMin + (ST.extraMin || 0)} min` : ""} · left the test ${lefts} time${lefts === 1 ? "" : "s"}`;
 }
-document.querySelectorAll("#tMenu [data-add]").forEach(b => b.onclick = () => {
-  const m = +b.dataset.add; ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`);
-});
+function addTimeT(m){
+  m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.wrapUp = false; logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`); $("#tAddN").value = "";
+}
+document.querySelectorAll("#tMenu [data-add]").forEach(b => b.onclick = () => addTimeT(b.dataset.add));
+$("#tAddGo").onclick = () => addTimeT($("#tAddN").value);
+$("#tAddN").addEventListener("keydown", e => { if(e.key === "Enter") addTimeT($("#tAddN").value); });
 $("#tSave").onclick = async () => { if(await chooseFolder()){ logEv("teacher chose where to save", { folder: saveDir.name }); teacherInfo(); saveNow(); toast("Answers and backups now go to " + saveDir.name + "."); } goFull(); };
 $("#mTeacher").addEventListener("click", e => { if(e.target.closest("[data-close]") && running && ST && !ST.endedAt) goFull(); });
 $("#tEnd").onclick = () => { closeM("#mTeacher"); endTest("teacher"); };

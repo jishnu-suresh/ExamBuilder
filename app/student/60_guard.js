@@ -185,6 +185,8 @@ function tick(){
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");
   t.textContent = ST.breakAt ? "☕ paused" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
+  t.classList.toggle("ending", !ST.breakAt && ms > 0 && ms <= 2 * 60000);          // the last 2 minutes: only the clock pulses, gently
+  const wp = $("#wrapPill"); wp.classList.toggle("hidden", !(ST.wrapUp && ms > 0)); if(ST.wrapUp && ms > 0) wp.textContent = "⏱ Finish your last sentence: the test ends in " + dur(ms);
   if(ST.breakAt) return;
   ST.warned = ST.warned || {};
   const note = (txt, ms) => mode === "hide" ? timeNote(txt) : toast(txt, ms);
@@ -195,6 +197,7 @@ function tick(){
     if(ST.lastCheck == null) ST.lastCheck = q;
     if(q < ST.lastCheck && ms > 10 * 60000){ ST.lastCheck = q; timeNote("Time check: " + Math.round(ms / 60000) + " minutes left."); }
   }
+  if(ms <= 0 && ST.wrapUp){ ST.wrapUp = false; wp.classList.add("hidden"); logEv("wrap-up time over"); endTest("time"); return; }   // the wrap-up the teacher gave: it ends by itself
   if(ms <= 0 && $("#scrTimeUp").classList.contains("hidden")) timeUp();   // also after a reload: the screen comes back
 }
 // ⏰ time's up: the paper is covered (no more typing) until the teacher adds time or finishes the test
@@ -204,7 +207,7 @@ function timeUp(){
   try{ window.mathVirtualKeyboard && mathVirtualKeyboard.hide(); }catch(_){}
   $$(".modal").forEach(m => m.classList.add("hidden"));
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  $("#tuCodeRow").classList.remove("hidden"); $("#tuMenu").classList.add("hidden"); $("#tuCode").value = ""; $("#tuErr").textContent = "";
+  $("#tuCodeRow").classList.remove("hidden"); $("#tuMenu").classList.add("hidden"); $("#tuCode").value = ""; $("#tuErr").textContent = ""; $("#tuAddN").value = "";
   $("#scrTimeUp").classList.remove("hidden"); setTimeout(() => $("#tuCode").focus(), 50);
   title0 = title0 || document.title; document.title = "⏰ Time's up · waiting for the teacher";
 }
@@ -215,10 +218,17 @@ $("#tuGo").onclick = async () => {
   if(!(await teacherOK($("#tuCode").value))){ $("#tuErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
   $("#tuCodeRow").classList.add("hidden"); $("#tuMenu").classList.remove("hidden");
 };
-document.querySelectorAll("#tuMenu [data-add]").forEach(b => b.onclick = () => {
-  const m = +b.dataset.add; ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null;
-  logEv("time added by teacher", { min: m }); changed(); saveNow(); timeUpDone(); goFull(); tick(); toast(`${m} more minutes.`);
-});
+// after "time's up": more time (as many minutes as the teacher wants), or a short wrap-up that ends the test by itself
+function moreTime(m, wrap){
+  m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null; ST.wrapUp = !!wrap;
+  logEv(wrap ? "wrap-up time given" : "time added by teacher", { min: m }); changed(); saveNow(); timeUpDone(); goFull(); tick();
+  toast(wrap ? `${m} minute${m > 1 ? "s" : ""} to finish, then the test ends by itself.` : `${m} more minutes.`, 4000);
+}
+document.querySelectorAll("#tuMenu [data-add]").forEach(b => b.onclick = () => moreTime(b.dataset.add));
+document.querySelectorAll("#tuMenu [data-wrap]").forEach(b => b.onclick = () => moreTime(b.dataset.wrap, true));
+$("#tuAddGo").onclick = () => moreTime($("#tuAddN").value);
+$("#tuAddN").addEventListener("keydown", e => { if(e.key === "Enter") moreTime($("#tuAddN").value); });
 $("#tuEnd").onclick = () => { timeUpDone(); endTest("time"); };
 function timeNote(txt){
   const n = document.createElement("div"); n.className = "time-note"; n.setAttribute("role", "status"); n.textContent = "⏱ " + txt;
@@ -240,9 +250,13 @@ function teacherInfo(){
   if($("#tCalc")) $("#tCalc").value = (ST.calcKind != null ? ST.calcKind : EXAM.calc) || "";
   $("#tInfo").innerHTML = `${esc(ST.name)} · started ${hm(ST.startedAt)}${EXAM.timeMin ? ` · time allowed ${EXAM.timeMin + (ST.extraMin || 0)} min` : ""} · left the test ${lefts} time${lefts === 1 ? "" : "s"}`;
 }
-document.querySelectorAll("#tMenu [data-add]").forEach(b => b.onclick = () => {
-  const m = +b.dataset.add; ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`);
-});
+function addTimeT(m){
+  m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.wrapUp = false; logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`); $("#tAddN").value = "";
+}
+document.querySelectorAll("#tMenu [data-add]").forEach(b => b.onclick = () => addTimeT(b.dataset.add));
+$("#tAddGo").onclick = () => addTimeT($("#tAddN").value);
+$("#tAddN").addEventListener("keydown", e => { if(e.key === "Enter") addTimeT($("#tAddN").value); });
 $("#tSave").onclick = async () => { if(await chooseFolder()){ logEv("teacher chose where to save", { folder: saveDir.name }); teacherInfo(); saveNow(); toast("Answers and backups now go to " + saveDir.name + "."); } goFull(); };
 $("#mTeacher").addEventListener("click", e => { if(e.target.closest("[data-close]") && running && ST && !ST.endedAt) goFull(); });
 $("#tEnd").onclick = () => { closeM("#mTeacher"); endTest("teacher"); };

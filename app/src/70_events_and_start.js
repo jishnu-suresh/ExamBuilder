@@ -412,6 +412,11 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-12-01-v3.8", title: "v3.8 · December 2026", items: [
+    "⏰ <b>Time's up, then a short wrap-up:</b> when time runs out the student stops and raises their hand, as before. After your teacher code you can now choose <b>Let them finish: 1 minute or 2 minutes</b>. The student finishes their last sentence with a small countdown, then the test ends and saves by itself.",
+    "⏱ <b>The last 2 minutes:</b> only the clock pulses gently, with no extra message (on computers set to reduce motion, it is outlined instead).",
+    "➕ <b>Any number of minutes:</b> next to +5, +10, +15 and +30, type your own (like 13 or 17) and press Add, in the teacher menu and on the time's-up screen."
+  ] },
   { id: "2026-12-01-v3.7", title: "v3.7 · December 2026", items: [
     "✂ <b>Cut, copy and paste buttons</b> for students in the 💻 Computer version, handy in literature exams: they can move words in their answer, or copy words from a question to quote them. It works only inside the test (nothing comes in from, or goes out to, the computer), and Ctrl/Cmd+C and V still lock the test. On by default; you can switch it off when you make the file.",
     "☀️ <b>The screen stays awake</b> for the whole test, on battery too. BEE asks the laptop again if it drops the request, and keeps the screen on another way if the laptop says no (battery saver). If a laptop does go to sleep, the lock screen says so.",
