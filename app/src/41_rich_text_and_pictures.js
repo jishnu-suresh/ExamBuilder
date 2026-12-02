@@ -539,7 +539,7 @@ async function prepareGrayLogo(logo){
   }catch(e){ grayLogo.src = src; grayLogo.png = null; }
 }
 // src: the exam to prepare (default: the open one) — so another exam can be prepared without swapping S
-async function prepareMath(src){
+async function prepareMath(src, extra){   // extra: [[text, base], …] also drawn as it will be printed (e.g. a chosen option in colour)
   src = src || S;
   await prepareGrayLogo(src.logo);
   try{ await prepareMols(src.items); }catch(e){ console.warn(e); }
@@ -553,6 +553,7 @@ async function prepareMath(src){
     want(it.answer, null);
     (it.subs || []).forEach(sb => { want(sb.text, null); want(sb.answer, null); });
   }
+  (extra || []).forEach(([t, base]) => want(t, base));
   await Promise.all(jobs);
 }
 function strHash(s){ let h = 5381; for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }

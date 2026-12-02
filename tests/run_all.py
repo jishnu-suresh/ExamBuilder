@@ -4,7 +4,7 @@
 import os, subprocess, sys, time, http.server, threading, functools, re
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "out"); os.makedirs(OUT, exist_ok=True)
-TESTS = ["dry.py", "t11.py", "tfeat.py", "tpwa.py", "trubric.py", "twrap.py", "tcover.py", "tsplit.py", "tlayout.py", "suite.py", "tstudent.py", "tvoice.py", "tkeys.py", "tpics.py", "tcalc.py", "tclock.py", "tsave.py", "tdrawsave.py", "twindows.py", "tprint.py", "tparse.py", "tv35.py", "tdaycodes.py", "tsettle.py", "tipad.py", "tawake.py", "tclip.py", "ttime.py", "tv39.py", "tpractice.py"]
+TESTS = ["dry.py", "t11.py", "tfeat.py", "tpwa.py", "trubric.py", "twrap.py", "tcover.py", "tsplit.py", "tlayout.py", "suite.py", "tstudent.py", "tvoice.py", "tkeys.py", "tpics.py", "tcalc.py", "tclock.py", "tsave.py", "tdrawsave.py", "twindows.py", "tprint.py", "tparse.py", "tv35.py", "tdaycodes.py", "tsettle.py", "tipad.py", "tawake.py", "tclip.py", "ttime.py", "tv39.py", "tpractice.py", "tmcqmath.py"]
 
 # tpwa.py tests the installable app, so serve docs/ on localhost:8765
 class Quiet(http.server.SimpleHTTPRequestHandler):

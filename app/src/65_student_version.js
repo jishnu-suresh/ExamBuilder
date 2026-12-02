@@ -514,8 +514,11 @@ function withTables(snap, P){
   });
 }
 async function answerPDF(r){
-  const snap = r.T.snap, P = r.P;
-  await prepareMath(snap);
+  const snap = r.T.snap, P = r.P, keyOn = $("#ansKey").checked;
+  // the multiple-choice questions are printed with the chosen option in blue (and the right one in red with the key):
+  // their maths must be ready in those colours too, or it prints as "[LaTeX error]"
+  await prepareMath(snap, (snap.items || []).filter(it => it.mcq && Array.isArray(it.options))
+    .map(it => [qTextResp(it, ((P.answers || {})[it.id] || {}).choice || [], keyOn), fmtOf(it)]));
   // the student's own maths, drawn in blue
   const jobs = [];
   Object.values(P.answers || {}).forEach(A => Object.values(A.areas || {}).forEach(bl => bl.forEach(b => { if(b.t === "math" && String(b.v || "").trim()){ const m = texSVG(mathColor(b.v, BLUE_HEX), true); if(m.svg && !m.png && !m.err) jobs.push(mathPNG(m).catch(() => {})); } })));
@@ -524,7 +527,7 @@ async function answerPDF(r){
   // the student's exam is in place only while the PDF is drawn — no waiting, so nothing can save it over yours
   const saved = S; let doc;
   S = { d: snap.d, logo: snap.logo, items: withTables(snap, P) };
-  const key = $("#ansKey").checked;
+  const key = keyOn;
   try{ doc = buildPDF({ final: true, resp, key, version: snap.version || undefined }); }finally{ S = saved; }
   return { doc, name: fileStem(snap.d.title || "Exam", P.name, P.cls, key ? "answers and key" : "answers") + ".pdf" };
 }
