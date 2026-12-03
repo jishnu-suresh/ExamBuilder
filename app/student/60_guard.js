@@ -97,7 +97,10 @@ function left(how){
   if(!running || !ST || ST.endedAt || (typeof picking !== "undefined" && picking)) return;
   if(settling() && !/^pressed /.test(how)) return;   // the first seconds / full screen opening: looked at again when things settle (keys still lock at once)
   if(ST.timeUpAt){ logEv("left", { how, afterTimeUp: true }); return; }
-  if(!awaySince) awaySince = now();
+  // "came back after …" counts only time really spent outside the window: a key press or leaving full screen locks,
+  // but the student never left the page, so it doesn't start the count (it used to, and the next real return
+  // was then measured from that old lock)
+  if(!awaySince && away()) awaySince = now();
   logEv("left", { how });
   if(!ST.locked){ ST.locked = { at: now(), how }; showLock(); }
   beep();
@@ -151,8 +154,22 @@ function showLock(){
   $$(".modal").forEach(m => m.classList.add("hidden")); $("#accBar").classList.add("hidden");
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const why = $("#lkWhy"); if(why) why.textContent = ST && ST.locked && ST.locked.how ? "Reason: " + ST.locked.how : "";
-  $("#scrLock").classList.remove("hidden"); $("#lkCode").value = ""; $("#lkErr").textContent = ""; setTimeout(() => $("#lkCode").focus(), 50);
+  $("#scrLock").classList.remove("hidden"); $("#lkCode").value = ""; $("#lkErr").textContent = ""; $("#lkGive").checked = false; setTimeout(() => $("#lkCode").focus(), 50);
+  lkTime(); clearInterval(lkT); lkT = setInterval(lkTime, 1000);
   flashOn(); }
+// how long it has been locked, for the teacher: "Give this time back" adds it to the nearest whole minute,
+// and nothing under 30 s (40 s → 1 min, 1 min 20 s → 1 min, 2 min 40 s → 3 min)
+const backMin = ms => Math.round(ms / 60000);
+let lkT = null;
+const durTxt = ms => { const s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60); return m ? (s % 60 ? `${m} min ${String(s % 60).padStart(2, "0")} s` : `${m} min`) : `${s} s`; };
+function lkTime(){
+  if(!ST || !ST.locked || !ST.locked.at){ clearInterval(lkT); lkT = null; return; }
+  const ms = Math.max(0, now() - ST.locked.at);
+  const m = backMin(ms), box = $("#lkGive");
+  $("#lkFor").textContent = "Locked for " + durTxt(ms);
+  box.disabled = !m; if(!m) box.checked = false; box.closest(".lk-give").classList.toggle("off", !m);
+  $("#lkGiveN").textContent = m ? `(+${m} min)` : "(under 30 s: nothing to give back)";
+}
 // until the teacher unlocks: the lock screen glows softly, and the window's title alternates (calmly, every 2 s),
 // so it shows in the taskbar or tab bar even from another app
 let flashT = null, title0 = null;
@@ -169,7 +186,10 @@ $("#lkGo").onclick = async () => {
   soundOn(); goFull();                       // while the click still counts
   const c = $("#lkCode").value;
   if(!c || !(await teacherOK(c))){ $("#lkErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
-  ST.locked = null; logEv("unlocked by teacher"); flashOff(); $("#scrLock").classList.add("hidden"); if(ST.prefs.accents && !READ_ONLY()) $("#accBar").classList.remove("hidden"); clearInterval(beepT); beepT = null; changed(); saveNow(); soundOn(); goFull(); keepAwake();
+  const lockedMs = ST.locked && ST.locked.at ? Math.max(0, now() - ST.locked.at) : 0, giveMin = backMin(lockedMs), give = $("#lkGive").checked && giveMin > 0;
+  ST.locked = null; if(!away()) awaySince = 0; logEv("unlocked by teacher", { ms: lockedMs });
+  if(give){ ST.backMs = (ST.backMs || 0) + giveMin * 60000; ST.warned = {}; logEv("time given back after the lock", { min: giveMin, ms: lockedMs }); tick(); setTimeout(() => toast(`${giveMin} minute${giveMin > 1 ? "s" : ""} given back.`, 4000), 300); }
+  clearInterval(lkT); lkT = null; flashOff(); $("#scrLock").classList.add("hidden"); if(ST.prefs.accents && !READ_ONLY()) $("#accBar").classList.remove("hidden"); clearInterval(beepT); beepT = null; changed(); saveNow(); soundOn(); goFull(); keepAwake();
 };
 $("#lkCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#lkGo").click(); });
 
@@ -256,7 +276,7 @@ function teacherInfo(){
   $("#tSaveInfo").innerHTML = "💾 Answers and backups are saved in: <b>" + esc(saveWhere()) + "</b>";
   $("#tSave").classList.toggle("hidden", !("showDirectoryPicker" in window) || READ_ONLY());
   if($("#tCalc")) $("#tCalc").value = (ST.calcKind != null ? ST.calcKind : EXAM.calc) || "";
-  $("#tInfo").innerHTML = `${esc(ST.name)} · started ${hm(ST.startedAt)}${EXAM.timeMin ? ` · time allowed ${EXAM.timeMin + (ST.extraMin || 0)} min` : ""} · left the test ${lefts} time${lefts === 1 ? "" : "s"}`;
+  $("#tInfo").innerHTML = `${esc(ST.name)} · started ${hm(ST.startedAt)}${EXAM.timeMin ? ` · time allowed ${EXAM.timeMin + (ST.extraMin || 0)} min${ST.backMs ? " + " + durTxt(ST.backMs) + " given back" : ""}` : ""} · left the test ${lefts} time${lefts === 1 ? "" : "s"}`;
 }
 function addTimeT(m){
   m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");

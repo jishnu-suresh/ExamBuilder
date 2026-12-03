@@ -3617,6 +3617,12 @@ body.pad-open .toast{top:auto;bottom:18px}
 .skip{position:fixed;left:12px;top:-60px;z-index:300;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none}
 .skip:focus{top:10px}
 .lockscr .lk-why{font-size:.85em;margin-top:-4px}
+.lockscr .lk-for{margin:10px 0 4px;font-weight:700;font-variant-numeric:tabular-nums;color:#7A4A0C}
+.lockscr .lk-give{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-weight:600;cursor:pointer;padding:8px 10px;border:1px solid #E5D6B5;border-radius:8px;background:#FFFBF2;margin:0 0 4px;width:max-content;max-width:100%;min-height:44px}
+.lockscr .lk-give input{width:22px;height:22px;accent-color:#94701F}
+.lockscr .lk-give span{color:#6E665A;font-weight:400}
+.lockscr .lk-give.off{opacity:.6;cursor:default}
+.lockscr .lk-hint{font-size:.82em;margin:0 0 10px}
 /* v3.8: the last 2 minutes — only the clock pulses, gently (a colour change when the computer asks for less motion) */
 @keyframes clockPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,0);transform:scale(1)}50%{box-shadow:0 0 0 6px rgba(192,57,43,.22);transform:scale(1.04)}}
 .timer.ending{animation:clockPulse 1.6s ease-in-out infinite;background:#FBD3CD}
@@ -3813,6 +3819,9 @@ body.pad-open .toast{top:auto;bottom:18px}
   <p class="muted lk-why" id="lkWhy"></p>
   <label for="lkCode">Teacher code</label><input type="password" id="lkCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••">
   <div class="err" id="lkErr"></div>
+  <p class="lk-for" id="lkFor"></p>
+  <label class="lk-give"><input type="checkbox" id="lkGive"> Give this time back <span id="lkGiveN"></span></label>
+  <p class="muted lk-hint">Teacher: tick only if it was an accident.</p>
   <div class="row"><button class="btn primary" id="lkGo">Unlock</button></div>
 </div></div>
 
@@ -4018,7 +4027,7 @@ window.addEventListener("pagehide", () => { if(dirty) saveNow(); });
 function changed(){ dirty = true; }
 
 /* ---- time ---- */
-function allowedMs(){ return EXAM.timeMin ? (EXAM.timeMin + (ST.extraMin || 0)) * 60000 : 0; }
+function allowedMs(){ return EXAM.timeMin ? (EXAM.timeMin + (ST.extraMin || 0)) * 60000 + (ST.backMs || 0) : 0; }   // backMs: lock time given back, to the second
 // rest breaks pause the clock: finished breaks are in ST.paused (ms); a break in progress started at ST.breakAt
 function leftMs(){ return ST.startedAt + allowedMs() + (ST.paused || 0) + (ST.breakAt ? now() - ST.breakAt : 0) - now(); }
 
@@ -4801,7 +4810,10 @@ function left(how){
   if(!running || !ST || ST.endedAt || (typeof picking !== "undefined" && picking)) return;
   if(settling() && !/^pressed /.test(how)) return;   // the first seconds / full screen opening: looked at again when things settle (keys still lock at once)
   if(ST.timeUpAt){ logEv("left", { how, afterTimeUp: true }); return; }
-  if(!awaySince) awaySince = now();
+  // "came back after …" counts only time really spent outside the window: a key press or leaving full screen locks,
+  // but the student never left the page, so it doesn't start the count (it used to, and the next real return
+  // was then measured from that old lock)
+  if(!awaySince && away()) awaySince = now();
   logEv("left", { how });
   if(!ST.locked){ ST.locked = { at: now(), how }; showLock(); }
   beep();
@@ -4855,8 +4867,22 @@ function showLock(){
   $$(".modal").forEach(m => m.classList.add("hidden")); $("#accBar").classList.add("hidden");
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const why = $("#lkWhy"); if(why) why.textContent = ST && ST.locked && ST.locked.how ? "Reason: " + ST.locked.how : "";
-  $("#scrLock").classList.remove("hidden"); $("#lkCode").value = ""; $("#lkErr").textContent = ""; setTimeout(() => $("#lkCode").focus(), 50);
+  $("#scrLock").classList.remove("hidden"); $("#lkCode").value = ""; $("#lkErr").textContent = ""; $("#lkGive").checked = false; setTimeout(() => $("#lkCode").focus(), 50);
+  lkTime(); clearInterval(lkT); lkT = setInterval(lkTime, 1000);
   flashOn(); }
+// how long it has been locked, for the teacher: "Give this time back" adds it to the nearest whole minute,
+// and nothing under 30 s (40 s → 1 min, 1 min 20 s → 1 min, 2 min 40 s → 3 min)
+const backMin = ms => Math.round(ms / 60000);
+let lkT = null;
+const durTxt = ms => { const s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60); return m ? (s % 60 ? `${m} min ${String(s % 60).padStart(2, "0")} s` : `${m} min`) : `${s} s`; };
+function lkTime(){
+  if(!ST || !ST.locked || !ST.locked.at){ clearInterval(lkT); lkT = null; return; }
+  const ms = Math.max(0, now() - ST.locked.at);
+  const m = backMin(ms), box = $("#lkGive");
+  $("#lkFor").textContent = "Locked for " + durTxt(ms);
+  box.disabled = !m; if(!m) box.checked = false; box.closest(".lk-give").classList.toggle("off", !m);
+  $("#lkGiveN").textContent = m ? `(+${m} min)` : "(under 30 s: nothing to give back)";
+}
 // until the teacher unlocks: the lock screen glows softly, and the window's title alternates (calmly, every 2 s),
 // so it shows in the taskbar or tab bar even from another app
 let flashT = null, title0 = null;
@@ -4873,7 +4899,10 @@ $("#lkGo").onclick = async () => {
   soundOn(); goFull();                       // while the click still counts
   const c = $("#lkCode").value;
   if(!c || !(await teacherOK(c))){ $("#lkErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
-  ST.locked = null; logEv("unlocked by teacher"); flashOff(); $("#scrLock").classList.add("hidden"); if(ST.prefs.accents && !READ_ONLY()) $("#accBar").classList.remove("hidden"); clearInterval(beepT); beepT = null; changed(); saveNow(); soundOn(); goFull(); keepAwake();
+  const lockedMs = ST.locked && ST.locked.at ? Math.max(0, now() - ST.locked.at) : 0, giveMin = backMin(lockedMs), give = $("#lkGive").checked && giveMin > 0;
+  ST.locked = null; if(!away()) awaySince = 0; logEv("unlocked by teacher", { ms: lockedMs });
+  if(give){ ST.backMs = (ST.backMs || 0) + giveMin * 60000; ST.warned = {}; logEv("time given back after the lock", { min: giveMin, ms: lockedMs }); tick(); setTimeout(() => toast(`${giveMin} minute${giveMin > 1 ? "s" : ""} given back.`, 4000), 300); }
+  clearInterval(lkT); lkT = null; flashOff(); $("#scrLock").classList.add("hidden"); if(ST.prefs.accents && !READ_ONLY()) $("#accBar").classList.remove("hidden"); clearInterval(beepT); beepT = null; changed(); saveNow(); soundOn(); goFull(); keepAwake();
 };
 $("#lkCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#lkGo").click(); });
 
@@ -4960,7 +4989,7 @@ function teacherInfo(){
   $("#tSaveInfo").innerHTML = "💾 Answers and backups are saved in: <b>" + esc(saveWhere()) + "</b>";
   $("#tSave").classList.toggle("hidden", !("showDirectoryPicker" in window) || READ_ONLY());
   if($("#tCalc")) $("#tCalc").value = (ST.calcKind != null ? ST.calcKind : EXAM.calc) || "";
-  $("#tInfo").innerHTML = `${esc(ST.name)} · started ${hm(ST.startedAt)}${EXAM.timeMin ? ` · time allowed ${EXAM.timeMin + (ST.extraMin || 0)} min` : ""} · left the test ${lefts} time${lefts === 1 ? "" : "s"}`;
+  $("#tInfo").innerHTML = `${esc(ST.name)} · started ${hm(ST.startedAt)}${EXAM.timeMin ? ` · time allowed ${EXAM.timeMin + (ST.extraMin || 0)} min${ST.backMs ? " + " + durTxt(ST.backMs) + " given back" : ""}` : ""} · left the test ${lefts} time${lefts === 1 ? "" : "s"}`;
 }
 function addTimeT(m){
   m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
@@ -6549,7 +6578,7 @@ async function endTest(by){
   guardStop(); stopReading(); $("#scrLock").classList.add("hidden"); $("#scrBreak").classList.add("hidden"); $$(".modal").forEach(m => m.classList.add("hidden"));
   if(window.mathVirtualKeyboard) try{ mathVirtualKeyboard.hide(); }catch(_){}
   const payload = { examId: EXAM.examId, name: ST.name, cls: ST.cls, startedAt: ST.startedAt, endedAt: ST.endedAt, endedBy: by,
-    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, log: ST.log, answers: JSON.parse(JSON.stringify(ST.answers, (k, v) => k === "ops" || k === "pid" ? undefined : v)), flags: ST.flags,   // the pictures, without the strokes behind them (only needed to change a drawing)
+    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, backMs: ST.backMs || 0, log: ST.log, answers: JSON.parse(JSON.stringify(ST.answers, (k, v) => k === "ops" || k === "pid" ? undefined : v)), flags: ST.flags,   // the pictures, without the strokes behind them (only needed to change a drawing)
     prefs: ST.prefs, ua: ST.ua,
     paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
   const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };

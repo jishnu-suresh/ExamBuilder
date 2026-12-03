@@ -412,6 +412,12 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-12-03-v3.10", title: "v3.10 · December 2026", items: [
+    "⏱ <b>Give this time back:</b> the lock screen shows how long the test has been locked. For a genuine accident, tick <b>Give this time back</b> before Unlock: BEE adds it back to the nearest minute (nothing under 30 seconds). Leave it unticked for anything deliberate. It's all in the report, with how long each lock lasted.",
+    "🔧 <b>“Came back after …” is right again:</b> it counts only the time really spent outside the test. A key-press lock no longer starts the count, which used to make a later return look many minutes long.",
+    "🧮 <b>Maths in multiple-choice options</b> prints properly in the answers PDF (the chosen option in blue, the right one in red with the key), instead of “[LaTeX error]”.",
+    "🎒 <b>For students:</b> a practice test anyone can open (take-a-test/practice), and a student guide PDF, on the new <b>For students</b> page of the guide."
+  ] },
   { id: "2026-12-01-v3.9", title: "v3.9 · December 2026", items: [
     "👆 <b>No swiping back:</b> a two-finger swipe or the Back button stays on the test. The invigilator sheet reminds you to turn off three- and four-finger swipes on Macs.",
     "📥 <b>Answers files open whatever their name:</b> iPads add \u201C.json\u201D, downloads add \u201C(1)\u201D; BEE now looks at what's inside. iPads should also keep the right name from now on.",

@@ -370,6 +370,12 @@ body.pad-open .toast{top:auto;bottom:18px}
 .skip{position:fixed;left:12px;top:-60px;z-index:300;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none}
 .skip:focus{top:10px}
 .lockscr .lk-why{font-size:.85em;margin-top:-4px}
+.lockscr .lk-for{margin:10px 0 4px;font-weight:700;font-variant-numeric:tabular-nums;color:#7A4A0C}
+.lockscr .lk-give{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-weight:600;cursor:pointer;padding:8px 10px;border:1px solid #E5D6B5;border-radius:8px;background:#FFFBF2;margin:0 0 4px;width:max-content;max-width:100%;min-height:44px}
+.lockscr .lk-give input{width:22px;height:22px;accent-color:#94701F}
+.lockscr .lk-give span{color:#6E665A;font-weight:400}
+.lockscr .lk-give.off{opacity:.6;cursor:default}
+.lockscr .lk-hint{font-size:.82em;margin:0 0 10px}
 /* v3.8: the last 2 minutes — only the clock pulses, gently (a colour change when the computer asks for less motion) */
 @keyframes clockPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,0);transform:scale(1)}50%{box-shadow:0 0 0 6px rgba(192,57,43,.22);transform:scale(1.04)}}
 .timer.ending{animation:clockPulse 1.6s ease-in-out infinite;background:#FBD3CD}
