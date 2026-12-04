@@ -5392,7 +5392,7 @@ $("#calcClose").onclick = closeCalc;
   H.addEventListener("pointerup", () => { d = null; });
 })();
 function setupCalc(){
-  const k = calcKind(), on = !!CALC_NAMES[k] && !READ_ONLY();
+  const k = calcKind(), on = !!CALC_NAMES[k];   // the read-aloud version too: students write on paper and can still use it
   $("#bCalc").classList.toggle("hidden", !on);
   $("#bCalc").title = on ? CALC_NAMES[k] : "Calculator";
   if(!on) closeCalc();

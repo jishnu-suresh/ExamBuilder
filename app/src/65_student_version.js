@@ -354,7 +354,7 @@ $("#stuGo").onclick = async () => {
     const tpl = await playerTemplate();
     const html = tpl.replace("/*__EXAM" + "__*/null", () => JSON.stringify(EXAM).replace(/<\//g, "<\\/").replace(/<!--/g, "<\\!--"));
     const name = fileStem(S.d.title || "Exam", ver && "Version " + ver, mode === "read" ? "read-aloud" : "computer version") + ".html";
-    lastExport = { mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud };
+    lastExport = { mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
     $("#stuFile").textContent = name; $("#stuShowCode").textContent = code; $("#stuShowTCode").textContent = tcode;
     // show "ready" first, then download: Safari could leave the window blank when both happened at once
     $("#stuForm").classList.add("hidden"); $("#stuDone").classList.remove("hidden"); repaint($("#stuModal .box"));
@@ -415,7 +415,7 @@ $("#stuSheet").onclick = () => {
   if(X.mode === "read"){
     step("1", "Before the test", ["Copy \u201C" + X.name + "\u201D to the student's laptop and open it in Chrome or Edge (no internet needed). The student writes on the printed paper as usual.", "Plug in the charger; give the student headphones. Most natural voices: Edge \u201CNatural\u201D or Chrome Google voices (need internet); on a Mac, download an Enhanced voice beforehand."]);
     step("2", "Starting", ["Type the START CODE and press Open the paper."]);
-    step("3", "During the test", ["The student clicks the speaker next to a question. Leaving the screen LOCKS the paper: type the TEACHER CODE.", "File closed by mistake? Open it again and type the START CODE."]);
+    step("3", "During the test", ["The student clicks the speaker next to a question. Leaving the screen LOCKS the paper: type the TEACHER CODE."].concat(X.calc ? ["The " + (CALC_LABEL[X.calc] || X.calc) + " calculator is on the screen (top bar). Teacher button + TEACHER CODE to change it or take it away."] : [], ["File closed by mistake? Open it again and type the START CODE."]));
     step("4", "At the end", ["The student presses Finish. Collect the printed paper: nothing to collect from the laptop."]);
   }else{
     step("1", "Before the test", ["Copy \u201C" + X.name + "\u201D to each laptop and open it in Chrome or Edge (no internet needed). Plug in the chargers. Macs: turn off 3- and 4-finger trackpad swipes (System Settings > Trackpad > More Gestures).", "Optional: \u201CTeacher options\u201D on the start screen chooses a folder or USB stick for backups and answers (otherwise: Downloads)."]);
