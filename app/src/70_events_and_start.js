@@ -412,6 +412,10 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-12-08-v3.11", title: "v3.11 · December 2026", items: [
+    "🎙️ <b>Longer recordings:</b> each recording in your own voice can now be up to 5 minutes (it was 3), with a warning when 1 minute is left.",
+    "🧮 <b>Calculator in the read-aloud version:</b> choose a calculator and it's on the screen while students write on paper. The invigilator sheet says so."
+  ] },
   { id: "2026-12-03-v3.10", title: "v3.10 · December 2026", items: [
     "⏱ <b>Give this time back:</b> the lock screen shows how long the test has been locked. For a genuine accident, tick <b>Give this time back</b> before Unlock: BEE adds it back to the nearest minute (nothing under 30 seconds). Leave it unticked for anything deliberate. It's all in the report, with how long each lock lasted.",
     "🔧 <b>“Came back after …” is right again:</b> it counts only the time really spent outside the test. A key-press lock no longer starts the count, which used to make a later return look many minutes long.",

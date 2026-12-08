@@ -58,6 +58,12 @@ async def main():
         ok("a click by mistake (too short) keeps nothing", await pg.evaluate("!AUD().n1") and "too short" in (await pg.text_content("#toast")))
         await pg.click('#recList .rec-item[data-key="s:q3:s2"] [data-rec]'); await pg.wait_for_timeout(1300)
         ok("while recording: 🔴 Recording… and a ■ Stop button with the time", "Recording" in await pg.text_content('#recList .rec-item[data-key="s:q3:s2"] .rec-st') and (await pg.text_content('#recList .rec-item[data-key="s:q3:s2"] [data-rec]')).startswith("■ Stop"))
+        await pg.evaluate("REC.t0 -= 240000"); await pg.wait_for_timeout(700)      # as if 4 minutes in
+        ok("4 minutes in: '1 minute of recording left', still recording", "1 minute of recording left" in (await pg.text_content("#toast")) and await pg.evaluate("!!REC.mr"))
+        ok("…not stopped at 3 minutes any more (the limit is 5)", await pg.evaluate("REC_MAX_S") == 300)
+        await pg.evaluate("REC.t0 -= 61000"); await pg.wait_for_timeout(1500)       # past 5 minutes
+        ok("at 5 minutes it stops and keeps the recording", await pg.evaluate("!REC.mr && !!AUD()['s:q3:s2']") and "5 minutes" in (await pg.text_content("#toast")))
+        await pg.click('#recList .rec-item[data-key="s:q3:s2"] [data-rec]'); await pg.wait_for_timeout(1300)
         await pg.click("#recModal [data-close]"); await pg.wait_for_timeout(900)
         ok("closing the window stops the recording and keeps it", await pg.evaluate("!!AUD()['s:q3:s2'] && !REC.mr"))
         await pg.click("#stuRecBtn"); await pg.wait_for_selector("#recModal.open")

@@ -6,7 +6,7 @@
    "text changed" (✓ Still right keeps it). In versions A–D, a question whose options are shuffled keeps
    the computer voice, so a recording can never read the options in the wrong order. */
 const AUD = () => (S.audio && typeof S.audio === "object" && !Array.isArray(S.audio)) ? S.audio : (S.audio = {});
-const REC_MAX_S = 180;
+const REC_MAX_S = 300;   // 5 minutes per recording (about 2.5 MB): a warning 1 minute before it stops
 
 // what can be read aloud, in reading order, with the same keys the student file uses (40_paper.js)
 function recUnits(items){
@@ -89,7 +89,7 @@ async function startRec(key){
   const parts = [], t0 = Date.now(), sig = u.sig;
   mr.ondataavailable = e => { if(e.data && e.data.size) parts.push(e.data); };
   const done = new Promise(res => { mr.onstop = res; });
-  Object.assign(REC, { mr, key, stream, t0, sig, done });
+  Object.assign(REC, { mr, key, stream, t0, sig, done, warned: false });
   REC.save = async () => {
     await done;
     stream.getTracks().forEach(t => t.stop());
@@ -103,7 +103,9 @@ async function startRec(key){
   mr.start(1000);
   REC.timer = setInterval(() => {
     if(!REC.mr) return;
-    if((Date.now() - REC.t0) / 1000 >= REC_MAX_S){ toast("Recordings stop after 3 minutes."); stopRec(); return; }
+    const el = (Date.now() - REC.t0) / 1000;
+    if(el >= REC_MAX_S){ stopRec().then(() => toast("5 minutes is the most for one recording: it's kept. Record the rest on the next part.", 7000)); return; }
+    if(el >= REC_MAX_S - 60 && !REC.warned){ REC.warned = true; toast("1 minute of recording left.", 5000); }
     const b = document.querySelector(`#recList .rec-item[data-key="${CSS.escape(REC.key)}"] [data-rec]`); if(b) b.textContent = "■ Stop " + recDur((Date.now() - REC.t0) / 1000);
   }, 500);
   renderRec();
