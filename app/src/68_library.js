@@ -38,7 +38,14 @@ if(LIB) (() => {
   const saveMe = () => { try{ ME ? localStorage.setItem(ME_K, JSON.stringify(ME)) : localStorage.removeItem(ME_K); }catch(_){} };
   const initials = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).join("").replace(/\./g, "").slice(0, 2).toUpperCase();
 
-  /* ---------- storage: the only part that knows where the library lives ---------- */
+  /* ---------- storage: the only part that knows where the library lives ----------
+     ⚠️ RULE FOR THE SHAREPOINT VERSION (decided 12 Dec 2026): never ask for "everything".
+     A list holds up to 30 million items, but any query that touches more than 5,000 items hits
+     SharePoint's list view threshold and fails. So: index grade, subject, course, status (+ author, createdAt);
+     every request filters on indexed columns first (most selective first, e.g. course, not status alone)
+     and returns one page of about 30, with "Show more" for the next page; counts, duplicate and similar
+     checks use filtered queries too; pictures are separate files loaded only when shown.
+     The single index.json below is for the small TEST library only: don't carry it over. */
   const LIBSTORE = {
     api: p => `https://api.github.com/repos/${OWNER}/${REPO}/contents/${p}`,
     raw: p => `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${p}`,
