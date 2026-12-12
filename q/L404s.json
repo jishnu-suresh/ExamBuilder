@@ -18,9 +18,9 @@
   "id": "klee",
   "name": "K. Lee"
  },
- "status": "pending",
+ "status": "approved",
  "createdAt": "2026-11-01T10:00:00Z",
- "updatedAt": "2026-11-01T10:00:00Z",
+ "updatedAt": "2026-12-12T20:01:35.260Z",
  "fp": "3130e959-64",
  "variantOf": null,
  "usedIn": 0,
@@ -33,5 +33,8 @@
    "lines": "6",
    "answer": "Credit a clear image, its meaning, and a link to change."
   }
- ]
+ ],
+ "note": "",
+ "reviewedBy": "Jishnu Suresh",
+ "reviewedAt": "2026-12-12T20:01:34.860Z"
 }
