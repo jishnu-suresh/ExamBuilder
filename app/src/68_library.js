@@ -101,7 +101,7 @@ if(LIB) (() => {
   const inExam = () => new Set(S.items.filter(it => it.lib && it.lib.id).map(it => it.lib.id));
 
   /* ---------- filters ---------- */
-  const F = { q: "", grades: new Set(), subject: "", course: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: 30 };
+  const F = { q: "", grades: new Set(), subject: "", course: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: 30, ans: true };
   let BASKET = [];
 
   function coursesFor(){
@@ -145,7 +145,9 @@ if(LIB) (() => {
   }
 
   /* ---------- drawing a library question (read-only) ---------- */
-  function itemHTML(it, n){
+  const rh = t => { try{ return richHTML(t, null); }catch(_){ return esc(t); } };
+  // ans: show the answer key (✓ on the right option, model answers) for checking
+  function itemHTML(it, n, ans){
     if(it.type === "section") return `<div class="lib-sec">${esc(it.text)}</div>`;
     const lines = String(it.text || "").split("\n"), pics = [];
     const text = lines.filter(l => { const m = l.match(RE_IMG); if(m && it.pics && it.pics[m[1]]){ pics.push(it.pics[m[1]].src); return false; } return true; }).join("\n");
@@ -156,15 +158,18 @@ if(LIB) (() => {
     let opts = "";
     if(Array.isArray(it.options) && it.options.length){
       const ok = new Set(it.correct || []);
-      opts = `<ol class="lib-opts" type="A">` + it.options.map((o, i) => `<li class="${ok.has(i) ? "ok" : ""}">${(() => { try{ return richHTML(o, null); }catch(_){ return esc(o); } })()}${ok.has(i) ? ' <span class="lib-ok" aria-label="correct answer">✓</span>' : ""}</li>`).join("") + `</ol>`;
+      opts = `<ol class="lib-opts" type="A">` + it.options.map((o, i) => `<li class="${ans && ok.has(i) ? "ok" : ""}">${rh(o)}${ans && ok.has(i) ? ' <span class="lib-ok" aria-label="correct answer">✓</span>' : ""}</li>`).join("") + `</ol>`;
     }
-    const subs = (it.subs || []).map((sb, i) => `<div class="lib-subq"><b>(${String.fromCharCode(97 + i)})</b> ${(() => { try{ return richHTML(sb.text, null); }catch(_){ return esc(sb.text); } })()}</div>`).join("");
+    const subs = (it.subs || []).map((sb, i) => `<div class="lib-subq"><b>(${String.fromCharCode(97 + i)})</b> ${rh(sb.text)}${ans && sb.answer ? `<div class="lib-ans"><b>Answer</b> ${rh(sb.answer)}</div>` : ""}</div>`).join("");
+    const hasOpts = Array.isArray(it.options) && it.options.length;
+    const answer = !ans || it.type !== "q" ? "" : String(it.answer || "").trim() ? `<div class="lib-ans"><b>Answer</b> ${rh(it.answer)}</div>`
+      : (!hasOpts && !(it.subs || []).some(sb => sb.answer) ? `<div class="lib-ans none">No model answer</div>` : "");
     const marks = it.type === "q" && it.marks ? `<span class="lib-marks">[${esc(it.marks)}]</span>` : "";
-    return `<div class="lib-q">${n ? `<span class="lib-n">${n}.</span>` : ""}<div class="lib-qb">${h}${im}${opts}${subs}</div>${marks}</div>`;
+    return `<div class="lib-q">${n ? `<span class="lib-n">${n}.</span>` : ""}<div class="lib-qb">${h}${im}${opts}${subs}${answer}</div>${marks}</div>`;
   }
-  function entryHTML(E){
+  function entryHTML(E, ans){
     let n = 0;
-    return E.items.map(it => itemHTML(it, it.type === "q" && E.items.length > 1 ? ++n : 0)).join("");
+    return E.items.map(it => itemHTML(it, it.type === "q" && E.items.length > 1 ? ++n : 0, ans)).join("");
   }
 
   /* ---------- the drawer ---------- */
@@ -195,7 +200,7 @@ if(LIB) (() => {
     $("#libList").innerHTML = shown.map(e => cardHTML(e, IN.has(e.id))).join("") + (list.length > F.limit ? `<button type="button" class="btn sm lib-moreres" id="libMoreRes">Show more (${list.length - F.limit})</button>` : "");
     const mr = $("#libMoreRes"); if(mr) mr.onclick = () => { F.limit += 30; draw(); };
     shown.forEach(e => entry(e.id).then(E => {
-      const b = $("#libList").querySelector(`.lib-card[data-id="${e.id}"] .lib-body`); if(b && E) b.innerHTML = entryHTML(E);
+      const b = $("#libList").querySelector(`.lib-card[data-id="${e.id}"] .lib-body`); if(b && E) b.innerHTML = entryHTML(E, F.ans);
     }).catch(() => {}));
     drawFoot();
   }
@@ -283,6 +288,7 @@ if(LIB) (() => {
   $("#libMoreBtn").onclick = () => { const b = $("#libMore"); b.classList.toggle("hidden"); $("#libMoreBtn").textContent = b.classList.contains("hidden") ? "More filters ▾" : "Fewer filters ▴"; };
   $("#libPending").onchange = e => { F.pending = e.target.checked; draw(); };
   $("#libMine").onchange = e => { F.mine = e.target.checked; draw(); };
+  $("#libAns").onchange = e => { F.ans = e.target.checked; draw(); };
   $("#libInsert").onclick = insert;
   $("#libClear").onclick = () => { BASKET = []; draw(); };
 
@@ -431,7 +437,7 @@ if(LIB) (() => {
     $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", private: "🔒", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
     $("#libShSim").innerHTML = (u.similar && u.similar.length && state(u) !== "dup" && state(u) !== "private") ? `<div class="lib-sh-h"><b>Similar in the library</b></div>` + u.similar.map(s => `<div class="lib-sim">“${esc(s.e.preview.slice(0, 110))}” <span class="hint">· ${Math.round(s.s * 100)}% alike · ${esc(s.e.grade)}</span></div>`).join("")
       + `<div class="lib-sim-btns"><button type="button" class="btn sm${u.decision === "skip" ? " on" : ""}" data-dec="skip">Skip ${esc(unitTitle(u))}</button><button type="button" class="btn sm${u.decision === "variant" ? " on" : ""}" data-dec="variant">Share as a variant</button></div>` : "";
-    $("#libShPv").innerHTML = u.items.map((it, i) => itemHTML(it, u.items.length > 1 && it.type === "q" ? u.items.slice(0, i + 1).filter(x => x.type === "q").length : 0)).join("");
+    $("#libShPv").innerHTML = u.items.map((it, i) => itemHTML(it, u.items.length > 1 && it.type === "q" ? u.items.slice(0, i + 1).filter(x => x.type === "q").length : 0, true)).join("");
     // who reviews, how many go, the button
     const go = U.filter(x => state(x) === "ready");
     const subj = [...new Set(go.map(x => x.tags.subject))], revs = subj.map(s => reviewersOf(s).filter(n => n !== ME.name)).flat();
@@ -603,7 +609,7 @@ if(LIB) (() => {
     }).join("");
     list.forEach(e => entry(e.id).then(E => {
       const c = $("#libRevList").querySelector(`[data-rid="${e.id}"]`); if(!c || !E) return;
-      c.querySelector(".lib-body").innerHTML = entryHTML(E);
+      c.querySelector(".lib-body").innerHTML = entryHTML(E, true);
       const r = c.querySelector(".lib-reps"); if(r) r.innerHTML = (E.reports || []).map(x => `<div class="lib-ck block">⚠ ${esc(x.name)}: “${esc(x.note)}”</div>`).join("") || "";
     }).catch(() => {}));
   }
