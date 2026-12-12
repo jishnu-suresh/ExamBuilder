@@ -1,7 +1,7 @@
 {
  "bee": "library-index",
  "v": 1,
- "updatedAt": "2026-12-12T22:02:51.101Z",
+ "updatedAt": "2026-12-12T22:02:56.345Z",
  "items": [
   {
    "id": "L3e8s",
@@ -814,7 +814,7 @@
     "id": "jsuresh",
     "name": "Jishnu Suresh"
    },
-   "status": "pending",
+   "status": "approved",
    "releaseAt": null,
    "createdAt": "2026-12-12T22:02:06.830Z",
    "fp": "7a77e7f8-e",
@@ -823,7 +823,11 @@
    "n": 1,
    "pic": false,
    "preview": "$25 - 4\\times 5 + 3 = $ ________",
-   "words": "25 4 times 5 3"
+   "words": "25 4 times 5 3",
+   "reports": 0,
+   "note": "",
+   "reviewedBy": "A. Martin",
+   "reviewedAt": "2026-12-12T22:02:55.390Z"
   }
  ]
 }

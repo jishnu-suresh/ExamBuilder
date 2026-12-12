@@ -17,10 +17,10 @@
   "id": "jsuresh",
   "name": "Jishnu Suresh"
  },
- "status": "pending",
+ "status": "approved",
  "releaseAt": null,
  "createdAt": "2026-12-12T22:02:06.830Z",
- "updatedAt": "2026-12-12T22:02:06.830Z",
+ "updatedAt": "2026-12-12T22:02:56.345Z",
  "fp": "7a77e7f8-e",
  "variantOf": "Lmxktlf4qskv",
  "usedIn": 0,
@@ -34,5 +34,8 @@
    "width": "half",
    "answer": "8"
   }
- ]
+ ],
+ "note": "",
+ "reviewedBy": "A. Martin",
+ "reviewedAt": "2026-12-12T22:02:55.390Z"
 }
