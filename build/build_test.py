@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Builds the TEST copy of BEE (library branch) into another folder, for jishnu-suresh.github.io/ExamBuilder-test/.
    Usage:  python3 build/build.py && python3 build/build_test.py ../exambuilder-test
+           … build_test.py ../exambuilder-test --sharepoint TENANT_ID CLIENT_ID https://school.sharepoint.com/sites/BEELibrary
+             (once IT has sent the three details: the test copy then uses the real SharePoint library and Microsoft sign-in)
 
 The test copy lives on the same web address (jishnu-suresh.github.io) as the live BEE, so browsers would
 share saved data between them. To keep the live BEE safe while exams run, the test copy:
@@ -13,7 +15,11 @@ import os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "docs")
-DST = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "..", "exambuilder-test"))
+args = sys.argv[1:]
+SP = None
+if "--sharepoint" in args:
+    k = args.index("--sharepoint"); SP = {"mode": "sharepoint", "tenantId": args[k + 1], "clientId": args[k + 2], "siteUrl": args[k + 3]}; del args[k:k + 4]
+DST = os.path.abspath(args[0] if args else os.path.join(ROOT, "..", "exambuilder-test"))
 assert os.path.isdir(os.path.join(DST, ".git")), "the target must be the ExamBuilder-test clone: " + DST
 assert os.path.realpath(DST) != os.path.realpath(ROOT), "refusing to build the test copy into ExamBuilder itself"
 
@@ -37,11 +43,11 @@ SHIM = r"""<script>
     idb.deleteDatabase = function(n){ return del(P + n); };
   }
   if(window.BroadcastChannel){ var BC = window.BroadcastChannel; window.BroadcastChannel = function(n){ return new BC(P + n); }; window.BroadcastChannel.prototype = BC.prototype; }
-  window.BEE_LIB = { owner: "jishnu-suresh", repo: "ExamBuilder", branch: "library-data" };
+  window.BEE_LIB = __LIBCFG__;
 })();
 </script>"""
 BANNER = ('<div style="background:#B4452F;color:#fff;text-align:center;font:600 13px/1.4 system-ui,sans-serif;padding:5px 12px">'
-          '🧪 TEST VERSION of BEE · the 📚 Library is public for now: use made-up questions only · do not use this copy for real exams. '
+          '🧪 TEST VERSION of BEE · ' + ('📚 Library on the school SharePoint' if SP else 'the 📚 Library is public for now: use made-up questions only') + ' · do not use this copy for real exams. '
           '<a href="https://jishnu-suresh.github.io/ExamBuilder/" style="color:#fff">Live BEE →</a></div>')
 
 # copy docs/ → DST (keeping DST/.git and DST/README.md)
@@ -54,6 +60,8 @@ for n in os.listdir(SRC):
 for n in ("sw.js", "manifest.webmanifest"):
     if os.path.exists(os.path.join(DST, n)): os.remove(os.path.join(DST, n))
 
+import json
+SHIM = SHIM.replace("__LIBCFG__", json.dumps(SP or {"mode": "github", "owner": "jishnu-suresh", "repo": "ExamBuilder", "branch": "library-data"}))
 ix = os.path.join(DST, "index.html"); h = open(ix, encoding="utf-8").read()
 def rep(a, b, count=1):
     global h

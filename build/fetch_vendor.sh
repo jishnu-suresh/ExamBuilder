@@ -18,4 +18,6 @@ get @tesseract.js-data/eng@1.0.0 eng; cp $T/x-eng/package/4.0.0_best_int/eng.tra
 mkdir -p $V/sfonts
 get @fontsource/opendyslexic@5.3.0 odys; cp $T/x-odys/package/files/opendyslexic-latin-400-normal.woff2 $T/x-odys/package/files/opendyslexic-latin-700-normal.woff2 $V/sfonts/
 get @fontsource/atkinson-hyperlegible@5.3.0 atk; cp $T/x-atk/package/files/atkinson-hyperlegible-latin-400-normal.woff2 $T/x-atk/package/files/atkinson-hyperlegible-latin-700-normal.woff2 $V/sfonts/
+# Microsoft sign-in for the 📚 Library (SharePoint version); loaded only when the library uses SharePoint
+mkdir -p $V/msal; get @azure/msal-browser@4.30.0 msal; cp $T/x-msal/package/lib/msal-browser.min.js $V/msal/
 rm -rf "$T"; echo "vendor ready in $V"

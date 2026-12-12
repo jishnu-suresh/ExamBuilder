@@ -221,12 +221,19 @@
 <div class="modal" id="libSignModal">
   <div class="box" style="max-width:520px">
     <h3>📚 Sign in to the library <span class="lib-tag p">TEST</span></h3>
+    <div id="libSignMs" class="hidden">
+      <p>Sign in with your <b>school Microsoft account</b> to use the school's question library.</p>
+      <p class="hint">A Microsoft window opens. BEE only gets access to the BEE Library site, nothing else.</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libSignMsGo">Sign in with Microsoft</button></div>
+    </div>
+    <div id="libSignTest">
     <p class="hint">In the real version this is <b>Sign in with Microsoft</b> (your school account). For testing, pick who you want to be:</p>
     <div id="libUsers" class="lib-users"></div>
     <label class="lib-keyl"><b>GitHub key</b> <span class="hint">(optional, only needed to <b>share</b> questions into the test library)</span>
       <input type="password" id="libKey" class="lib-in" autocomplete="off" placeholder="github_pat_…"></label>
     <p class="hint">The key stays in this browser only. Leave it empty to browse and add questions.</p>
     <div class="row" style="justify-content:flex-end;gap:8px;display:flex"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libSignGo">Sign in</button></div>
+    </div>
   </div>
 </div>
 <div class="modal" id="libShareModal" data-sticky>
@@ -289,6 +296,9 @@
           <label class="lib-off"><input type="checkbox" checked disabled> A reminder after 7 days</label>
           <label class="lib-off"><input type="checkbox" checked disabled> Pass to the backup after 14 days</label>
           <span class="hint">In this test version the account button shows a red number instead.</span></div>
+        <div class="lib-card hidden" id="libSetPeople"><b>Add a teacher</b><span class="hint">Teachers appear here once they sign in. To choose someone before that, add them by school email:</span>
+          <input id="libSetEmail" class="lib-in" placeholder="name@school.org" aria-label="Teacher's school email"><input id="libSetName" class="lib-in" placeholder="Name (optional)" aria-label="Teacher's name">
+          <button type="button" class="btn sm" id="libSetAddPerson">Add</button></div>
         <div class="lib-card lib-rules"><b>Rules that always apply</b><span class="hint">Nobody reviews their own questions: they go to the other reviewer, the backup or the admin.</span><span class="hint">Admins can see and approve every subject.</span></div>
       </div>
     </div>

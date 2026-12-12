@@ -1,11 +1,12 @@
 /* ---------------- 📚 BEE Library: the school's shared question bank ----------------
-   TEST VERSION. It is switched on only when the page sets window.BEE_LIB (the test build at ExamBuilder-test does).
-   In the live BEE nothing here runs and the 📚 tile and account button stay hidden.
-   Storage for now: the public `library-data` branch of the ExamBuilder repo (made-up questions only).
-   Later: the school's SharePoint list. Only the LIBSTORE object below talks to storage, so only it changes. */
+   Switched on only when the page sets window.BEE_LIB. The live BEE doesn't, so nothing here runs there.
+     BEE_LIB = { mode: "github", owner, repo, branch: "library-data" }                    → TEST library (made-up questions)
+     BEE_LIB = { mode: "sharepoint", tenantId, clientId, siteUrl }                          → the school's SharePoint library
+   Everything that knows WHERE the library lives is in the two "backends" below (makeGitHub, makeSharePoint).
+   The screens (drawer, share, review, settings) only talk to BACK, so they work the same on both. */
 const LIB = window.BEE_LIB || null;
 
-/* the same fingerprint as build/library seed: lower case, letters and digits only, options sorted → FNV-1a + length */
+/* the same fingerprint as the library seed: lower case, letters and digits only, options sorted → FNV-1a + length */
 function libFpText(items){
   const parts = [];
   (items || []).forEach(it => {
@@ -23,90 +24,317 @@ function libFingerprint(items){
 }
 
 if(LIB) (() => {
-  const OWNER = LIB.owner, REPO = LIB.repo, BRANCH = LIB.branch;
-  if(BRANCH !== "library-data") throw new Error("BEE Library: refusing to use any branch but library-data");
+  const MODE = LIB.mode === "sharepoint" ? "sharepoint" : "github";
+  const PAGE = 30;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const initials = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).join("").replace(/\./g, "").slice(0, 2).toUpperCase();
 
-  /* ---------- the test sign-in (stands in for "Sign in with Microsoft") ---------- */
+  /* ======================= who is signed in =======================
+     github (test):  pick a made-up person; a GitHub key (kept in this browser) is needed to save
+     sharepoint:     "Sign in with Microsoft" (the school account), through MSAL */
   const TEST_USERS = [
-    { id: "jsuresh", name: "Jishnu Suresh", role: "admin", note: "admin · assigns reviewers" },
-    { id: "klee", name: "K. Lee", role: "reviewer", subjects: ["English"], note: "reviewer · English" },
-    { id: "amartin", name: "A. Martin", role: "reviewer", subjects: ["Mathematics"], note: "reviewer · Mathematics" },
-    { id: "teacher", name: "Test Teacher", role: "teacher", note: "an everyday teacher" }
+    { id: "jsuresh", name: "Jishnu Suresh", note: "admin · assigns reviewers" },
+    { id: "klee", name: "K. Lee", note: "reviewer · English" },
+    { id: "amartin", name: "A. Martin", note: "reviewer · Mathematics" },
+    { id: "teacher", name: "Test Teacher", note: "an everyday teacher" }
   ];
   const ME_K = "bee.lib.me";
   let ME = null; try{ ME = JSON.parse(localStorage.getItem(ME_K) || "null"); }catch(_){}
+  if(ME && (MODE === "sharepoint") !== !!ME.ms) ME = null;   // a test person can't carry over into SharePoint, or back
   const saveMe = () => { try{ ME ? localStorage.setItem(ME_K, JSON.stringify(ME)) : localStorage.removeItem(ME_K); }catch(_){} };
-  const initials = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).join("").replace(/\./g, "").slice(0, 2).toUpperCase();
+  const canSave = () => !!ME && (MODE === "sharepoint" || !!ME.key);
 
-  /* ---------- storage: the only part that knows where the library lives ----------
+  const SCOPES = ["User.Read", "https://graph.microsoft.com/Sites.Selected"];
+  const MS = {
+    app: null, account: null,
+    async ready(){
+      if(LIB.fake) return;                                   // tests: a fake token, no Microsoft
+      if(this.app) return;
+      if(!window.msal) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/msal-browser.min.js"; s.onload = res; s.onerror = () => rej(new Error("The Microsoft sign-in couldn't load. Check the internet connection.")); document.head.appendChild(s); });
+      this.app = new msal.PublicClientApplication({ auth: { clientId: LIB.clientId, authority: "https://login.microsoftonline.com/" + LIB.tenantId, redirectUri: new URL("auth.html", location.href).href },
+        cache: { cacheLocation: "localStorage" } });
+      await this.app.initialize();
+      this.account = this.app.getAllAccounts()[0] || null;
+    },
+    async signIn(){
+      if(LIB.fake){ return { id: LIB.fake.user.id, name: LIB.fake.user.name, ms: true }; }
+      await this.ready();
+      const r = await this.app.loginPopup({ scopes: SCOPES, prompt: "select_account" });
+      this.account = r.account; this.app.setActiveAccount(r.account);
+      return { id: String(r.account.username || "").toLowerCase(), name: r.account.name || r.account.username, ms: true };
+    },
+    async token(){
+      if(LIB.fake) return LIB.fake.token;
+      await this.ready();
+      const account = this.account || this.app.getAllAccounts()[0];
+      if(!account) throw new Error("Please sign in with your school Microsoft account.");
+      try{ return (await this.app.acquireTokenSilent({ scopes: SCOPES, account })).accessToken; }
+      catch(_){ return (await this.app.acquireTokenPopup({ scopes: SCOPES, account })).accessToken; }
+    },
+    async signOut(){ if(LIB.fake || !this.app) return; const a = this.account || this.app.getAllAccounts()[0]; if(a) try{ await this.app.clearCache({ account: a }); }catch(_){} this.account = null; }
+  };
+
+  /* ======================= backends =======================
+     A "summary" is one row of the library: { id, grade, subject, discipline, course, unit, standard, type, difficulty, dok,
+       author:{id,name}, status, releaseAt, createdAt, fp, usedIn, reports, note, reviewedBy, reviewedAt, variantOf, n, pic, preview, words }
+     An "entry" is the whole question: { id, tags, author, status, ..., items: [BEE items] }
+     find(Q, want) → { items, more }   Q = { course, subject, grades[], statuses[], authorId, extra(summary) → bool }
+
      ⚠️ RULE FOR THE SHAREPOINT VERSION (decided 12 Dec 2026): never ask for "everything".
-     A list holds up to 30 million items, but any query that touches more than 5,000 items hits
-     SharePoint's list view threshold and fails. So: index grade, subject, course, status (+ author, createdAt);
-     every request filters on indexed columns first (most selective first, e.g. course, not status alone)
-     and returns one page of about 30, with "Show more" for the next page; counts, duplicate and similar
-     checks use filtered queries too; pictures are separate files loaded only when shown.
-     The single index.json below is for the small TEST library only: don't carry it over. */
-  const LIBSTORE = {
-    api: p => `https://api.github.com/repos/${OWNER}/${REPO}/contents/${p}`,
-    raw: p => `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${p}`,
-    async read(path){
+     A list holds up to 30 million items, but any query that touches more than 5,000 items hits SharePoint's
+     list view threshold and fails. So: indexed columns (grade, subject, course, status, author, fp, reports, reviewedAt);
+     every request filters on indexed columns, most selective first, and fetches pages of 100 until a page of 30 is full;
+     counts, duplicate and similar checks use filtered queries too; pictures are separate files loaded only when shown.
+     The GitHub test library's single index.json is for the small TEST library only. */
+
+  function makeGitHub(){
+    const OWNER = LIB.owner, REPO = LIB.repo, BRANCH = LIB.branch;
+    if(BRANCH !== "library-data") throw new Error("BEE Library: refusing to use any branch but library-data");
+    let INDEX = [];
+    const api = p => `https://api.github.com/repos/${OWNER}/${REPO}/contents/${p}`, raw = p => `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${p}`;
+    async function read(path){
       let r;
-      if(ME && ME.key) r = await fetch(this.api(path) + "?ref=" + BRANCH, { headers: { Authorization: "Bearer " + ME.key, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
-      else r = await fetch(this.raw(path) + "?t=" + Date.now(), { cache: "no-store" });
+      if(ME && ME.key) r = await fetch(api(path) + "?ref=" + BRANCH, { headers: { Authorization: "Bearer " + ME.key, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+      else r = await fetch(raw(path) + "?t=" + Date.now(), { cache: "no-store" });
       if(r.status === 404) return null;
       if(r.status === 401) throw new Error("GitHub didn't accept the key. Sign out and sign in again with a new key.");
       if(!r.ok) throw new Error("The library couldn't be reached (" + r.status + ").");
       return r.json();
-    },
-    // ⚡ one action = one commit: all its files go up together in 5 requests, however many questions.
-    // build(readAt) gets the library as it is at the newest commit and returns { path: object }.
-    // If someone else saved in between, GitHub refuses the update and we simply start again.
-    async commit(build, message){
-      if(!ME || !ME.key) throw new Error("Saving to the test library needs your GitHub key (Sign in).");
+    }
+    // ⚡ one action = one commit: all its files together in 5 requests; if someone saved meanwhile, start again
+    async function commit(build, message){
+      if(!canSave()) throw new Error("Saving to the test library needs your GitHub key (Sign in).");
       const H = { Authorization: "Bearer " + ME.key, Accept: "application/vnd.github+json" }, G = `https://api.github.com/repos/${OWNER}/${REPO}/git/`;
       const j = async (r, what) => { if(!r.ok) throw Object.assign(new Error(what + " failed (" + r.status + ")."), { status: r.status }); return r.json(); };
       for(let tries = 0; ; tries++){
         const head = (await j(await fetch(G + "ref/heads/" + BRANCH, { headers: H, cache: "no-store" }), "Reading the library")).object.sha;
-        const readAt = async path => { const r = await fetch(this.api(path) + "?ref=" + head, { headers: Object.assign({}, H, { Accept: "application/vnd.github.raw+json" }), cache: "no-store" }); if(r.status === 404) return null; return j(r, "Reading " + path); };
+        const readAt = async path => { const r = await fetch(api(path) + "?ref=" + head, { headers: Object.assign({}, H, { Accept: "application/vnd.github.raw+json" }), cache: "no-store" }); if(r.status === 404) return null; return j(r, "Reading " + path); };
         const files = await build(readAt);
         const base = (await j(await fetch(G + "commits/" + head, { headers: H }), "Reading the library")).tree.sha;
         const tree = (await j(await fetch(G + "trees", { method: "POST", headers: H, body: JSON.stringify({ base_tree: base, tree: Object.entries(files).map(([path, o]) => ({ path, mode: "100644", type: "blob", content: JSON.stringify(o, null, 1) })) }) }), "Saving")).sha;
-        const commit = (await j(await fetch(G + "commits", { method: "POST", headers: H, body: JSON.stringify({ message, tree, parents: [head] }) }), "Saving")).sha;
-        const r = await fetch(G + "refs/heads/" + BRANCH, { method: "PATCH", headers: H, body: JSON.stringify({ sha: commit, force: false }) });
+        const c = (await j(await fetch(G + "commits", { method: "POST", headers: H, body: JSON.stringify({ message, tree, parents: [head] }) }), "Saving")).sha;
+        const r = await fetch(G + "refs/heads/" + BRANCH, { method: "PATCH", headers: H, body: JSON.stringify({ sha: c, force: false }) });
         if(r.ok) return files;
-        if(r.status === 422 && tries < 3){ await new Promise(z => setTimeout(z, 400 + Math.random() * 600)); continue; }   // someone saved at the same moment
+        if(r.status === 422 && tries < 3){ await sleep(400 + Math.random() * 600); continue; }
         await j(r, "Saving");
       }
-    },
-    // (older: one request per file; kept for small single-file saves)
-    async write(path, obj, message){
-      if(!ME || !ME.key) throw new Error("Saving to the test library needs your GitHub key (Sign in).");
-      const H = { Authorization: "Bearer " + ME.key, Accept: "application/vnd.github+json" };
-      const cur = await fetch(this.api(path) + "?ref=" + BRANCH, { headers: H, cache: "no-store" });
-      const sha = cur.ok ? (await cur.json()).sha : undefined;
-      const bytes = new TextEncoder().encode(JSON.stringify(obj, null, 1)); let bin = "";
-      for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-      const r = await fetch(this.api(path), { method: "PUT", headers: H, body: JSON.stringify({ message, content: btoa(bin), branch: BRANCH, sha }) });
-      if(!r.ok) throw new Error("Saving failed (" + r.status + ")."); return r.json();
     }
-  };
-  window.__beeLibStore = LIBSTORE;   // for the share step and the tests
+    const sortUsed = (a, b) => (b.usedIn || 0) - (a.usedIn || 0) || String(b.createdAt).localeCompare(String(a.createdAt));
+    const inQ = (e, Q) => (!Q.course || e.course === Q.course) && (!Q.subject || e.subject === Q.subject) && (!Q.grades || !Q.grades.length || Q.grades.includes(e.grade))
+      && (!Q.statuses || Q.statuses.includes(e.status)) && (!Q.authorId || (e.author && e.author.id === Q.authorId));
+    return {
+      kind: "github",
+      async meta(){ const [c, ix, st] = await Promise.all([read("curriculum.json"), read("index.json"), read("settings.json")]); INDEX = (ix && ix.items) || []; return { curriculum: c, settings: st }; },
+      async find(Q, want){ const all = INDEX.filter(e => inQ(e, Q) && (!Q.extra || Q.extra(e))).sort(sortUsed); return { items: all.slice(0, want), more: all.length > want, total: all.length }; },
+      async get(id){ return read("q/" + id + ".json"); },
+      async summaries(ids){ return INDEX.filter(e => ids.includes(e.id)); },
+      async byFp(fp){ return INDEX.find(e => e.fp === fp) || null; },
+      async pool(course, subject){ return INDEX.filter(e => (course ? e.course === course : e.subject === subject) && (e.status === "approved" || e.status === "pending")); },
+      async share(made){
+        const now = new Date().toISOString();
+        const saved = await commit(async readAt => {
+          const ix = (await readAt("index.json")) || { bee: "library-index", v: 1, items: [] };
+          ix.items = ix.items.filter(x => !made.some(m => m.ix.id === x.id)).concat(made.map(m => m.ix)); ix.updatedAt = now;
+          const files = { "index.json": ix }; made.forEach(m => { files["q/" + m.E.id + ".json"] = m.E; }); return files;
+        }, `Library: ${ME.name} shares ${made.length} question${made.length === 1 ? "" : "s"}`);
+        INDEX = saved["index.json"].items;
+      },
+      async update(id, fn, msg){
+        const saved = await commit(async readAt => {
+          const E = await readAt("q/" + id + ".json"); if(!E) throw new Error("This question is no longer in the library.");
+          fn(E); E.updatedAt = new Date().toISOString();
+          const ix = await readAt("index.json"), x = ix.items.find(i => i.id === id);
+          if(x) Object.assign(x, { status: E.status, reports: (E.reports || []).length, note: E.note || "", reviewedBy: E.reviewedBy || "", reviewedAt: E.reviewedAt || "" });
+          ix.updatedAt = E.updatedAt;
+          return { ["q/" + id + ".json"]: E, "index.json": ix };
+        }, msg);
+        INDEX = saved["index.json"].items; return saved["q/" + id + ".json"];
+      },
+      async saveSettings(d){ await commit(async () => ({ "settings.json": d }), `Library settings: reviewers updated by ${ME.name}`); },
+      async queue(){
+        const by = st => INDEX.filter(e => e.status === st);
+        return { pending: by("pending"), reported: INDEX.filter(e => (e.status === "hidden" || e.reports) && !["removed", "returned"].includes(e.status)), returned: by("returned"),
+          approved: by("approved").sort((a, b) => String(b.reviewedAt || b.createdAt).localeCompare(String(a.reviewedAt || a.createdAt))).slice(0, 40) };
+      },
+      async pending(){ return INDEX.filter(e => e.status === "pending" || (e.status === "hidden" && e.reports)); },
+      used(){}
+    };
+  }
 
-  /* ---------- data ---------- */
-  let CUR = null, INDEX = null, SET = null, loading = null;
-  const FULL = {};   // id → the whole library entry, fetched when needed
+  function makeSharePoint(){
+    const GR = "https://graph.microsoft.com/v1.0", FOLDER = "BEE Library", LISTNAME = "BEE Questions";
+    let site = null, list = null; const ITEM = {}, CURSORS = {};   // libId → list item id; query → { rows, next, done }
+    const friendly = (st, m) => st === 401 ? "Your sign-in has expired: sign in again." : st === 403 ? "SharePoint said no: you may not have access to the BEE Library site (ask the IT admin)." :
+      st === 429 || st === 503 ? "SharePoint is busy: try again in a moment." : "SharePoint error " + st + (m ? ": " + m : "");
+    async function g(path, opt){
+      opt = opt || {};
+      for(let tries = 0; ; tries++){
+        const H = Object.assign({ Authorization: "Bearer " + await MS.token() }, opt.body !== undefined && !opt.raw ? { "Content-Type": "application/json" } : {}, opt.headers || {});
+        const r = await fetch(path.startsWith("http") ? path : GR + path, { method: opt.method || "GET", headers: H, body: opt.raw ? opt.body : opt.body !== undefined ? JSON.stringify(opt.body) : undefined });
+        if((r.status === 429 || r.status === 503) && tries < 3){ await sleep((+r.headers.get("Retry-After") || 2) * 1000); continue; }   // SharePoint asks us to slow down
+        if(r.status === 404 && opt.allow404) return null;
+        if(!r.ok){ let m = ""; try{ m = (await r.json()).error.message; }catch(_){} throw Object.assign(new Error(friendly(r.status, m)), { status: r.status }); }
+        if(r.status === 204) return null;
+        return opt.blob ? r.blob() : r.json();
+      }
+    }
+    // up to 20 requests in one round trip (Graph JSON batching)
+    async function batch(reqs){
+      const out = [];
+      for(let i = 0; i < reqs.length; i += 20){
+        const part = reqs.slice(i, i + 20).map((q, k) => Object.assign({ id: String(k + 1) }, q, q.body !== undefined ? { headers: Object.assign({ "Content-Type": "application/json" }, q.headers || {}) } : {}));
+        const r = await g("/$batch", { method: "POST", body: { requests: part } });
+        const bad = r.responses.find(x => x.status >= 400);
+        if(bad) throw new Error(friendly(bad.status, bad.body && bad.body.error && bad.body.error.message));
+        out.push(...r.responses.sort((a, b) => +a.id - +b.id));
+      }
+      return out;
+    }
+    const file = p => `/sites/${site}/drive/root:/${encodeURIComponent(FOLDER)}/${p.split("/").map(encodeURIComponent).join("/")}:/content`;
+    async function getJSON(p){ const b = await g(file(p), { allow404: true, blob: true }); return b ? JSON.parse(await b.text()) : null; }
+    const putJSON = (p, o) => g(file(p), { method: "PUT", raw: true, body: JSON.stringify(o, null, 1), headers: { "Content-Type": "application/json" } });
+    async function ids(){
+      if(site && list) return;
+      const u = new URL(LIB.siteUrl);
+      site = (await g(`/sites/${u.hostname}:${u.pathname.replace(/\/$/, "")}?$select=id`)).id;
+      const L = await g(`/sites/${site}/lists?$select=id,displayName&$top=200`);
+      const it = (L.value || []).find(x => x.displayName === LISTNAME); list = it ? it.id : null;
+    }
+    // columns of the list; "ix" = indexed (these are the only ones BEE ever filters on)
+    const COLS = [["LibId", "text", 1], ["Grade", "text", 1], ["Subject", "text", 1], ["Discipline", "text"], ["Course", "text", 1], ["Unit", "text"], ["Standard", "text"], ["QType", "text"],
+      ["Difficulty", "text"], ["Dok", "number"], ["Status", "text", 1], ["AuthorId", "text", 1], ["AuthorName", "text"], ["ReleaseAt", "dateTime"], ["Fp", "text", 1], ["Words", "note"],
+      ["Preview", "note"], ["UsedIn", "number"], ["Reports", "number", 1], ["Note", "note"], ["ReviewedBy", "text"], ["ReviewedAt", "dateTime", 1], ["VariantOf", "text"], ["N", "number"],
+      ["Pic", "boolean"], ["CreatedIso", "dateTime"]];
+    const SEL = COLS.map(c => c[0]).join(",");
+    const colDef = ([name, t, ix]) => Object.assign({ name, indexed: !!ix }, t === "note" ? { text: { allowMultipleLines: true } } : { [t]: {} });
+    const toFields = x => ({ Title: x.id, LibId: x.id, Grade: x.grade, Subject: x.subject, Discipline: x.discipline || "", Course: x.course, Unit: x.unit || "", Standard: x.standard || "", QType: x.type,
+      Difficulty: x.difficulty, Dok: x.dok ? +x.dok : null, Status: x.status, AuthorId: x.author.id, AuthorName: x.author.name, ReleaseAt: x.releaseAt || null, Fp: x.fp, Words: x.words, Preview: x.preview,
+      UsedIn: x.usedIn || 0, Reports: x.reports || 0, Note: x.note || "", ReviewedBy: x.reviewedBy || "", ReviewedAt: x.reviewedAt || null, VariantOf: x.variantOf || "", N: x.n, Pic: !!x.pic, CreatedIso: x.createdAt });
+    const fromRow = r => { const f = r.fields || {}; ITEM[f.LibId] = r.id;
+      return { id: f.LibId, grade: f.Grade, subject: f.Subject, discipline: f.Discipline || "", course: f.Course, unit: f.Unit || "", standard: f.Standard || "", type: f.QType, difficulty: f.Difficulty,
+        dok: f.Dok || "", status: f.Status, author: { id: f.AuthorId, name: f.AuthorName }, releaseAt: f.ReleaseAt || null, fp: f.Fp, words: f.Words || "", preview: f.Preview || "", usedIn: f.UsedIn || 0,
+        reports: f.Reports || 0, note: f.Note || "", reviewedBy: f.ReviewedBy || "", reviewedAt: f.ReviewedAt || "", variantOf: f.VariantOf || null, n: f.N || 1, pic: !!f.Pic, createdAt: f.CreatedIso || r.createdDateTime }; };
+    const q = v => "'" + String(v).replace(/'/g, "''") + "'";
+    const any = (col, vals) => vals.length === 1 ? `fields/${col} eq ${q(vals[0])}` : "(" + vals.map(v => `fields/${col} eq ${q(v)}`).join(" or ") + ")";
+    // the filter, most selective first; refuses to ask for "everything"
+    function filterOf(Q){
+      const p = [];
+      if(Q.fp) p.push(`fields/Fp eq ${q(Q.fp)}`);
+      if(Q.libIds) p.push(any("LibId", Q.libIds));
+      if(Q.course) p.push(`fields/Course eq ${q(Q.course)}`);
+      if(Q.authorId) p.push(`fields/AuthorId eq ${q(Q.authorId)}`);
+      if(Q.subject) p.push(`fields/Subject eq ${q(Q.subject)}`);
+      if(Q.grades && Q.grades.length) p.push(any("Grade", Q.grades));
+      if(Q.reviewedSince) p.push(`fields/ReviewedAt ge ${q(Q.reviewedSince)}`);
+      if(Q.reportsAbove !== undefined) p.push(`fields/Reports gt ${Q.reportsAbove}`);
+      const narrow = p.length > 0;
+      if(Q.statuses && Q.statuses.length) p.push(any("Status", Q.statuses));
+      if(!narrow && !Q.statusOnlyOK) throw Object.assign(new Error("Choose a grade, subject or course first."), { needFilter: true });
+      return p.join(" and ");
+    }
+    async function rows(Q, want){
+      await ids(); if(!list) return { items: [], more: false };
+      const key = filterOf(Q) + "|" + (Q.tag || ""), C = CURSORS[key] = CURSORS[key] || { rows: [], next: null, done: false, started: false };
+      const keep = r => !Q.extra || Q.extra(r);
+      let guard = 0;
+      while(C.rows.filter(keep).length < want && !C.done && guard++ < 20){
+        const url = C.next || `/sites/${site}/lists/${list}/items?$expand=fields($select=${SEL})&$filter=${encodeURIComponent(filterOf(Q))}&$top=100`;
+        const r = await g(url); C.rows.push(...(r.value || []).map(fromRow)); C.next = r["@odata.nextLink"] || null; C.done = !C.next;
+      }
+      const all = C.rows.filter(keep);
+      return { items: all.slice(0, want), more: all.length > want || !C.done };
+    }
+    const forget = () => { Object.keys(CURSORS).forEach(k => delete CURSORS[k]); };
+    // pictures live in their own files: bee-pic:pics/<name>.jpg inside the question; turned back into pictures when needed
+    const PIC = {};
+    async function picData(path){
+      if(!PIC[path]) PIC[path] = g(file(path), { blob: true }).then(b => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }));
+      return PIC[path];
+    }
+    async function resolvePics(E){
+      const fix = async img => { if(img && String(img.src || "").startsWith("bee-pic:")) img.src = await picData(img.src.slice(8)); };
+      for(const it of E.items){ await fix(it.img); for(const k of Object.keys(it.pics || {})) await fix(it.pics[k]); }
+      return E;
+    }
+    async function upPics(E){
+      const jobs = []; let k = 0;
+      const one = img => { if(!img || !String(img.src || "").startsWith("data:")) return; const name = `pics/${E.id}-${++k}.${/^data:image\/png/.test(img.src) ? "png" : "jpg"}`, src = img.src; img.src = "bee-pic:" + name;
+        jobs.push(async () => { const b = await (await fetch(src)).blob(); await g(file(name), { method: "PUT", raw: true, body: b, headers: { "Content-Type": b.type } }); }); };
+      E.items.forEach(it => { one(it.img); Object.values(it.pics || {}).forEach(one); });
+      for(let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map(f => f()));
+    }
+    async function itemId(libId){ if(!ITEM[libId]) await rows({ libIds: [libId], tag: "one" }, 1); if(!ITEM[libId]) throw new Error("This question is no longer in the library."); return ITEM[libId]; }
+    return {
+      kind: "sharepoint",
+      async meta(){
+        await ids();
+        if(!list) return { setupNeeded: true };
+        const [c, st] = await Promise.all([getJSON("curriculum.json"), getJSON("settings.json")]); return { curriculum: c, settings: st };
+      },
+      // first use (admin): the list with its indexed columns, the folder, the subject list and the settings
+      async setup(curriculum, settings){
+        await ids();
+        if(!list) list = (await g(`/sites/${site}/lists`, { method: "POST", body: { displayName: LISTNAME, list: { template: "genericList" }, columns: COLS.map(colDef) } })).id;
+        await putJSON("curriculum.json", curriculum); await putJSON("settings.json", settings);
+      },
+      find: rows,
+      async get(id){ const E = await getJSON("q/" + id + ".json"); return E ? resolvePics(E) : null; },
+      async summaries(libIds){ return libIds.length ? (await rows({ libIds: libIds.slice(0, 20), statuses: [], tag: "ids" + libIds.length }, 20)).items : []; },
+      async byFp(fp){ return (await rows({ fp, tag: "fp" }, 1)).items[0] || null; },
+      async pool(course, subject){ return (await rows(course ? { course, statuses: ["approved", "pending"], tag: "pool" } : { subject, statuses: ["approved", "pending"], tag: "pool" }, 500)).items; },
+      async share(made){
+        for(const m of made) await upPics(m.E);
+        await batch(made.map(m => ({ method: "PUT", url: file("q/" + m.E.id + ".json"), body: m.E })));
+        const res = await batch(made.map(m => ({ method: "POST", url: `/sites/${site}/lists/${list}/items`, body: { fields: toFields(m.ix) } })));
+        res.forEach((r, i) => { if(r.body && r.body.id) ITEM[made[i].ix.id] = r.body.id; });
+        forget();
+      },
+      async update(id, fn){
+        const E = await getJSON("q/" + id + ".json"); if(!E) throw new Error("This question is no longer in the library.");
+        fn(E); E.updatedAt = new Date().toISOString();
+        const iid = await itemId(id);
+        await batch([{ method: "PUT", url: file("q/" + id + ".json"), body: E },
+          { method: "PATCH", url: `/sites/${site}/lists/${list}/items/${iid}/fields`, body: { Status: E.status, Reports: (E.reports || []).length, Note: E.note || "", ReviewedBy: E.reviewedBy || "", ReviewedAt: E.reviewedAt || null } }]);
+        forget(); return resolvePics(E);
+      },
+      async saveSettings(d){ await ids(); await putJSON("settings.json", d); },
+      async queue(){
+        const since = new Date(Date.now() - 30 * 864e5).toISOString();
+        const [p, h, r, ret, ap] = await Promise.all([rows({ statuses: ["pending"], statusOnlyOK: true, tag: "q" }, 500), rows({ statuses: ["hidden"], statusOnlyOK: true, tag: "q" }, 500),
+          rows({ reportsAbove: 0, tag: "q" }, 500), rows({ statuses: ["returned"], statusOnlyOK: true, tag: "q" }, 500), rows({ reviewedSince: since, statuses: ["approved"], tag: "q" }, 40)]);
+        const rep = [...h.items, ...r.items.filter(x => !["removed", "returned", "hidden"].includes(x.status))];
+        return { pending: p.items, reported: rep, returned: ret.items, approved: ap.items.sort((a, b) => String(b.reviewedAt).localeCompare(String(a.reviewedAt))) };
+      },
+      async pending(){ return (await rows({ statuses: ["pending", "hidden"], statusOnlyOK: true, tag: "badge" + Date.now() }, 500)).items; },
+      used(libIds){   // "used in N exams": count up, quietly, after a teacher inserts
+        libIds.forEach(async id => { try{ const iid = await itemId(id), cur = Object.values(CURSORS).flatMap(c => c.rows).find(x => x.id === id);
+          await g(`/sites/${site}/lists/${list}/items/${iid}/fields`, { method: "PATCH", body: { UsedIn: ((cur && cur.usedIn) || 0) + 1 } }); }catch(_){} });
+      }
+    };
+  }
+
+  const BACK = MODE === "sharepoint" ? makeSharePoint() : makeGitHub();
+  window.__beeLib = { BACK, MS, mode: MODE };   // for the tests
+
+  /* ======================= data shared by the screens ======================= */
+  let CUR = null, SET = null, loading = null, SETUP = false;
+  const FULL = {};   // id → the whole entry, fetched when needed
   async function loadAll(force){
     if(loading && !force) return loading;
     loading = (async () => {
-      const [c, ix, st] = await Promise.all([LIBSTORE.read("curriculum.json"), LIBSTORE.read("index.json"), LIBSTORE.read("settings.json")]);
-      CUR = c || { grades: [], types: [], difficulty: [] }; INDEX = (ix && ix.items) || [];
-      SET = st || { admins: ["jsuresh"], people: TEST_USERS.map(u => ({ id: u.id, name: u.name })), reviewers: {} };
+      const m = await BACK.meta();
+      SETUP = !!m.setupNeeded;
+      CUR = m.curriculum || { grades: [], types: [], difficulty: [] };
+      SET = m.settings || { admins: MODE === "github" ? ["jsuresh"] : [], people: MODE === "github" ? TEST_USERS.map(u => ({ id: u.id, name: u.name })) : [], reviewers: {} };
+      if(MODE === "sharepoint" && ME && !(SET.people || []).some(p => p.id === ME.id) && !SETUP){   // people who signed in can be picked as reviewers
+        SET.people = (SET.people || []).concat({ id: ME.id, name: ME.name }); BACK.saveSettings(SET).catch(() => {});
+      }
     })();
     try{ await loading; }catch(e){ loading = null; throw e; }
     return loading;
   }
   async function entry(id){
-    if(!FULL[id]) FULL[id] = LIBSTORE.read("q/" + id + ".json").catch(e => { delete FULL[id]; throw e; });
+    if(!FULL[id]) FULL[id] = BACK.get(id).catch(e => { delete FULL[id]; throw e; });
     return FULL[id];
   }
   const typeLabel = t => ((CUR && CUR.types || []).find(x => x.id === t) || {}).label || t;
@@ -119,11 +347,13 @@ if(LIB) (() => {
   const canReview = (e, id) => !(e.author && e.author.id === id) && (isAdmin(id) || revSubjects(id).includes(e.subject));
   const reviewersOf = subj => { const r = SET && SET.reviewers && SET.reviewers[subj]; return r && (r.reviewers || []).length ? r.reviewers.map(personName) : (SET ? (SET.admins || []).map(personName) : []); };
   const inExam = () => new Set(S.items.filter(it => it.lib && it.lib.id).map(it => it.lib.id));
+  const words = t => new Set(String(t || "").split(" ").filter(w => w.length > 2));
+  function jaccard(a, b){ if(!a.size || !b.size) return 0; let n = 0; a.forEach(w => { if(b.has(w)) n++; }); return n / (a.size + b.size - n); }
+  const allCourses = () => { const o = []; (CUR.grades || []).forEach(g => g.courses.forEach(c => o.push(Object.assign({ grade: g.grade }, c)))); return o; };
 
-  /* ---------- filters ---------- */
-  const F = { q: "", grades: new Set(), subject: "", course: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: 30, ans: true };
+  /* ======================= the drawer ======================= */
+  const F = { q: "", grades: new Set(), subject: "", course: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: PAGE, ans: true, seeded: false };
   let BASKET = [];
-
   function coursesFor(){
     const out = [];
     (CUR.grades || []).forEach(g => { if(!F.grades.size || F.grades.has(g.grade)) g.courses.forEach(c => out.push(Object.assign({ grade: g.grade }, c))); });
@@ -144,27 +374,35 @@ if(LIB) (() => {
     $("#libDiff").innerHTML = (CUR.difficulty || ["easy", "medium", "hard"]).map(d => `<button type="button" class="lib-chip${F.diff.has(d) ? " on" : ""}" data-d="${d}" aria-pressed="${F.diff.has(d)}">${cap(d)}</button>`).join("");
     $("#libDok").innerHTML = [1, 2, 3, 4].map(d => `<button type="button" class="lib-chip${F.dok.has(d) ? " on" : ""}" data-k="${d}" aria-pressed="${F.dok.has(d)}">DOK ${d}</button>`).join("");
   }
-  function matches(e){
-    if(e.status === "hidden" || e.status === "removed") return false;
-    if(e.status === "returned" && !(ME && e.author && e.author.id === ME.id)) return false;
-    if(e.releaseAt && new Date(e.releaseAt) > new Date() && !(ME && e.author && e.author.id === ME.id)) return false;
-    if(e.status === "pending" && !F.pending && !(ME && e.author && e.author.id === ME.id)) return false;
-    if(F.grades.size && !F.grades.has(e.grade)) return false;
-    if(F.subject && e.subject !== F.subject) return false;
-    if(F.course && e.course !== F.course) return false;
-    if(F.type && e.type !== F.type) return false;
-    if(F.diff.size && !F.diff.has(e.difficulty)) return false;
-    if(F.dok.size && !F.dok.has(+e.dok)) return false;
-    if(F.mine && !(ME && e.author && e.author.id === ME.id)) return false;
-    if(F.std && !String(e.standard || "").toLowerCase().startsWith(F.std.toLowerCase())) return false;
-    if(F.q){
-      const hay = [e.preview, e.words, e.standard, e.unit, e.course, e.subject, e.author && e.author.name].join(" ").toLowerCase();
-      if(!F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false;
-    }
-    return true;
+  // start from the exam's own grade and subject, so the first page is already relevant
+  function seedFilters(){
+    if(F.seeded) return; F.seeded = true;
+    const m = String(S.d.className || "").match(/\b(\d{1,2})/), g = m && (CUR.grades || []).find(x => gradeNum(x.grade) === +m[1]);
+    if(g) F.grades.add(g.grade);
+    const want = String(S.d.subject || "").toLowerCase().trim(), c = want && allCourses().find(c => (!g || c.grade === g.grade) && (c.subject.toLowerCase() === want || c.course.toLowerCase() === want));
+    if(c) F.subject = c.subject;
+  }
+  // structured part (asked from storage, indexed) + the rest (checked here)
+  function query(){
+    const me = ME && ME.id, now = new Date();
+    return {
+      course: F.course || "", subject: F.subject || "", grades: [...F.grades],
+      statuses: F.mine ? ["approved", "pending", "returned", "hidden"] : F.pending ? ["approved", "pending"] : ["approved"],
+      authorId: F.mine ? me : "",
+      extra: e => {
+        if(e.releaseAt && new Date(e.releaseAt) > now && !(e.author && e.author.id === me)) return false;
+        if(F.type && e.type !== F.type) return false;
+        if(F.diff.size && !F.diff.has(e.difficulty)) return false;
+        if(F.dok.size && !F.dok.has(+e.dok)) return false;
+        if(F.std && !String(e.standard || "").toLowerCase().startsWith(F.std.toLowerCase())) return false;
+        if(F.q){ const hay = [e.preview, e.words, e.standard, e.unit, e.course, e.subject, e.author && e.author.name].join(" ").toLowerCase();
+          if(!F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false; }
+        if(!F.showIn && inExam().has(e.id)) return false;
+        return true;
+      }
+    };
   }
 
-  /* ---------- drawing a library question (read-only) ---------- */
   const rh = t => { try{ return richHTML(t, null); }catch(_){ return esc(t); } };
   // ans: show the answer key (✓ on the right option, model answers) for checking
   function itemHTML(it, n, ans){
@@ -174,7 +412,7 @@ if(LIB) (() => {
     let h = "";
     try{ h = richHTML(text, it); }catch(_){ h = esc(text); }
     if(it.img && it.img.src) pics.push(it.img.src);
-    const im = pics.map(s => `<img src="${s}" alt="Picture in the question" class="lib-img">`).join("");
+    const im = pics.filter(s => !String(s).startsWith("bee-pic:")).map(s => `<img src="${s}" alt="Picture in the question" class="lib-img">`).join("");
     let opts = "";
     if(Array.isArray(it.options) && it.options.length){
       const ok = new Set(it.correct || []);
@@ -192,34 +430,46 @@ if(LIB) (() => {
     return E.items.map(it => itemHTML(it, it.type === "q" && E.items.length > 1 ? ++n : 0, ans)).join("");
   }
 
-  /* ---------- the drawer ---------- */
   const aside = $("aside.preview"), grid = $("main.grid");
-  let pvWasOff = false;
+  let pvWasOff = false, SHOWN = [];
   async function open(){
     if(!ME) return signIn(open);
     pvWasOff = grid.classList.contains("pv-off"); grid.classList.remove("pv-off");
     aside.classList.add("lib-on"); $("#libPane").classList.remove("hidden");
     if(matchMedia("(max-width:980px)").matches) aside.scrollIntoView({ behavior: "smooth", block: "start" });
     $("#libList").innerHTML = `<div class="lib-empty">Opening the library…</div>`;
-    try{ await loadAll(); fillSelects(); chips(); draw(); setTimeout(() => $("#libQ").focus({ preventScroll: true }), 50); }
-    catch(e){ $("#libList").innerHTML = `<div class="lib-empty">⚠️ ${esc(e.message)}<br><button type="button" class="btn sm" id="libRetry">Try again</button></div>`; $("#libRetry").onclick = () => { loading = null; open(); }; }
+    try{
+      await loadAll();
+      if(SETUP){ $("#libList").innerHTML = `<div class="lib-empty">📚 The library isn't set up on SharePoint yet.${isAdmin(ME.id) || !(SET.admins || []).length ? ` <br><button type="button" class="btn primary" id="libSetupGo">Set up the library</button>` : " Ask the admin to set it up."}</div>`; const b = $("#libSetupGo"); if(b) b.onclick = setup; return; }
+      seedFilters(); fillSelects(); chips(); draw(); setTimeout(() => $("#libQ").focus({ preventScroll: true }), 50);
+    }catch(e){ $("#libList").innerHTML = `<div class="lib-empty">⚠️ ${esc(e.message)}<br><button type="button" class="btn sm" id="libRetry">Try again</button></div>`; $("#libRetry").onclick = () => { loading = null; open(); }; }
   }
   function close(){
     aside.classList.remove("lib-on"); $("#libPane").classList.add("hidden");
     if(pvWasOff) grid.classList.add("pv-off");
   }
-  function draw(){
+  let drawN = 0;
+  async function draw(){
+    const my = ++drawN, Q = query();
     const IN = inExam();
-    const all = INDEX.filter(matches);
-    const hiddenIn = F.showIn ? 0 : all.filter(e => IN.has(e.id)).length;
-    const list = all.filter(e => F.showIn || !IN.has(e.id)).sort((a, b) => (b.usedIn || 0) - (a.usedIn || 0) || String(b.createdAt).localeCompare(String(a.createdAt)));
-    $("#libCount").innerHTML = `<b>${list.length}</b> ${list.length === 1 ? "question" : "questions"}` + (hiddenIn ? ` <span class="lib-hid">· ${hiddenIn} hidden: already in this exam <a href="#" id="libShowIn">show</a></span>` : "");
+    $("#libCount").innerHTML = `<span class="hint">Looking…</span>`;
+    let res;
+    try{ res = await BACK.find(Q, F.limit); }
+    catch(e){
+      if(my !== drawN) return;
+      if(e.needFilter){ $("#libCount").innerHTML = ""; $("#libList").innerHTML = `<div class="lib-empty">Choose a <b>grade</b>, <b>subject</b> or <b>course</b> above to see questions.<br><span class="hint">The library is big, so BEE looks one part of it at a time.</span></div>`; drawFoot(); return; }
+      $("#libCount").innerHTML = ""; $("#libList").innerHTML = `<div class="lib-empty">⚠️ ${esc(e.message)}</div>`; return;
+    }
+    if(my !== drawN) return;   // a newer search started meanwhile
+    const list = res.items; SHOWN = list;
+    const total = res.total !== undefined ? res.total : null;
+    $("#libCount").innerHTML = `<b>${total !== null ? total : list.length + (res.more ? "+" : "")}</b> ${(total !== null ? total : list.length) === 1 ? "question" : "questions"}`
+      + (!F.showIn && IN.size ? ` <span class="lib-hid">· questions already in this exam are hidden <a href="#" id="libShowIn">show them</a></span>` : "");
     const sl = $("#libShowIn"); if(sl) sl.onclick = e => { e.preventDefault(); F.showIn = true; draw(); };
-    if(!list.length){ $("#libList").innerHTML = `<div class="lib-empty">No questions match these filters yet.${INDEX.length ? " Try fewer filters." : ""}</div>`; drawFoot(); return; }
-    const shown = list.slice(0, F.limit);
-    $("#libList").innerHTML = shown.map(e => cardHTML(e, IN.has(e.id))).join("") + (list.length > F.limit ? `<button type="button" class="btn sm lib-moreres" id="libMoreRes">Show more (${list.length - F.limit})</button>` : "");
-    const mr = $("#libMoreRes"); if(mr) mr.onclick = () => { F.limit += 30; draw(); };
-    shown.forEach(e => entry(e.id).then(E => {
+    if(!list.length){ $("#libList").innerHTML = `<div class="lib-empty">No questions match these filters yet. Try fewer filters.</div>`; drawFoot(); return; }
+    $("#libList").innerHTML = list.map(e => cardHTML(e, IN.has(e.id))).join("") + (res.more ? `<button type="button" class="btn sm lib-moreres" id="libMoreRes">Show more</button>` : "");
+    const mr = $("#libMoreRes"); if(mr) mr.onclick = () => { F.limit += PAGE; draw(); };
+    list.forEach(e => entry(e.id).then(E => {
       const b = $("#libList").querySelector(`.lib-card[data-id="${e.id}"] .lib-body`); if(b && E) b.innerHTML = entryHTML(E, F.ans);
     }).catch(() => {}));
     drawFoot();
@@ -231,6 +481,7 @@ if(LIB) (() => {
       e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : "", `<span class="lib-tag">${cap(e.difficulty)}</span>`,
       e.dok ? `<span class="lib-tag adv">DOK ${esc(e.dok)}</span>` : "", e.pic ? `<span class="lib-tag b">🖼 picture</span>` : "",
       e.status === "pending" ? `<span class="lib-tag p">Pending review</span>` : "", e.status === "returned" ? `<span class="lib-tag r">Sent back to you</span>` : "",
+      e.status === "hidden" ? `<span class="lib-tag r">Hidden: reported</span>` : "",
       e.reports ? `<span class="lib-tag p">⚠ ${e.reports} report${e.reports === 1 ? "" : "s"}</span>` : "", isIn ? `<span class="lib-tag o">Already in this exam</span>` : ""].join("");
     return `<article class="lib-card${inB ? " inb" : ""}" data-id="${e.id}">
       <div class="lib-tags">${tags}</div>
@@ -274,6 +525,7 @@ if(LIB) (() => {
       const at = where === "end" ? S.items.length : where === "top" ? 0 : +where + 1;
       S.items.splice(at, 0, ...add);
       lastEdited = add.length ? add[0].id : lastEdited;
+      BACK.used(ids);
       BASKET = []; render(); changed();
       toast(`📚 Added ${add.filter(x => x.type === "q").length} ${add.length === 1 ? "question" : "questions"} from the library. They're copies: edit them freely.`, 5000);
       draw();
@@ -282,22 +534,22 @@ if(LIB) (() => {
     finally{ $("#libInsert").disabled = false; }
   }
 
-  /* ---------- wiring ---------- */
   $("#tileLib").classList.remove("hidden"); $("#drop").classList.add("with-lib");
   $("#libAcct").classList.remove("hidden");
   $("#tileLib").onclick = open;
   $("#libClose").onclick = close;
-  let qT; $("#libQ").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { F.q = e.target.value.trim(); F.limit = 30; draw(); }, 150); });
-  $("#libStd").addEventListener("input", e => { F.std = e.target.value.trim(); draw(); });
-  $("#libSubj").onchange = e => { F.subject = e.target.value; F.course = ""; fillSelects(); draw(); };
-  $("#libCourse").onchange = e => { F.course = e.target.value; draw(); };
-  $("#libType").onchange = e => { F.type = e.target.value; draw(); };
+  const again = () => { F.limit = PAGE; draw(); };
+  let qT; $("#libQ").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { F.q = e.target.value.trim(); again(); }, 200); });
+  let sT; $("#libStd").addEventListener("input", e => { clearTimeout(sT); sT = setTimeout(() => { F.std = e.target.value.trim(); again(); }, 200); });
+  $("#libSubj").onchange = e => { F.subject = e.target.value; F.course = ""; fillSelects(); again(); };
+  $("#libCourse").onchange = e => { F.course = e.target.value; again(); };
+  $("#libType").onchange = e => { F.type = e.target.value; again(); };
   $("#libPane").addEventListener("click", e => {
     const g = e.target.closest("[data-g]"), d = e.target.closest("[data-d]"), k = e.target.closest("[data-k]");
     const tog = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
-    if(g){ tog(F.grades, g.dataset.g); chips(); fillSelects(); draw(); return; }
-    if(d){ tog(F.diff, d.dataset.d); chips(); draw(); return; }
-    if(k){ tog(F.dok, +k.dataset.k); chips(); draw(); return; }
+    if(g){ tog(F.grades, g.dataset.g); chips(); fillSelects(); again(); return; }
+    if(d){ tog(F.diff, d.dataset.d); chips(); again(); return; }
+    if(k){ tog(F.dok, +k.dataset.k); chips(); again(); return; }
     const a = e.target.closest("[data-add]");
     if(a){ const id = a.dataset.add; BASKET = BASKET.includes(id) ? BASKET.filter(x => x !== id) : BASKET.concat(id);
       const c = a.closest(".lib-card"); c.classList.toggle("inb", BASKET.includes(id));
@@ -306,32 +558,39 @@ if(LIB) (() => {
     if(r){ e.preventDefault(); reportMistake(r.dataset.rep); }
   });
   $("#libMoreBtn").onclick = () => { const b = $("#libMore"); b.classList.toggle("hidden"); $("#libMoreBtn").textContent = b.classList.contains("hidden") ? "More filters ▾" : "Fewer filters ▴"; };
-  $("#libPending").onchange = e => { F.pending = e.target.checked; draw(); };
-  $("#libMine").onchange = e => { F.mine = e.target.checked; draw(); };
+  $("#libPending").onchange = e => { F.pending = e.target.checked; again(); };
+  $("#libMine").onchange = e => { F.mine = e.target.checked; again(); };
   $("#libAns").onchange = e => { F.ans = e.target.checked; draw(); };
   $("#libInsert").onclick = insert;
   $("#libClear").onclick = () => { BASKET = []; draw(); };
 
-  /* ---------- account button and test sign-in ---------- */
+  /* ======================= account button and sign-in ======================= */
+  let PEND = 0;
+  async function countPending(){
+    if(!ME || !(isAdmin(ME.id) || revSubjects(ME.id).length)) { PEND = 0; return; }
+    try{ PEND = (await BACK.pending()).filter(e => canReview(e, ME.id)).length; }catch(_){ PEND = 0; }
+  }
   function drawAcct(){
     const b = $("#libAcctBtn");
     if(!ME){ b.innerHTML = `<span class="lib-av">?</span><span class="lbl">Sign in</span>`; b.setAttribute("aria-label", "Sign in to the library"); return; }
-    const pend = INDEX ? INDEX.filter(e => (e.status === "pending" || (e.status === "hidden" && e.reports)) && canReview(e, ME.id)).length : 0;
+    const pend = PEND;
     b.innerHTML = `<span class="lib-av">${esc(initials(ME.name))}</span><span class="lbl">${esc(ME.name)} ▾</span>${pend ? `<span class="lib-badge">${pend}</span>` : ""}`;
     b.setAttribute("aria-label", `Account: ${ME.name}` + (pend ? `, ${pend} questions to review` : ""));
     const isRev = isAdmin(ME.id) || revSubjects(ME.id).length > 0;
     const roleTxt = isAdmin(ME.id) ? "admin" : isRev ? "reviewer · " + revSubjects(ME.id).join(", ") : "teacher";
-    $("#libMenu").innerHTML = `<div class="lib-mh"><span class="lib-av big">${esc(initials(ME.name))}</span><span><b>${esc(ME.name)}</b><br><span class="hint">Test sign-in · ${esc(roleTxt)}${ME.key ? " · can save" : " · read only"}</span></span></div>
+    const how = MODE === "sharepoint" ? "school Microsoft account" : "Test sign-in" + (ME.key ? " · can save" : " · read only");
+    $("#libMenu").innerHTML = `<div class="lib-mh"><span class="lib-av big">${esc(initials(ME.name))}</span><span><b>${esc(ME.name)}</b><br><span class="hint">${esc(how)} · ${esc(roleTxt)}</span></span></div>
       ${isRev ? `<button type="button" class="qm-item" data-lm="review">📝 Review questions ${pend ? `<span class="lib-badge in">${pend}</span>` : ""}</button>` : ""}
       ${isAdmin(ME.id) ? `<button type="button" class="qm-item" data-lm="settings">⚙️ Library settings <span class="hint">· reviewers</span></button>` : ""}
       <button type="button" class="qm-item" data-lm="mine">📤 My shared questions</button>
       <button type="button" class="qm-item" data-lm="out">🚪 Sign out</button>`;
   }
+  const refreshAcct = () => countPending().then(drawAcct);
   $("#libAcctBtn").onclick = e => { e.stopPropagation(); if(!ME) return signIn(); drawAcct(); $("#libMenu").classList.toggle("hidden"); };
   document.addEventListener("click", e => { if(!e.target.closest("#libAcct")) $("#libMenu").classList.add("hidden"); });
-  $("#libMenu").addEventListener("click", e => {
+  $("#libMenu").addEventListener("click", async e => {
     const b = e.target.closest("[data-lm]"); if(!b) return; $("#libMenu").classList.add("hidden");
-    if(b.dataset.lm === "out"){ ME = null; saveMe(); drawAcct(); close(); toast("Signed out of the test library."); }
+    if(b.dataset.lm === "out"){ await MS.signOut(); ME = null; saveMe(); drawAcct(); close(); toast("Signed out of the library."); }
     else if(b.dataset.lm === "mine"){ F.mine = true; $("#libMine").checked = true; $("#libMore").classList.remove("hidden"); open(); }
     else if(b.dataset.lm === "review") openReview();
     else if(b.dataset.lm === "settings") openSettings();
@@ -339,23 +598,46 @@ if(LIB) (() => {
   let after = null;
   function signIn(then){
     after = then || null;
-    $("#libUsers").innerHTML = TEST_USERS.map((u, i) => `<label class="lib-user"><input type="radio" name="libUser" value="${u.id}"${i === 0 ? " checked" : ""}><span class="lib-av">${esc(initials(u.name))}</span><span><b>${esc(u.name)}</b><br><span class="hint">${esc(SET ? (isAdmin(u.id) ? "admin · assigns reviewers" : revSubjects(u.id).length ? "reviewer · " + revSubjects(u.id).join(", ") : "an everyday teacher") : u.note)}</span></span></label>`).join("");
-    $("#libKey").value = ""; openModal("#libSignModal");
+    if(MODE === "sharepoint"){
+      $("#libSignTest").classList.add("hidden"); $("#libSignMs").classList.remove("hidden");
+    }else{
+      $("#libSignMs").classList.add("hidden"); $("#libSignTest").classList.remove("hidden");
+      $("#libUsers").innerHTML = TEST_USERS.map((u, i) => `<label class="lib-user"><input type="radio" name="libUser" value="${u.id}"${i === 0 ? " checked" : ""}><span class="lib-av">${esc(initials(u.name))}</span><span><b>${esc(u.name)}</b><br><span class="hint">${esc(SET ? (isAdmin(u.id) ? "admin · assigns reviewers" : revSubjects(u.id).length ? "reviewer · " + revSubjects(u.id).join(", ") : "an everyday teacher") : u.note)}</span></span></label>`).join("");
+      $("#libKey").value = "";
+    }
+    openModal("#libSignModal");
+  }
+  async function signedIn(u){
+    ME = u; saveMe(); $("#libSignModal").classList.remove("open");
+    try{ await loadAll(true); }catch(_){}
+    refreshAcct();
+    toast(MODE === "sharepoint" ? `Signed in as ${u.name}.` : `Signed in as ${u.name} (test).` + (ME.key ? "" : " Browsing only: add a GitHub key to share questions."), 4500);
+    if(after){ const f = after; after = null; f(); }
   }
   $("#libSignGo").onclick = () => {
     const id = (document.querySelector('input[name="libUser"]:checked') || {}).value, u = TEST_USERS.find(x => x.id === id); if(!u) return;
-    ME = Object.assign({}, u, { key: $("#libKey").value.trim() || "" }); saveMe();
-    $("#libSignModal").classList.remove("open"); drawAcct();
-    toast(`Signed in as ${u.name} (test).` + (ME.key ? "" : " Browsing only: add a GitHub key to share questions."), 4500);
-    if(after){ const f = after; after = null; f(); }
+    signedIn({ id: u.id, name: u.name, key: $("#libKey").value.trim() || "" });
+  };
+  $("#libSignMsGo").onclick = async () => {
+    $("#libSignMsGo").disabled = true;
+    try{ signedIn(await MS.signIn()); }
+    catch(e){ if(!/user_cancelled|popup_window_error/i.test(String(e && (e.errorCode || e.message)))) toast("⚠️ Sign-in didn't work: " + (e.message || e), 7000); else if(/popup_window_error/.test(String(e.errorCode))) toast("Your browser blocked the sign-in window: allow pop-ups for BEE and try again.", 7000); }
+    finally{ $("#libSignMsGo").disabled = false; }
   };
 
-  /* ================= 📤 Share to library ================= */
-  const SH = { units: [], sel: 0, when: "now", date: "", ok: false, busy: false };
-  const words = t => new Set(String(t || "").split(" ").filter(w => w.length > 2));
-  function jaccard(a, b){ if(!a.size || !b.size) return 0; let n = 0; a.forEach(w => { if(b.has(w)) n++; }); return n / (a.size + b.size - n); }
-  const allCourses = () => { const o = []; (CUR.grades || []).forEach(g => g.courses.forEach(c => o.push(Object.assign({ grade: g.grade }, c)))); return o; };
+  /* first use on SharePoint: the admin (or the first person, who becomes admin) creates the list and settings */
+  async function setup(){
+    if(!confirm("Set up the BEE Library on the school's SharePoint site now? This creates the question list with its indexed columns, and makes you the library admin.")) return;
+    const b = $("#libSetupGo"); if(b){ b.disabled = true; b.textContent = "Setting up…"; }
+    try{
+      const cur = LIB.curriculum || await (await fetch("https://raw.githubusercontent.com/jishnu-suresh/ExamBuilder/library-data/curriculum.json")).json();
+      await BACK.setup(cur, { bee: "library-settings", v: 1, admins: [ME.id], people: [{ id: ME.id, name: ME.name }], reviewers: {}, updatedAt: new Date().toISOString(), updatedBy: ME.id });
+      loading = null; toast("📚 The library is ready. Next: ⚙️ Library settings to choose reviewers.", 6000); open(); refreshAcct();
+    }catch(e){ toast("⚠️ Setup stopped: " + e.message, 8000); if(b){ b.disabled = false; b.textContent = "Set up the library"; } }
+  }
 
+  /* ======================= 📤 Share to library ======================= */
+  const SH = { units: [], sel: 0, when: "now", date: "", ok: false, busy: false, from: {} };
   function guessType(items){
     if(items.length > 1) return "group";
     const it = items[0], o = it.options || [];
@@ -367,7 +649,7 @@ if(LIB) (() => {
   }
   function guessTags(items){
     const t = { grade: "", subject: "", discipline: "", course: "", unit: "", standard: "", type: guessType(items), difficulty: "", dok: "" };
-    const lib = items.map(x => x.lib && x.lib.id).find(Boolean), e = lib && INDEX.find(x => x.id === lib);
+    const lib = items.map(x => x.lib && x.lib.id).find(Boolean), e = lib && SH.from[lib];
     if(e){ ["grade", "subject", "discipline", "course", "unit", "standard", "difficulty", "dok"].forEach(k => { t[k] = e[k] || ""; }); return t; }
     const m = String(S.d.className || "").match(/\b(\d{1,2})/); const g = m && (CUR.grades || []).find(x => gradeNum(x.grade) === +m[1]);
     if(g){ t.grade = g.grade;
@@ -386,21 +668,24 @@ if(LIB) (() => {
     });
     return U.filter(u => u.items.some(x => x.type === "q")).map((u, k) => Object.assign(u, { key: k, include: true, decision: "", tags: guessTags(u.items) }));
   }
-  function checks(u){
+  // duplicates and similar questions are looked up in the same course only (a filtered page, never everything)
+  const POOL = {};
+  async function poolFor(T){ const k = T.course || ("s:" + T.subject); if(!T.course && !T.subject) return []; if(!POOL[k]) POOL[k] = BACK.pool(T.course, T.subject).catch(() => []); return POOL[k]; }
+  async function checks(u){
     const R = [], T = u.tags, qs = u.items.filter(x => x.type === "q");
     if(qs.some(q => !String(q.text || "").trim() && !q.img && !q.pics)) R.push({ lv: "block", m: "A question has no text." });
     qs.forEach(q => { if(Array.isArray(q.options) && q.options.length){ const n = (q.correct || []).length;
       if(q.mcq === "multi" ? n < 1 : n !== 1) R.push({ lv: "block", m: q.mcq === "multi" ? "Mark at least one correct option." : "Mark exactly one correct option (✓)." }); } });
     const miss = ["grade", "subject", "course", "type", "difficulty"].filter(k => !T[k]);
-    if(miss.length) R.push({ lv: "block", m: "Choose: " + miss.map(k => ({ grade: "grade", subject: "subject", course: "course", type: "type", difficulty: "difficulty" })[k]).join(", ") + "." });
-    const fp = libFingerprint(u.items), dup = INDEX.find(e => e.fp === fp);
-    u.fp = fp;
-    if(dup){ R.push({ lv: "dup", m: u.items.some(x => x.lib && x.lib.id === dup.id) ? "Already in the library: it came from there and is unchanged." : `Already in the library (shared by ${dup.author && dup.author.name || "someone"}). It won't be shared twice.`, id: dup.id }); return R; }
+    if(miss.length) R.push({ lv: "block", m: "Choose: " + miss.join(", ") + "." });
+    const fp = u.fp = libFingerprint(u.items);
+    const dup = await BACK.byFp(fp).catch(() => null);
+    if(dup && dup.status !== "removed"){ R.push({ lv: "dup", m: u.items.some(x => x.lib && x.lib.id === dup.id) ? "Already in the library: it came from there and is unchanged." : `Already in the library (shared by ${dup.author && dup.author.name || "someone"}). It won't be shared twice.`, id: dup.id }); return R; }
     const W = words(libFpText(u.items));
-    u.similar = INDEX.map(e => ({ e, s: jaccard(W, words(e.words)) })).filter(x => x.s >= .45).sort((a, b) => b.s - a.s).slice(0, 3);
+    u.similar = (await poolFor(T)).map(e => ({ e, s: jaccard(W, words(e.words)) })).filter(x => x.s >= .45).sort((a, b) => b.s - a.s).slice(0, 3);
     const from = u.items.map(x => x.lib && x.lib.id).find(Boolean);
     if(from && !u.decision){ u.decision = "variant"; u.variantOf = from; }
-    if(u.similar.length && !u.decision) R.push({ lv: "decide", m: `${u.similar.length} similar ${u.similar.length === 1 ? "question is" : "questions are"} already in the library: skip, or share as a variant.` });
+    if(u.similar.length && !u.decision) R.push({ lv: "decide", m: `${u.similar.length} similar ${u.similar.length === 1 ? "question is" : "questions are"} already in this course: skip, or share as a variant.` });
     if(u.decision === "skip") R.push({ lv: "skip", m: "Skipped: not shared." });
     if(u.decision === "variant") R.push({ lv: "ok", m: "Shared as a variant" + (u.variantOf ? " of a library question." : ".") });
     if(qs.some(q => !(q.options && q.options.length) && !String(q.answer || "").trim())) R.push({ lv: "warn", m: "No model answer: reviewers and other teachers find one very helpful (✎ Answer)." });
@@ -408,69 +693,73 @@ if(LIB) (() => {
     if(big > 300e3) R.push({ lv: "info", m: `Pictures will be made smaller before sharing (about ${Math.round(big * .75 / 1024)} KB now).` });
     return R;
   }
-  const state = u => { const c = u.checks || []; return c.find(x => x.lv === "private") ? "private" : c.find(x => x.lv === "dup") ? "dup" : c.find(x => x.lv === "skip") ? "skip" : c.find(x => x.lv === "block" || x.lv === "decide") ? "fix" : "ready"; };
-  const DOT = { ready: ["✓", "#2E7D32", "Ready"], fix: ["!", "#B4452F", "Needs a fix"], dup: ["=", "#7A7062", "Already in the library"], private: ["–", "#8C8577", "Kept private"], skip: ["–", "#8C8577", "Skipped"] };
+  const recheck = async u => { u.checks = await checks(u); };
+  const state = u => { const c = u.checks || []; return c.find(x => x.lv === "dup") ? "dup" : c.find(x => x.lv === "skip") ? "skip" : c.find(x => x.lv === "block" || x.lv === "decide") ? "fix" : "ready"; };
+  const DOT = { ready: ["✓", "#2E7D32", "Ready"], fix: ["!", "#B4452F", "Needs a fix"], dup: ["=", "#7A7062", "Already in the library"], skip: ["–", "#8C8577", "Skipped"] };
 
   async function openShare(){
     if(!ME) return signIn(openShare);
     try{ await loadAll(true); }catch(e){ return toast("⚠️ " + e.message, 6000); }
+    if(SETUP) return toast("The library isn't set up on SharePoint yet: open 📚 From library to set it up.", 6000);
+    Object.keys(POOL).forEach(k => delete POOL[k]);
+    const fromIds = [...new Set(S.items.map(x => x.lib && x.lib.id).filter(Boolean))];
+    SH.from = {}; (await BACK.summaries(fromIds).catch(() => [])).forEach(e => { SH.from[e.id] = e; });
     SH.units = buildUnits(); SH.sel = 0; SH.ok = false; SH.busy = false; SH.when = "now";
     const d = new Date(S.d.date || ""); SH.date = !isNaN(d) && d > new Date() ? d.toISOString().slice(0, 10) : "";
     if(SH.date) SH.when = "after";
     if(!SH.units.length) return toast("There are no questions in this exam to share yet.");
-    SH.units.forEach(u => { u.checks = checks(u); });
+    toast("Checking the questions…", 1500);
+    await Promise.all(SH.units.map(recheck));
     drawShare(); openModal("#libShareModal");
   }
   const plain = t => String(t || "").replace(/\$+/g, "").replace(/\\[a-zA-Z]+/g, " ").replace(/[{}*_^]/g, "").replace(/\s+/g, " ").trim();
-  function unitTitle(u, i){
+  function unitTitle(u){
     const q = u.items.filter(x => x.type === "q"), num = it => { let n = 0; for(const x of S.items){ if(x.type === "q") n++; if(x === it) return n; } return "?"; };
     return u.items.length > 1 ? `Text + Q${num(q[0])}–${num(q[q.length - 1])}` : `Q${num(q[0])}`;
   }
   function drawShare(){
     const U = SH.units, u = U[SH.sel];
-    $("#libShList").innerHTML = U.map((x, i) => { const st = state(x), [ic, col, lab] = DOT[st], pri = { private: 0, dup: 1, skip: 2, block: 3, decide: 4, warn: 5 };
+    $("#libShList").innerHTML = U.map((x, i) => { const st = state(x), [ic, col, lab] = DOT[st], pri = { dup: 1, skip: 2, block: 3, decide: 4, warn: 5 };
       const first = (x.checks.filter(c => c.lv in pri).sort((a, b) => pri[a.lv] - pri[b.lv])[0] || {}).m;
-      return `<button type="button" class="lib-sh-row${i === SH.sel ? " on" : ""}" data-u="${i}"><span class="lib-dot" style="background:${col}">${ic}</span><span><b>${esc(unitTitle(x, i))}</b> ${esc(lab)}<br><span class="hint">${esc(first || plain(x.items.find(y => y.type === "q").text).slice(0, 70))}</span></span></button>`; }).join("");
-    // tags of the chosen question
+      return `<button type="button" class="lib-sh-row${i === SH.sel ? " on" : ""}" data-u="${i}"><span class="lib-dot" style="background:${col}">${ic}</span><span><b>${esc(unitTitle(x))}</b> ${esc(lab)}<br><span class="hint">${esc(first || plain(x.items.find(y => y.type === "q").text).slice(0, 70))}</span></span></button>`; }).join("");
     const T = u.tags, cs = allCourses().filter(c => !T.grade || c.grade === T.grade);
     const subjects = [...new Set(cs.map(c => c.subject))].sort(), courses = [...new Set(cs.filter(c => !T.subject || c.subject === T.subject).map(c => c.course))].sort();
     const opt = (v, list, ph) => `<option value="">${ph}</option>` + list.map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(val) === String(v) ? " selected" : ""}>${esc(lab)}</option>`; }).join("");
-    const units = [...new Set(INDEX.filter(e => e.course === T.course).map(e => e.unit).filter(Boolean))].sort();
     $("#libShTags").innerHTML = `
-      <div class="lib-sh-h"><b>${esc(unitTitle(u, SH.sel))} · tags</b><span class="hint">picked from the school list</span>${U.length > 1 ? `<button type="button" class="lib-link" id="libShAll">Use these tags for all questions</button>` : ""}</div>
+      <div class="lib-sh-h"><b>${esc(unitTitle(u))} · tags</b><span class="hint">picked from the school list</span>${U.length > 1 ? `<button type="button" class="lib-link" id="libShAll">Use these tags for all questions</button>` : ""}</div>
       <div class="lib-sh-grid">
         <label>Grade<select data-t="grade" class="lib-in">${opt(T.grade, (CUR.grades || []).map(g => g.grade), "Choose…")}</select></label>
         <label>Subject<select data-t="subject" class="lib-in">${opt(T.subject, subjects, "Choose…")}</select></label>
         <label>Course<select data-t="course" class="lib-in">${opt(T.course, courses, "Choose…")}</select></label>
-        <label>Unit<input data-t="unit" class="lib-in" list="libShUnits" value="${esc(T.unit)}" placeholder="e.g. Cells"><datalist id="libShUnits">${units.map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
+        <label>Unit<input data-t="unit" class="lib-in" list="libShUnits" value="${esc(T.unit)}" placeholder="e.g. Cells"><datalist id="libShUnits"></datalist></label>
         <label>US standard<input data-t="standard" class="lib-in" value="${esc(T.standard)}" placeholder="e.g. 8.EE.A.1"></label>
         <label>Type<select data-t="type" class="lib-in">${opt(T.type, (CUR.types || []).map(t => [t.id, t.label]), "Choose…")}</select></label>
         <label>Difficulty<select data-t="difficulty" class="lib-in">${opt(T.difficulty, (CUR.difficulty || []).map(d => [d, cap(d)]), "Choose…")}</select></label>
         <label>Depth (DOK)<select data-t="dok" class="lib-in">${opt(T.dok, [[1, "1 · Recall"], [2, "2 · Apply"], [3, "3 · Reason"], [4, "4 · Extend"]], "Optional")}</select></label>
       </div>`;
+    if(T.course || T.subject) poolFor(T).then(p => { const dl = $("#libShUnits"); if(dl) dl.innerHTML = [...new Set(p.map(e => e.unit).filter(Boolean))].sort().map(x => `<option value="${esc(x)}">`).join(""); });
     const ch = u.checks.filter(c => c.lv !== "skip");
-    $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", private: "🔒", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
-    $("#libShSim").innerHTML = (u.similar && u.similar.length && state(u) !== "dup" && state(u) !== "private") ? `<div class="lib-sh-h"><b>Similar in the library</b></div>` + u.similar.map(s => `<div class="lib-sim">“${esc(s.e.preview.slice(0, 110))}” <span class="hint">· ${Math.round(s.s * 100)}% alike · ${esc(s.e.grade)}</span></div>`).join("")
+    $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
+    $("#libShSim").innerHTML = (u.similar && u.similar.length && state(u) !== "dup") ? `<div class="lib-sh-h"><b>Similar in this course</b></div>` + u.similar.map(s => `<div class="lib-sim">“${esc(s.e.preview.slice(0, 110))}” <span class="hint">· ${Math.round(s.s * 100)}% alike · ${esc(s.e.grade)}</span></div>`).join("")
       + `<div class="lib-sim-btns"><button type="button" class="btn sm${u.decision === "skip" ? " on" : ""}" data-dec="skip">Skip ${esc(unitTitle(u))}</button><button type="button" class="btn sm${u.decision === "variant" ? " on" : ""}" data-dec="variant">Share as a variant</button></div>` : "";
     $("#libShPv").innerHTML = u.items.map((it, i) => itemHTML(it, u.items.length > 1 && it.type === "q" ? u.items.slice(0, i + 1).filter(x => x.type === "q").length : 0, true)).join("");
-    // who reviews, how many go, the button
     const go = U.filter(x => state(x) === "ready");
     const subj = [...new Set(go.map(x => x.tags.subject))], revs = subj.map(s => reviewersOf(s).filter(n => n !== ME.name)).flat();
     $("#libShWho").innerHTML = go.length ? `${go.length} ${go.length === 1 ? "question goes" : "questions go"} to <b>${revs.length ? esc([...new Set(revs)].join(", ")) : "the admin"}</b> for review.` + (SH.when === "after" && SH.date ? ` They become visible after <b>${esc(SH.date)}</b>.` : "") : "Nothing is ready to share yet.";
     $("#libShGo").textContent = SH.busy ? "Sharing…" : `Share ${go.length} ${go.length === 1 ? "question" : "questions"}`;
-    $("#libShGo").disabled = SH.busy || !go.length || !SH.ok || (SH.when === "after" && !SH.date) || !ME.key;
-    $("#libShKeyNote").classList.toggle("hidden", !!ME.key);
+    $("#libShGo").disabled = SH.busy || !go.length || !SH.ok || (SH.when === "after" && !SH.date) || !canSave();
+    $("#libShKeyNote").classList.toggle("hidden", canSave());
     $("#libShDate").value = SH.date; $("#libShDate").disabled = SH.when !== "after";
     document.querySelectorAll('input[name="libShWhen"]').forEach(r => { r.checked = r.value === SH.when; });
     $("#libShOk").checked = SH.ok;
   }
-  function setTag(k, v){
+  async function setTag(k, v){
     const u = SH.units[SH.sel], T = u.tags; T[k] = k === "dok" ? (v ? +v : "") : v;
     if(k === "grade"){ const ok = allCourses().some(c => c.grade === T.grade && c.subject === T.subject); if(!ok){ T.subject = ""; T.course = ""; } else if(!allCourses().some(c => c.grade === T.grade && c.course === T.course)) T.course = ""; }
     if(k === "subject") T.course = "";
     if(k === "subject" || k === "course"){ const c = allCourses().find(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject && (!T.course || c.course === T.course)); T.discipline = c ? c.discipline : ""; }
     if(T.subject && !T.course){ const only = [...new Set(allCourses().filter(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject).map(c => c.course))]; if(only.length === 1) T.course = only[0]; }
-    u.checks = checks(u); drawShare();
+    await recheck(u); drawShare();
   }
   $("#libShareModal").addEventListener("change", e => {
     const t = e.target;
@@ -480,10 +769,11 @@ if(LIB) (() => {
     if(t.id === "libShOk"){ SH.ok = t.checked; drawShare(); }
   });
   $("#libShareModal").addEventListener("input", e => { const t = e.target; if(t.dataset.t === "unit" || t.dataset.t === "standard"){ SH.units[SH.sel].tags[t.dataset.t] = t.value.trim(); } });
-  $("#libShareModal").addEventListener("click", e => {
+  $("#libShareModal").addEventListener("click", async e => {
     const r = e.target.closest("[data-u]"); if(r){ SH.sel = +r.dataset.u; drawShare(); return; }
-    const d = e.target.closest("[data-dec]"); if(d){ const u = SH.units[SH.sel]; u.decision = u.decision === d.dataset.dec ? "" : d.dataset.dec; if(u.decision === "variant" && !u.variantOf && u.similar && u.similar[0]) u.variantOf = u.similar[0].e.id; u.checks = checks(u); drawShare(); return; }
-    if(e.target.id === "libShAll"){ const src = SH.units[SH.sel].tags; SH.units.forEach(u => { ["grade", "subject", "discipline", "course", "unit", "difficulty"].forEach(k => { if(src[k]) u.tags[k] = src[k]; }); u.checks = checks(u); }); drawShare(); toast("Grade, subject, course, unit and difficulty copied to every question."); return; }
+    const d = e.target.closest("[data-dec]"); if(d){ const u = SH.units[SH.sel]; u.decision = u.decision === d.dataset.dec ? "" : d.dataset.dec; if(u.decision === "variant" && !u.variantOf && u.similar && u.similar[0]) u.variantOf = u.similar[0].e.id; await recheck(u); drawShare(); return; }
+    if(e.target.id === "libShAll"){ const src = SH.units[SH.sel].tags; SH.units.forEach(u => { ["grade", "subject", "discipline", "course", "unit", "difficulty"].forEach(k => { if(src[k]) u.tags[k] = src[k]; }); });
+      await Promise.all(SH.units.map(recheck)); drawShare(); toast("Grade, subject, course, unit and difficulty copied to every question."); return; }
     const o = e.target.closest("[data-open]"); if(o){ e.preventDefault(); $("#libShareModal").classList.remove("open"); F.showIn = true; F.q = ""; open(); }
   });
   async function shrink(img){
@@ -505,54 +795,35 @@ if(LIB) (() => {
           items.push(it);
         }
         const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        const tags = Object.assign({}, u.tags, { source: "Teacher" });
+        const tags = Object.assign({}, u.tags);
         const E = { bee: "library-item", v: 1, id, tags, author: { id: ME.id, name: ME.name }, status: "pending", releaseAt: release, createdAt: now, updatedAt: now,
           fp: libFingerprint(items), variantOf: u.decision === "variant" ? (u.variantOf || null) : null, usedIn: 0, reports: [], items };
         const first = items.find(x => x.type === "q") || items[0];
         made.push({ u, E, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, standard: tags.standard, type: tags.type,
-          difficulty: tags.difficulty, dok: tags.dok, source: tags.source, author: E.author, status: "pending", releaseAt: release, createdAt: now, fp: E.fp, usedIn: 0, variantOf: E.variantOf,
+          difficulty: tags.difficulty, dok: tags.dok, author: E.author, status: "pending", releaseAt: release, createdAt: now, fp: E.fp, usedIn: 0, variantOf: E.variantOf,
           n: items.filter(x => x.type === "q").length, pic: items.some(x => x.img || x.pics), preview: String((tags.type === "group" ? items[0] : first).text || "").replace(/\s+/g, " ").slice(0, 220), words: libFpText(items).slice(0, 400) } });
       }
-      // every question file and the updated index in ONE commit
-      const saved = await LIBSTORE.commit(async readAt => {
-        const ix = (await readAt("index.json")) || { bee: "library-index", v: 1, items: [] };
-        ix.items = ix.items.filter(x => !made.some(m => m.ix.id === x.id)).concat(made.map(m => m.ix)); ix.updatedAt = now;
-        const files = { "index.json": ix }; made.forEach(m => { files["q/" + m.E.id + ".json"] = m.E; }); return files;
-      }, `Library: ${ME.name} shares ${made.length} question${made.length === 1 ? "" : "s"}`);
-      INDEX = saved["index.json"].items; made.forEach(m => { FULL[m.E.id] = Promise.resolve(m.E); });
-      made.forEach(m => m.u.items.forEach(it => { it.lib = { id: m.E.id, shared: true, at: Date.now() }; }));
-      changed(); $("#libShareModal").classList.remove("open"); drawAcct();
+      await BACK.share(made);
+      made.forEach(m => { delete FULL[m.E.id]; m.u.items.forEach(it => { it.lib = { id: m.E.id, shared: true, at: Date.now() }; }); });
+      changed(); $("#libShareModal").classList.remove("open"); refreshAcct();
       toast(`📤 Shared ${made.length} ${made.length === 1 ? "question" : "questions"} with the library. ${release ? "Visible after " + SH.date + ", once approved." : "They're waiting for review."}` + (before > after + 50e3 ? ` Pictures made smaller: ${Math.round(before * .75 / 1024)} → ${Math.round(after * .75 / 1024)} KB.` : ""), 7000);
     }catch(e){
-      toast("⚠️ Sharing stopped: " + e.message + (made.length ? ` (${made.length} saved before it stopped)` : ""), 8000);
+      toast("⚠️ Sharing stopped: " + e.message, 8000);
     }finally{ SH.busy = false; if($("#libShareModal").classList.contains("open")) drawShare(); }
   };
   $("#libShKeyAdd").onclick = () => { const k = $("#libShKey").value.trim(); if(!k) return; ME.key = k; saveMe(); drawAcct(); drawShare(); toast("Key saved in this browser. You can share now."); };
   document.querySelectorAll("[data-libshare]").forEach(b => b.onclick = () => { $("#dlMenu").classList.add("hidden"); openShare(); });
   $("#libDlCol").classList.remove("hidden");
 
-
-  /* ================= 📝 Review, ⚠ reports and ⚙️ settings ================= */
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  function needKey(){ if(ME && ME.key) return false; toast("🔑 Saving to the test library needs your GitHub key: Sign out, then sign in again with the key.", 6000); return true; }
-  async function updateEntry(id, fn, msg){
-    const saved = await LIBSTORE.commit(async readAt => {
-      const E = await readAt("q/" + id + ".json"); if(!E) throw new Error("This question is no longer in the library.");
-      fn(E); E.updatedAt = new Date().toISOString();
-      const ix = await readAt("index.json"), x = ix.items.find(i => i.id === id);
-      if(x) Object.assign(x, { status: E.status, reports: (E.reports || []).length, note: E.note || "", reviewedBy: E.reviewedBy || "" });
-      ix.updatedAt = E.updatedAt;
-      return { ["q/" + id + ".json"]: E, "index.json": ix };
-    }, msg);
-    const E = saved["q/" + id + ".json"]; FULL[id] = Promise.resolve(E); INDEX = saved["index.json"].items;
-    return E;
-  }
+  /* ======================= 📝 Review, ⚠ reports and ⚙️ settings ======================= */
+  function needKey(){ if(canSave()) return false; toast("🔑 Saving to the test library needs your GitHub key: Sign out, then sign in again with the key.", 6000); return true; }
+  async function updateEntry(id, fn, msg){ const E = await BACK.update(id, fn, msg); FULL[id] = Promise.resolve(E); return E; }
 
   /* ⚠ Report a mistake (any teacher; two different teachers → hidden until a reviewer looks) */
   let REP = null;
   function reportMistake(id){
     if(!ME) return signIn(() => reportMistake(id));
-    const e = INDEX.find(x => x.id === id); if(!e) return;
+    const e = SHOWN.find(x => x.id === id); if(!e) return;
     REP = id; $("#libRepWhat").textContent = e.preview.slice(0, 140); $("#libRepNote").value = ""; openModal("#libRepModal"); setTimeout(() => $("#libRepNote").focus(), 50);
   }
   $("#libRepGo").onclick = async () => {
@@ -564,47 +835,33 @@ if(LIB) (() => {
         E.reports = (E.reports || []).filter(r => r.by !== ME.id).concat({ by: ME.id, name: ME.name, note, at: new Date().toISOString() });
         if(new Set(E.reports.map(r => r.by)).size >= 2 && E.status === "approved") E.status = "hidden";
       }, `Library: ${ME.name} reports a mistake in ${REP}`);
-      $("#libRepModal").classList.remove("open"); drawAcct(); if(!$("#libPane").classList.contains("hidden")) draw();
+      $("#libRepModal").classList.remove("open"); refreshAcct(); if(!$("#libPane").classList.contains("hidden")) draw();
       toast(E.status === "hidden" ? "Thanks. Two teachers have now reported this question, so it's hidden until a reviewer checks it." : "Thanks. The reviewer for " + E.tags.subject + " will look at it.", 6000);
     }catch(err){ toast("⚠️ " + err.message, 6000); }
     finally{ $("#libRepGo").disabled = false; }
   };
 
   /* 📝 the review queue */
-  const RV = { tab: "pending", open: {} };
-  function revLists(){
-    const mine = e => canReview(e, ME.id);
-    return {
-      pending: INDEX.filter(e => e.status === "pending" && mine(e)),
-      reported: INDEX.filter(e => (e.status === "hidden" || e.reports) && e.status !== "removed" && e.status !== "returned" && mine(e)),
-      returned: INDEX.filter(e => e.status === "returned" && mine(e)),
-      approved: INDEX.filter(e => e.status === "approved" && mine(e)).sort((a, b) => String(b.reviewedAt || b.createdAt).localeCompare(String(a.reviewedAt || a.createdAt))).slice(0, 40)
-    };
-  }
+  const RV = { tab: "pending", L: null };
   async function openReview(){
     if(!ME) return signIn(openReview);
     try{ await loadAll(true); }catch(e){ return toast("⚠️ " + e.message, 6000); }
-    openModal("#libRevModal"); drawReview();
+    openModal("#libRevModal"); $("#libRevList").innerHTML = `<div class="lib-empty">Loading…</div>`; await loadQueue(); drawReview();
   }
-  function drawReview(){
-    const L = revLists(), subs = isAdmin(ME.id) ? "all subjects (admin)" : revSubjects(ME.id).join(", ");
+  async function loadQueue(){
+    const Q = await BACK.queue(), mine = e => canReview(e, ME.id);
+    RV.L = { pending: Q.pending.filter(mine), reported: Q.reported.filter(mine), returned: Q.returned.filter(mine), approved: Q.approved.filter(mine) };
+  }
+  const POOLS = {};
+  async function drawReview(){
+    const L = RV.L, subs = isAdmin(ME.id) ? "all subjects (admin)" : revSubjects(ME.id).join(", ");
     $("#libRevWho").textContent = `${ME.name} · ${subs}`;
-    $("#libRevTabs").innerHTML = [["pending", "Waiting"], ["reported", "Reported"], ["returned", "Sent back"], ["approved", "Approved"]].map(([k, lab]) =>
+    $("#libRevTabs").innerHTML = [["pending", "Waiting"], ["reported", "Reported"], ["returned", "Sent back"], ["approved", "Approved (30 days)"]].map(([k, lab]) =>
       `<button type="button" class="lib-rtab${RV.tab === k ? " on" : ""}" data-rt="${k}">${lab} <span class="lib-rn${k === "pending" || k === "reported" ? (L[k].length ? " hot" : "") : ""}">${L[k].length}</span></button>`).join("");
-    $("#libRevKey").classList.toggle("hidden", !!ME.key);
+    $("#libRevKey").classList.toggle("hidden", canSave());
     const list = L[RV.tab];
-    if(!list.length){ $("#libRevList").innerHTML = `<div class="lib-empty">${{ pending: "Nothing is waiting for review. 🎉", reported: "No reported questions.", returned: "No questions are waiting for their authors.", approved: "Nothing approved yet." }[RV.tab]}</div>`; return; }
-    const approved = INDEX.filter(x => x.status === "approved");
+    if(!list.length){ $("#libRevList").innerHTML = `<div class="lib-empty">${{ pending: "Nothing is waiting for review. 🎉", reported: "No reported questions.", returned: "No questions are waiting for their authors.", approved: "Nothing approved in the last 30 days." }[RV.tab]}</div>`; return; }
     $("#libRevList").innerHTML = list.map(e => {
-      const W = words(e.words), sim = approved.filter(x => x.id !== e.id).map(x => ({ x, s: jaccard(W, words(x.words)) })).filter(o => o.s >= .45).sort((a, b) => b.s - a.s).slice(0, 2);
-      const dup = approved.find(x => x.id !== e.id && x.fp === e.fp);
-      const notes = [
-        dup ? `<div class="lib-ck block">= Exactly the same as an approved question: “${esc(dup.preview.slice(0, 90))}”</div>` : "",
-        sim.map(o => `<div class="lib-ck decide">≈ ${Math.round(o.s * 100)}% like an approved question: “${esc(o.x.preview.slice(0, 90))}”</div>`).join(""),
-        e.variantOf ? `<div class="lib-ck info">Shared as a variant of another library question.</div>` : "",
-        e.releaseAt && new Date(e.releaseAt) > new Date() ? `<div class="lib-ck warn">🔒 Other teachers see it only after ${esc(e.releaseAt.slice(0, 10))} (the exam date).</div>` : "",
-        e.status === "returned" && e.note ? `<div class="lib-ck warn">✍️ Sent back by ${esc(e.reviewedBy || "a reviewer")}: “${esc(e.note)}”</div>` : ""
-      ].join("");
       const btns = {
         pending: `<button type="button" class="btn primary" data-act="approve">✓ Approve</button><button type="button" class="btn" data-act="back">✍️ Send back with a note</button><button type="button" class="btn danger" data-act="remove">Remove</button>`,
         reported: `<button type="button" class="btn primary" data-act="restore">✓ It's fine: restore</button><button type="button" class="btn" data-act="back">✍️ Send back to the author</button><button type="button" class="btn danger" data-act="remove">Remove</button>`,
@@ -613,18 +870,32 @@ if(LIB) (() => {
       }[RV.tab];
       return `<article class="lib-card lib-rev" data-rid="${e.id}">
         <div class="lib-tags"><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
-        ${(RV.tab === "reported" ? `<div class="lib-reps" data-reps="${e.id}">Loading the reports…</div>` : "")}
-        ${notes}
+        ${(RV.tab === "reported" ? `<div class="lib-reps">Loading the reports…</div>` : "")}
+        <div class="lib-notes">${[
+          e.variantOf ? `<div class="lib-ck info">Shared as a variant of another library question.</div>` : "",
+          e.releaseAt && new Date(e.releaseAt) > new Date() ? `<div class="lib-ck warn">🔒 Other teachers see it only after ${esc(String(e.releaseAt).slice(0, 10))} (the exam date).</div>` : "",
+          e.status === "returned" && e.note ? `<div class="lib-ck warn">✍️ Sent back by ${esc(e.reviewedBy || "a reviewer")}: “${esc(e.note)}”</div>` : ""].join("")}</div>
         <div class="lib-body"><div class="lib-pv">${esc(e.preview)}</div></div>
         <div class="lib-backbox hidden"><textarea class="lib-in" rows="2" placeholder="What should the author fix? e.g. The answer key says B but it should be C."></textarea><button type="button" class="btn primary" data-act="backgo">Send back</button></div>
         <div class="lib-rbtns">${btns}</div>
       </article>`;
     }).join("");
-    list.forEach(e => entry(e.id).then(E => {
-      const c = $("#libRevList").querySelector(`[data-rid="${e.id}"]`); if(!c || !E) return;
-      c.querySelector(".lib-body").innerHTML = entryHTML(E, true);
-      const r = c.querySelector(".lib-reps"); if(r) r.innerHTML = (E.reports || []).map(x => `<div class="lib-ck block">⚠ ${esc(x.name)}: “${esc(x.note)}”</div>`).join("") || "";
-    }).catch(() => {}));
+    list.forEach(e => {
+      entry(e.id).then(E => {
+        const c = $("#libRevList").querySelector(`[data-rid="${e.id}"]`); if(!c || !E) return;
+        c.querySelector(".lib-body").innerHTML = entryHTML(E, true);
+        const r = c.querySelector(".lib-reps"); if(r) r.innerHTML = (E.reports || []).map(x => `<div class="lib-ck block">⚠ ${esc(x.name)}: “${esc(x.note)}”</div>`).join("") || "";
+      }).catch(() => {});
+      // duplicates / similar questions: only among approved questions of the same course
+      const k = e.course || ("s:" + e.subject); if(!POOLS[k]) POOLS[k] = BACK.pool(e.course, e.subject).catch(() => []);
+      POOLS[k].then(pool => {
+        const c = $("#libRevList").querySelector(`[data-rid="${e.id}"] .lib-notes`); if(!c) return;
+        const ap = pool.filter(x => x.status === "approved" && x.id !== e.id), W = words(e.words);
+        const dup = ap.find(x => x.fp === e.fp), sim = ap.map(x => ({ x, s: jaccard(W, words(x.words)) })).filter(o => o.s >= .45).sort((a, b) => b.s - a.s).slice(0, 2);
+        c.insertAdjacentHTML("afterbegin", (dup ? `<div class="lib-ck block">= Exactly the same as an approved question: “${esc(dup.preview.slice(0, 90))}”</div>` : "")
+          + sim.filter(o => !dup || o.x.id !== dup.id).map(o => `<div class="lib-ck decide">≈ ${Math.round(o.s * 100)}% like an approved question: “${esc(o.x.preview.slice(0, 90))}”</div>`).join(""));
+      });
+    });
   }
   $("#libRevModal").addEventListener("click", async e => {
     const t = e.target.closest("[data-rt]"); if(t){ RV.tab = t.dataset.rt; drawReview(); return; }
@@ -645,18 +916,18 @@ if(LIB) (() => {
         if(act === "remove") E.status = "removed";
         E.reviewedBy = ME.name; E.reviewedAt = now;
       }, `Library: ${ME.name} ${{ approve: "approves", restore: "restores", backgo: "sends back", remove: "removes" }[act]} ${id}`);
-      const x = INDEX.find(i => i.id === id); if(x) x.reviewedAt = now;
       toast({ approve: "✓ Approved: teachers can now find it.", restore: "✓ Restored: the reports are cleared.", backgo: "✍️ Sent back: the author sees your note in My shared questions.", remove: "Removed from the library." }[act], 4500);
-      drawReview(); drawAcct();
+      await loadQueue(); drawReview(); refreshAcct();
     }catch(err){ toast("⚠️ " + err.message, 6000); card.querySelectorAll("button").forEach(b => { b.disabled = false; }); }
   });
 
   /* ⚙️ Library settings: Jishnu (admin) assigns the reviewers of each subject */
-  let DRAFT = null;
+  let DRAFT = null, WAIT = {};
   async function openSettings(){
     if(!ME || !isAdmin(ME.id)) return toast("Only the admin can change the library settings.");
     try{ await loadAll(true); }catch(e){ return toast("⚠️ " + e.message, 6000); }
     DRAFT = JSON.parse(JSON.stringify(SET)); DRAFT.reviewers = DRAFT.reviewers || {};
+    WAIT = {}; (await BACK.pending().catch(() => [])).filter(e => e.status === "pending").forEach(e => { WAIT[e.subject] = (WAIT[e.subject] || 0) + 1; });
     openModal("#libSetModal"); drawSettings();
   }
   function drawSettings(){
@@ -667,14 +938,15 @@ if(LIB) (() => {
     $("#libSetWarn").innerHTML = none.length ? `⚠️ No reviewer yet for <b>${esc(none.join(", "))}</b>: questions in these subjects go to the admin.` : "";
     $("#libSetWarn").classList.toggle("hidden", !none.length);
     $("#libSetBody").innerHTML = names.map(n => {
-      const R = DRAFT.reviewers[n] || { reviewers: [], backup: "" }, wait = INDEX.filter(e => e.subject === n && e.status === "pending").length;
+      const R = DRAFT.reviewers[n] || { reviewers: [], backup: "" }, wait = WAIT[n] || 0;
       return `<tr data-sub="${esc(n)}"><th scope="row">${esc(n)}</th><td>${span(subj[n])}</td>
         <td><div class="lib-revs">${(R.reviewers || []).map(id => `<span class="lib-pill">${esc(personName(id))}<button type="button" aria-label="Remove ${esc(personName(id))}" data-rm="${esc(id)}">×</button></span>`).join("") || `<span class="lib-none">None</span>`}
           <select class="lib-in lib-addrev" aria-label="Add a reviewer for ${esc(n)}"><option value="">＋ Add…</option>${people.filter(p => !(R.reviewers || []).includes(p.id)).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></div></td>
         <td><select class="lib-in lib-backup" aria-label="Backup reviewer for ${esc(n)}"><option value="">Admin</option>${people.map(p => `<option value="${esc(p.id)}"${R.backup === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></td>
         <td class="${wait ? "lib-hotc" : ""}">${wait}</td></tr>`;
     }).join("");
-    $("#libSetKey").classList.toggle("hidden", !!ME.key);
+    $("#libSetKey").classList.toggle("hidden", canSave());
+    $("#libSetPeople").classList.toggle("hidden", MODE !== "sharepoint");
   }
   $("#libSetModal").addEventListener("change", e => {
     const tr = e.target.closest("[data-sub]"); if(!tr) return; const n = tr.dataset.sub, R = DRAFT.reviewers[n] = DRAFT.reviewers[n] || { reviewers: [], backup: "" };
@@ -684,17 +956,23 @@ if(LIB) (() => {
   $("#libSetModal").addEventListener("click", e => {
     const rm = e.target.closest("[data-rm]"); if(rm){ const n = rm.closest("[data-sub]").dataset.sub; DRAFT.reviewers[n].reviewers = DRAFT.reviewers[n].reviewers.filter(x => x !== rm.dataset.rm); drawSettings(); return; }
     if(e.target.id === "libSetKeyAdd"){ const k = $("#libSetKeyIn").value.trim(); if(k){ ME.key = k; saveMe(); drawSettings(); toast("Key saved in this browser."); } }
+    if(e.target.id === "libSetAddPerson"){   // SharePoint: add a teacher by school email, even before they first sign in
+      const em = $("#libSetEmail").value.trim().toLowerCase(), nm = $("#libSetName").value.trim();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast("Type the teacher's school email address.");
+      if(!(DRAFT.people || []).some(p => p.id === em)) DRAFT.people = (DRAFT.people || []).concat({ id: em, name: nm || em });
+      $("#libSetEmail").value = ""; $("#libSetName").value = ""; drawSettings(); toast("Added. You can now choose them as a reviewer.");
+    }
   });
   $("#libSetSave").onclick = async () => {
     if(needKey()) return;
     $("#libSetSave").disabled = true;
     try{ DRAFT.updatedAt = new Date().toISOString(); DRAFT.updatedBy = ME.id;
-      const d = DRAFT; await LIBSTORE.commit(async () => ({ "settings.json": d }), `Library settings: reviewers updated by ${ME.name}`); SET = d; DRAFT = null;
-      $("#libSetModal").classList.remove("open"); drawAcct(); toast("⚙️ Reviewers saved.");
+      const d = DRAFT; await BACK.saveSettings(d); SET = d; DRAFT = null;
+      $("#libSetModal").classList.remove("open"); refreshAcct(); toast("⚙️ Reviewers saved.");
     }catch(err){ toast("⚠️ " + err.message, 6000); }
     finally{ $("#libSetSave").disabled = false; }
   };
 
   drawAcct();
-  loadAll().then(drawAcct).catch(() => {});
+  loadAll().then(refreshAcct).catch(() => {});
 })();
