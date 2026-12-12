@@ -20,7 +20,7 @@
  },
  "status": "approved",
  "createdAt": "2026-11-06T10:00:00Z",
- "updatedAt": "2026-12-12T20:01:23.914Z",
+ "updatedAt": "2026-12-12T20:01:33.429Z",
  "fp": "a6aabe58-26",
  "variantOf": null,
  "usedIn": 0,
@@ -36,5 +36,5 @@
  ],
  "note": "",
  "reviewedBy": "Jishnu Suresh",
- "reviewedAt": "2026-12-12T20:01:23.345Z"
+ "reviewedAt": "2026-12-12T20:01:33.202Z"
 }
