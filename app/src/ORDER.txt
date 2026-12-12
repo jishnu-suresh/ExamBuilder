@@ -17,5 +17,6 @@
 65_student_version.js
 66_speech.js
 67_voice_recorder.js
+68_library.js
 70_events_and_start.js
 99_end.html

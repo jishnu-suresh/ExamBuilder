@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Builds the TEST copy of BEE (library branch) into another folder, for jishnu-suresh.github.io/ExamBuilder-test/.
+   Usage:  python3 build/build.py && python3 build/build_test.py ../exambuilder-test
+
+The test copy lives on the same web address (jishnu-suresh.github.io) as the live BEE, so browsers would
+share saved data between them. To keep the live BEE safe while exams run, the test copy:
+  - keeps everything it saves under its own names ("beeTEST:" in front), so it never reads or overwrites
+    a teacher's real autosave, codes or settings
+  - has no offline mode / install (no service worker, no manifest)
+  - does not see the live BEE's "open in another tab" messages
+  - shows a red TEST banner, and switches the 📚 Library on (window.BEE_LIB)."""
+import os, re, shutil, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "docs")
+DST = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "..", "exambuilder-test"))
+assert os.path.isdir(os.path.join(DST, ".git")), "the target must be the ExamBuilder-test clone: " + DST
+assert os.path.realpath(DST) != os.path.realpath(ROOT), "refusing to build the test copy into ExamBuilder itself"
+
+SHIM = r"""<script>
+/* 🧪 BEE TEST COPY: keeps its saved data apart from the live BEE on the same site */
+(function(){
+  var P = "beeTEST:", ls = window.localStorage;
+  var shim = {
+    getItem: function(k){ return ls.getItem(P + k); },
+    setItem: function(k, v){ return ls.setItem(P + k, v); },
+    removeItem: function(k){ return ls.removeItem(P + k); },
+    clear: function(){ Object.keys(ls).forEach(function(k){ if(k.indexOf(P) === 0) ls.removeItem(k); }); },
+    key: function(i){ var ks = Object.keys(ls).filter(function(k){ return k.indexOf(P) === 0; }); return ks[i] ? ks[i].slice(P.length) : null; },
+    get length(){ return Object.keys(ls).filter(function(k){ return k.indexOf(P) === 0; }).length; }
+  };
+  try{ Object.defineProperty(window, "localStorage", { configurable: true, get: function(){ return shim; } }); }catch(e){}
+  var idb = window.indexedDB;
+  if(idb){
+    var open = idb.open.bind(idb), del = idb.deleteDatabase.bind(idb);
+    idb.open = function(n, v){ return v === undefined ? open(P + n) : open(P + n, v); };
+    idb.deleteDatabase = function(n){ return del(P + n); };
+  }
+  if(window.BroadcastChannel){ var BC = window.BroadcastChannel; window.BroadcastChannel = function(n){ return new BC(P + n); }; window.BroadcastChannel.prototype = BC.prototype; }
+  window.BEE_LIB = { owner: "jishnu-suresh", repo: "ExamBuilder", branch: "library-data" };
+})();
+</script>"""
+BANNER = ('<div style="background:#B4452F;color:#fff;text-align:center;font:600 13px/1.4 system-ui,sans-serif;padding:5px 12px">'
+          '🧪 TEST VERSION of BEE · the 📚 Library is public for now: use made-up questions only · do not use this copy for real exams. '
+          '<a href="https://jishnu-suresh.github.io/ExamBuilder/" style="color:#fff">Live BEE →</a></div>')
+
+# copy docs/ → DST (keeping DST/.git and DST/README.md)
+for n in os.listdir(DST):
+    if n in (".git", "README.md"): continue
+    p = os.path.join(DST, n); shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+for n in os.listdir(SRC):
+    s, d = os.path.join(SRC, n), os.path.join(DST, n)
+    shutil.copytree(s, d) if os.path.isdir(s) else shutil.copy(s, d)
+for n in ("sw.js", "manifest.webmanifest"):
+    if os.path.exists(os.path.join(DST, n)): os.remove(os.path.join(DST, n))
+
+ix = os.path.join(DST, "index.html"); h = open(ix, encoding="utf-8").read()
+def rep(a, b, count=1):
+    global h
+    assert h.count(a) >= 1, a[:60]; h = h.replace(a, b, count)
+rep("<head>", "<head>\n" + SHIM)                                        # first thing that runs
+h = re.sub(r'<link rel="manifest"[^>]*>\s*', "", h)
+rep('if("serviceWorker" in navigator){', 'if(false){   /* 🧪 test copy: no offline mode */')
+h = re.sub(r"<title>(.*?)</title>", r"<title>🧪 TEST · \1</title>", h, count=1)
+h = re.sub(r"(<body[^>]*>)", r"\1\n" + BANNER.replace("\\", "\\\\"), h, count=1)
+open(ix, "w", encoding="utf-8").write(h)
+open(os.path.join(DST, ".nojekyll"), "w").close()
+print("test copy written to", DST)

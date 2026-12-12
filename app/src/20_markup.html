@@ -36,6 +36,10 @@
         <button data-dl="answers" class="beta-only adv"><b>📥 Student answers</b><span>Sealed answer files → PDFs to mark</span></button></div>
     </div>
   </span>
+  <span class="lib-acct hidden" id="libAcct">
+    <button class="btn sm lib-acct-btn" id="libAcctBtn" aria-haspopup="menu"><span class="lib-av">?</span><span class="lbl">Sign in</span></button>
+    <div class="qmenu-pop right lib-menu hidden" id="libMenu" role="menu"></div>
+  </span>
 </header>
 
 <div class="save-banner tabs-banner hidden" id="tabsBanner" role="alert"><span>⚠️ <b>BEE is open in another tab or window too.</b> Two open copies can overwrite each other's work: save there, then close one of them.</span><button class="btn sm" id="tabsBannerOk">Got it</button></div>
@@ -146,6 +150,7 @@
             <button type="button" class="qm-item open-prompt" data-p="ixl">🧮 IXL printed worksheet</button>
           </div>
         </details>
+        <button class="tile-add lib-tile hidden" id="tileLib" title="Add questions shared by other teachers (school question bank)"><span class="ic">📚</span><b>From library</b><span class="lib-new">TEST</span></button>
       </div>
       <!-- the add buttons live in the bar under the list; these hidden ones keep their keyboard / menu hooks -->
       <div class="hidden" aria-hidden="true">
@@ -182,6 +187,27 @@
       <button class="btn sm" id="pvHide" title="Hide the preview (more room for typing)">⇥</button>
     </div>
     <div id="pv" class="pv" aria-label="PDF preview"><div class="pv-empty">Preparing preview…</div></div>
+    <div class="lib-pane hidden" id="libPane" aria-label="Question library">
+      <div class="lib-head"><span class="ic" aria-hidden="true">📚</span><h2>Library</h2><span class="lib-sub">school question bank · test version</span><button type="button" class="btn sm" id="libClose">✕ Back to preview</button></div>
+      <div class="lib-filters">
+        <input type="search" id="libQ" class="lib-in" placeholder="Search words or a standard, e.g. 8.EE" aria-label="Search the library">
+        <div class="lib-row"><span class="lib-cap">Grades</span><span id="libGrades" class="lib-chips"></span></div>
+        <div class="lib-sels"><select id="libSubj" class="lib-in" aria-label="Subject"></select><select id="libCourse" class="lib-in" aria-label="Course"></select><select id="libType" class="lib-in" aria-label="Question type"></select></div>
+        <div class="lib-row"><span class="lib-cap">Difficulty</span><span id="libDiff" class="lib-chips"></span><button type="button" class="lib-link adv" id="libMoreBtn">More filters ▾</button></div>
+        <div class="lib-morebox hidden adv" id="libMore">
+          <div class="lib-row"><span class="lib-cap">Standard</span><input id="libStd" class="lib-in lib-std" placeholder="e.g. 8.EE or MS-LS1" aria-label="Standard starts with"></div>
+          <div class="lib-row"><span class="lib-cap">Depth</span><span id="libDok" class="lib-chips"></span></div>
+          <div class="lib-row"><label><input type="checkbox" id="libPending"> Include questions waiting for review</label><label><input type="checkbox" id="libMine"> Only mine</label></div>
+        </div>
+      </div>
+      <div class="lib-count" id="libCount"></div>
+      <div class="lib-list" id="libList"></div>
+      <div class="lib-foot hidden" id="libFoot">
+        <b>🧺 Basket: <span id="libBasketN">0</span></b><span class="hint">Insert</span><select id="libWhere" class="lib-in lib-where" aria-label="Where to insert"></select>
+        <button type="button" class="btn sm" id="libClear">Empty</button><button type="button" class="btn primary" id="libInsert">Insert</button>
+        <span class="hint lib-copies">Questions come in as copies: your edits never change the library.</span>
+      </div>
+    </div>
   </aside>
 </main>
 <button type="button" class="btn pv-show" id="pvShow" title="Show the preview again">◧ Preview</button>
@@ -190,6 +216,17 @@
 <input type="file" id="logoIn" accept="image/*" class="hidden">
 <input type="file" id="projIn" accept=".json,application/json" class="hidden">
 
+<div class="modal" id="libSignModal">
+  <div class="box" style="max-width:520px">
+    <h3>📚 Sign in to the library <span class="lib-tag p">TEST</span></h3>
+    <p class="hint">In the real version this is <b>Sign in with Microsoft</b> (your school account). For testing, pick who you want to be:</p>
+    <div id="libUsers" class="lib-users"></div>
+    <label class="lib-keyl"><b>GitHub key</b> <span class="hint">(optional, only needed to <b>share</b> questions into the test library)</span>
+      <input type="password" id="libKey" class="lib-in" autocomplete="off" placeholder="github_pat_…"></label>
+    <p class="hint">The key stays in this browser only. Leave it empty to browse and add questions.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;display:flex"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libSignGo">Sign in</button></div>
+  </div>
+</div>
 <div class="modal" id="pasteModal">
   <div class="box">
     <h3>Paste questions from your AI (or any text)</h3>
