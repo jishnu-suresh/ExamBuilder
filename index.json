@@ -1,7 +1,7 @@
 {
  "bee": "library-index",
  "v": 1,
- "updatedAt": "2026-12-12T20:17:23.619Z",
+ "updatedAt": "2026-12-12T22:02:06.831Z",
  "items": [
   {
    "id": "L3e8s",
@@ -794,6 +794,32 @@
    "pic": false,
    "preview": "$\\frac{3}{5}\\times 45 = $ ________",
    "words": "frac 3 5 times 45"
+  },
+  {
+   "id": "Lmxkymwz3r0n",
+   "grade": "Grade 6",
+   "subject": "Mathematics",
+   "discipline": "",
+   "course": "Mathematics",
+   "unit": "Order of operations",
+   "standard": "",
+   "type": "fill",
+   "difficulty": "easy",
+   "dok": "",
+   "author": {
+    "id": "jsuresh",
+    "name": "Jishnu Suresh"
+   },
+   "status": "pending",
+   "releaseAt": null,
+   "createdAt": "2026-12-12T22:02:06.830Z",
+   "fp": "7a77e7f8-e",
+   "usedIn": 0,
+   "variantOf": "Lmxktlf4qskv",
+   "n": 1,
+   "pic": false,
+   "preview": "$25 - 4\\times 5 + 3 = $ ________",
+   "words": "25 4 times 5 3"
   }
  ]
 }

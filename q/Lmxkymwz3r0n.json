@@ -1,0 +1,38 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "Lmxkymwz3r0n",
+ "tags": {
+  "grade": "Grade 6",
+  "subject": "Mathematics",
+  "discipline": "",
+  "course": "Mathematics",
+  "unit": "Order of operations",
+  "standard": "",
+  "type": "fill",
+  "difficulty": "easy",
+  "dok": ""
+ },
+ "author": {
+  "id": "jsuresh",
+  "name": "Jishnu Suresh"
+ },
+ "status": "pending",
+ "releaseAt": null,
+ "createdAt": "2026-12-12T22:02:06.830Z",
+ "updatedAt": "2026-12-12T22:02:06.830Z",
+ "fp": "7a77e7f8-e",
+ "variantOf": "Lmxktlf4qskv",
+ "usedIn": 0,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "$25 - 4\\times 5 + 3 = $ ________",
+   "marks": "1",
+   "lines": "",
+   "width": "half",
+   "answer": "8"
+  }
+ ]
+}
