@@ -1,0 +1,37 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3fbs",
+ "tags": {
+  "grade": "Grade 10",
+  "subject": "Science",
+  "discipline": "Chemistry",
+  "course": "Pre-AP Chemistry",
+  "unit": "Chemical reactions",
+  "standard": "HS-PS1-7",
+  "type": "short",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "drossi",
+  "name": "D. Rossi"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-02T10:00:00Z",
+ "updatedAt": "2026-11-02T10:00:00Z",
+ "fp": "70831753-44",
+ "variantOf": null,
+ "usedIn": 9,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Balance the equation for the combustion of methane: $\\ce{CH4 + O2 -> CO2 + H2O}$",
+   "marks": "2",
+   "lines": "2",
+   "answer": "$\\ce{CH4 + 2O2 -> CO2 + 2H2O}$"
+  }
+ ]
+}

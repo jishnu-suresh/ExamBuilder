@@ -1,0 +1,46 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3eas",
+ "tags": {
+  "grade": "Grade 6",
+  "subject": "Science",
+  "discipline": "Earth Science",
+  "course": "Earth Science",
+  "unit": "Weather and climate",
+  "standard": "MS-ESS2-5",
+  "type": "mcq",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "plambert",
+  "name": "P. Lambert"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-07T10:00:00Z",
+ "updatedAt": "2026-11-07T10:00:00Z",
+ "fp": "6a41b297-5c",
+ "variantOf": null,
+ "usedIn": 6,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Which instrument is used to measure air pressure?",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "Thermometer",
+    "Barometer",
+    "Anemometer",
+    "Rain gauge"
+   ],
+   "correct": [
+    1
+   ]
+  }
+ ]
+}

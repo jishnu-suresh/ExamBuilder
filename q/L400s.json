@@ -1,0 +1,38 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L400s",
+ "tags": {
+  "grade": "Grade 11",
+  "subject": "Mathematics",
+  "discipline": "",
+  "course": "AP Calculus AB",
+  "unit": "Integrals",
+  "standard": "",
+  "type": "short",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "amartin",
+  "name": "A. Martin"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-17T10:00:00Z",
+ "updatedAt": "2026-11-17T10:00:00Z",
+ "fp": "8cd2b2ab-4b",
+ "variantOf": null,
+ "usedIn": 5,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Evaluate the integral and give an exact answer.\n$$\\int_0^2 \\left(3x^2 + 1\\right)dx$$",
+   "marks": "4",
+   "lines": "6",
+   "space": "grid",
+   "answer": "$\\left[x^3 + x\\right]_0^2 = 8 + 2 = 10$"
+  }
+ ]
+}

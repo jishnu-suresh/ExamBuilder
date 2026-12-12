@@ -1,0 +1,44 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3ebs",
+ "tags": {
+  "grade": "Grade 6",
+  "subject": "English",
+  "discipline": "",
+  "course": "English",
+  "unit": "Grammar",
+  "standard": "L.6.1",
+  "type": "tf",
+  "difficulty": "easy",
+  "dok": 1,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "klee",
+  "name": "K. Lee"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-10T10:00:00Z",
+ "updatedAt": "2026-11-10T10:00:00Z",
+ "fp": "81242921-5b",
+ "variantOf": null,
+ "usedIn": 0,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "True or false: in the sentence “The tired dog slept,” the word *tired* is an adjective.",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "True",
+    "False"
+   ],
+   "correct": [
+    0
+   ]
+  }
+ ]
+}

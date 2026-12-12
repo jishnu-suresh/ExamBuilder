@@ -1,0 +1,47 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L401s",
+ "tags": {
+  "grade": "Grade 11",
+  "subject": "Mathematics",
+  "discipline": "",
+  "course": "AP Statistics",
+  "unit": "Probability",
+  "standard": "",
+  "type": "mcq",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "kosei",
+  "name": "K. Osei"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-20T10:00:00Z",
+ "updatedAt": "2026-11-20T10:00:00Z",
+ "fp": "a86b027e-6d",
+ "variantOf": null,
+ "usedIn": 7,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "A fair die is rolled twice. What is the probability of getting two sixes?",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "$\\frac{1}{6}$",
+    "$\\frac{1}{12}$",
+    "$\\frac{1}{36}$",
+    "$\\frac{2}{6}$"
+   ],
+   "correct": [
+    2
+   ],
+   "optCols": "4"
+  }
+ ]
+}

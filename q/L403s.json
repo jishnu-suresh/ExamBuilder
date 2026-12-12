@@ -1,0 +1,47 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L403s",
+ "tags": {
+  "grade": "Grade 11",
+  "subject": "Social Studies",
+  "discipline": "Psychology",
+  "course": "AP Psychology",
+  "unit": "Memory",
+  "standard": "",
+  "type": "mcq",
+  "difficulty": "easy",
+  "dok": 1,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "hbrooks",
+  "name": "H. Brooks"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-26T10:00:00Z",
+ "updatedAt": "2026-11-26T10:00:00Z",
+ "fp": "f1f0ec7f-7f",
+ "variantOf": null,
+ "usedIn": 0,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Which type of memory holds information for only a few seconds?",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "Long-term memory",
+    "Sensory memory",
+    "Procedural memory",
+    "Semantic memory"
+   ],
+   "correct": [
+    1
+   ],
+   "optCols": "2"
+  }
+ ]
+}

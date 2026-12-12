@@ -1,0 +1,37 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3f7s",
+ "tags": {
+  "grade": "Grade 9",
+  "subject": "Science",
+  "discipline": "Biology",
+  "course": "Pre-AP Biology",
+  "unit": "Genetics",
+  "standard": "HS-LS3-3",
+  "type": "short",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "nhaddad",
+  "name": "N. Haddad"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-18T10:00:00Z",
+ "updatedAt": "2026-11-18T10:00:00Z",
+ "fp": "88c0b511-65",
+ "variantOf": null,
+ "usedIn": 6,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Two pea plants with genotype $Tt$ are crossed. What fraction of the offspring is expected to be short ($tt$)?",
+   "marks": "2",
+   "lines": "3",
+   "answer": "$\\frac{1}{4}$ (one in four)"
+  }
+ ]
+}

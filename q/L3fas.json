@@ -1,0 +1,47 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3fas",
+ "tags": {
+  "grade": "Grade 9",
+  "subject": "Environmental Science",
+  "discipline": "",
+  "course": "AP Environmental Science",
+  "unit": "Energy",
+  "standard": "",
+  "type": "mcq",
+  "difficulty": "easy",
+  "dok": 1,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "plambert",
+  "name": "P. Lambert"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-27T10:00:00Z",
+ "updatedAt": "2026-11-27T10:00:00Z",
+ "fp": "f088eeb8-45",
+ "variantOf": null,
+ "usedIn": 10,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Which of these is a renewable energy source?",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "Coal",
+    "Natural gas",
+    "Wind",
+    "Oil"
+   ],
+   "correct": [
+    2
+   ],
+   "optCols": "4"
+  }
+ ]
+}

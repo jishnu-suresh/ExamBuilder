@@ -1,0 +1,37 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L404s",
+ "tags": {
+  "grade": "Grade 12",
+  "subject": "English",
+  "discipline": "",
+  "course": "British Literature",
+  "unit": "Poetry",
+  "standard": "RL.11-12.4",
+  "type": "short",
+  "difficulty": "medium",
+  "dok": 3,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "klee",
+  "name": "K. Lee"
+ },
+ "status": "pending",
+ "createdAt": "2026-11-01T10:00:00Z",
+ "updatedAt": "2026-11-01T10:00:00Z",
+ "fp": "3130e959-64",
+ "variantOf": null,
+ "usedIn": 0,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "In a poem of your choice from this unit, explain how the poet uses **one** image to show change over time.",
+   "marks": "4",
+   "lines": "6",
+   "answer": "Credit a clear image, its meaning, and a link to change."
+  }
+ ]
+}

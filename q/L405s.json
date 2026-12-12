@@ -1,0 +1,37 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L405s",
+ "tags": {
+  "grade": "Grade 12",
+  "subject": "Business",
+  "discipline": "",
+  "course": "AP Business with Personal Finance",
+  "unit": "Budgeting",
+  "standard": "",
+  "type": "short",
+  "difficulty": "easy",
+  "dok": 1,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "hbrooks",
+  "name": "H. Brooks"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-04T10:00:00Z",
+ "updatedAt": "2026-11-04T10:00:00Z",
+ "fp": "93890f69-53",
+ "variantOf": null,
+ "usedIn": 0,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Maya earns \\$1,200 a month and spends \\$950. What percentage of her income does she save?",
+   "marks": "2",
+   "lines": "2",
+   "answer": "$250 \\div 1200 \\approx 20.8\\%$"
+  }
+ ]
+}

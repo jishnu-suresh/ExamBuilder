@@ -1,0 +1,516 @@
+{
+ "bee": "curriculum",
+ "v": 1,
+ "year": "2026-27",
+ "source": "Subjects_by_Grade_2026-27.xlsx",
+ "types": [
+  {
+   "id": "mcq",
+   "label": "Multiple choice"
+  },
+  {
+   "id": "short",
+   "label": "Short answer"
+  },
+  {
+   "id": "long",
+   "label": "Long answer"
+  },
+  {
+   "id": "fill",
+   "label": "Fill in the blank"
+  },
+  {
+   "id": "tf",
+   "label": "True / False"
+  },
+  {
+   "id": "match",
+   "label": "Matching"
+  },
+  {
+   "id": "group",
+   "label": "Source + questions"
+  }
+ ],
+ "difficulty": [
+  "easy",
+  "medium",
+  "hard"
+ ],
+ "grades": [
+  {
+   "grade": "Grade 6",
+   "courses": [
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "English"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French"
+    },
+    {
+     "category": "Humanities",
+     "subject": "History",
+     "discipline": "",
+     "course": "History"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Mathematics"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Earth Science",
+     "course": "Earth Science"
+    }
+   ]
+  },
+  {
+   "grade": "Grade 7",
+   "courses": [
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "English"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French"
+    },
+    {
+     "category": "Humanities",
+     "subject": "History",
+     "discipline": "",
+     "course": "History"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Mathematics"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Life Science",
+     "course": "Life Science"
+    }
+   ]
+  },
+  {
+   "grade": "Grade 8",
+   "courses": [
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "English"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French"
+    },
+    {
+     "category": "Humanities",
+     "subject": "History",
+     "discipline": "",
+     "course": "History"
+    },
+    {
+     "category": "Humanities",
+     "subject": "Global Studies",
+     "discipline": "",
+     "course": "Global Studies"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Pre-Algebra"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Pre-AP Algebra 1"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Physical Science",
+     "course": "Physical Science"
+    }
+   ]
+  },
+  {
+   "grade": "Grade 9",
+   "courses": [
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "Pre-AP English 1"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "AP French"
+    },
+    {
+     "category": "Humanities",
+     "subject": "History",
+     "discipline": "",
+     "course": "Pre-AP World History and Geography"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Pre-AP Algebra 1"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Pre-AP Algebra 2"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Biology",
+     "course": "Pre-AP Biology"
+    },
+    {
+     "category": "STEM",
+     "subject": "Environmental Science",
+     "discipline": "",
+     "course": "AP Environmental Science"
+    }
+   ]
+  },
+  {
+   "grade": "Grade 10",
+   "courses": [
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "Pre-AP English 2"
+    },
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "English 10: AP Seminar"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "AP French Language and Culture"
+    },
+    {
+     "category": "Humanities",
+     "subject": "Social Studies",
+     "discipline": "Geography",
+     "course": "AP Human Geography"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Pre-AP Geometry with Statistics"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "AP Precalculus"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Applied Geometry"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Chemistry",
+     "course": "Pre-AP Chemistry"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Biology",
+     "course": "AP Biology"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Physics",
+     "course": "AP Physics 1"
+    },
+    {
+     "category": "STEM",
+     "subject": "Environmental Science",
+     "discipline": "",
+     "course": "AP Environmental Science"
+    },
+    {
+     "category": "STEM",
+     "subject": "Computer Science",
+     "discipline": "",
+     "course": "AP Cybersecurity"
+    }
+   ]
+  },
+  {
+   "grade": "Grade 11",
+   "courses": [
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "AP English Language and Composition"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "AP French Language and Culture"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French Culture / Art History"
+    },
+    {
+     "category": "Humanities",
+     "subject": "History",
+     "discipline": "",
+     "course": "AP European History"
+    },
+    {
+     "category": "Humanities",
+     "subject": "Social Studies",
+     "discipline": "Government and Politics",
+     "course": "AP Comparative Government and Politics"
+    },
+    {
+     "category": "Humanities",
+     "subject": "Social Studies",
+     "discipline": "Psychology",
+     "course": "AP Psychology"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Applied Mathematics"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "AP Precalculus"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "AP Calculus AB"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "AP Statistics"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Pre-AP Geometry with Statistics"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Applied Geometry"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Biology",
+     "course": "AP Biology"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Chemistry",
+     "course": "AP Chemistry"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Physics",
+     "course": "AP Physics 1"
+    },
+    {
+     "category": "STEM",
+     "subject": "Environmental Science",
+     "discipline": "",
+     "course": "AP Environmental Science"
+    },
+    {
+     "category": "STEM",
+     "subject": "Computer Science",
+     "discipline": "",
+     "course": "AP Cybersecurity"
+    },
+    {
+     "category": "Test Prep",
+     "subject": "SAT Prep",
+     "discipline": "",
+     "course": "SAT Prep"
+    }
+   ]
+  },
+  {
+   "grade": "Grade 12",
+   "courses": [
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "British Literature"
+    },
+    {
+     "category": "Languages",
+     "subject": "English",
+     "discipline": "",
+     "course": "AP English Literature and Composition"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "AP French Language and Culture"
+    },
+    {
+     "category": "Languages",
+     "subject": "French",
+     "discipline": "",
+     "course": "French Culture / Art History"
+    },
+    {
+     "category": "Humanities",
+     "subject": "Social Studies",
+     "discipline": "Government and Politics",
+     "course": "AP Comparative Government and Politics"
+    },
+    {
+     "category": "Humanities",
+     "subject": "Social Studies",
+     "discipline": "Psychology",
+     "course": "AP Psychology"
+    },
+    {
+     "category": "Humanities",
+     "subject": "Business",
+     "discipline": "",
+     "course": "AP Business with Personal Finance"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "Statistics"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "AP Calculus AB"
+    },
+    {
+     "category": "STEM",
+     "subject": "Mathematics",
+     "discipline": "",
+     "course": "AP Statistics"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Biology",
+     "course": "AP Biology"
+    },
+    {
+     "category": "STEM",
+     "subject": "Science",
+     "discipline": "Physics",
+     "course": "AP Physics 1"
+    },
+    {
+     "category": "STEM",
+     "subject": "Environmental Science",
+     "discipline": "",
+     "course": "AP Environmental Science"
+    },
+    {
+     "category": "STEM",
+     "subject": "Computer Science",
+     "discipline": "",
+     "course": "AP Computer Science Principles"
+    },
+    {
+     "category": "STEM",
+     "subject": "Computer Science",
+     "discipline": "",
+     "course": "AP Cybersecurity"
+    }
+   ]
+  }
+ ]
+}

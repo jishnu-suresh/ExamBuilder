@@ -1,0 +1,47 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3f4s",
+ "tags": {
+  "grade": "Grade 8",
+  "subject": "Science",
+  "discipline": "Physical Science",
+  "course": "Physical Science",
+  "unit": "Forces and motion",
+  "standard": "MS-PS2-2",
+  "type": "mcq",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "lfischer",
+  "name": "L. Fischer"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-09T10:00:00Z",
+ "updatedAt": "2026-11-09T10:00:00Z",
+ "fp": "9efd83d1-8d",
+ "variantOf": null,
+ "usedIn": 8,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "A force of $20\\,\\mathrm{N}$ acts on a mass of $4\\,\\mathrm{kg}$. What is its acceleration?",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "$0.2\\,\\mathrm{m/s^2}$",
+    "$5\\,\\mathrm{m/s^2}$",
+    "$24\\,\\mathrm{m/s^2}$",
+    "$80\\,\\mathrm{m/s^2}$"
+   ],
+   "correct": [
+    1
+   ],
+   "optCols": "4"
+  }
+ ]
+}

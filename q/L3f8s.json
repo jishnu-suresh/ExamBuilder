@@ -1,0 +1,46 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3f8s",
+ "tags": {
+  "grade": "Grade 9",
+  "subject": "Mathematics",
+  "discipline": "",
+  "course": "Pre-AP Algebra 1",
+  "unit": "Inequalities",
+  "standard": "A.REI.B.3",
+  "type": "mcq",
+  "difficulty": "hard",
+  "dok": 3,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "kosei",
+  "name": "K. Osei"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-21T10:00:00Z",
+ "updatedAt": "2026-11-21T10:00:00Z",
+ "fp": "d1f995e9-b2",
+ "variantOf": null,
+ "usedIn": 6,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "A phone plan costs \\$15 a month plus \\$0.10 per text. Which inequality shows the number of texts $t$ a student can send and stay under \\$25?",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "$15t + 0.10 < 25$",
+    "$15 + 0.10t < 25$",
+    "$0.10 + 15t > 25$",
+    "$15 + 0.10t > 25$"
+   ],
+   "correct": [
+    1
+   ]
+  }
+ ]
+}

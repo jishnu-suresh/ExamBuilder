@@ -1,0 +1,46 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3efs",
+ "tags": {
+  "grade": "Grade 7",
+  "subject": "Mathematics",
+  "discipline": "",
+  "course": "Mathematics",
+  "unit": "Proportional relationships",
+  "standard": "7.RP.A.2",
+  "type": "mcq",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "kosei",
+  "name": "K. Osei"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-22T10:00:00Z",
+ "updatedAt": "2026-11-22T10:00:00Z",
+ "fp": "9faa171d-7d",
+ "variantOf": null,
+ "usedIn": 3,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Which table shows a proportional relationship between $x$ and $y$?",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "x: 1, 2, 3 · y: 3, 6, 9",
+    "x: 1, 2, 3 · y: 2, 4, 7",
+    "x: 1, 2, 3 · y: 5, 6, 7",
+    "x: 1, 2, 3 · y: 1, 4, 9"
+   ],
+   "correct": [
+    0
+   ]
+  }
+ ]
+}

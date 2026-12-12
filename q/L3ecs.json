@@ -1,0 +1,47 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3ecs",
+ "tags": {
+  "grade": "Grade 7",
+  "subject": "Science",
+  "discipline": "Life Science",
+  "course": "Life Science",
+  "unit": "Cells",
+  "standard": "MS-LS1-2",
+  "type": "mcq",
+  "difficulty": "easy",
+  "dok": 1,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "nhaddad",
+  "name": "N. Haddad"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-13T10:00:00Z",
+ "updatedAt": "2026-11-13T10:00:00Z",
+ "fp": "adedfe3a-a8",
+ "variantOf": null,
+ "usedIn": 11,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "What is the main job of the cell membrane?",
+   "marks": "1",
+   "lines": "",
+   "mcq": "single",
+   "options": [
+    "To make food from sunlight",
+    "To control what enters and leaves the cell",
+    "To store genetic information",
+    "To release energy from food"
+   ],
+   "correct": [
+    1
+   ],
+   "optCols": "2"
+  }
+ ]
+}

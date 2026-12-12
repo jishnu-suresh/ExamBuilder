@@ -1,0 +1,37 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3f0s",
+ "tags": {
+  "grade": "Grade 7",
+  "subject": "History",
+  "discipline": "",
+  "course": "History",
+  "unit": "Ancient civilizations",
+  "standard": "",
+  "type": "short",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "mokafor",
+  "name": "M. Okafor"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-25T10:00:00Z",
+ "updatedAt": "2026-11-25T10:00:00Z",
+ "fp": "7df0389f-3e",
+ "variantOf": null,
+ "usedIn": 0,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Give **two** reasons why early civilizations grew up beside rivers.",
+   "marks": "2",
+   "lines": "3",
+   "answer": "Water for drinking and farming; fertile soil from floods; transport and trade."
+  }
+ ]
+}

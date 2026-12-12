@@ -1,0 +1,38 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3e9s",
+ "tags": {
+  "grade": "Grade 6",
+  "subject": "Mathematics",
+  "discipline": "",
+  "course": "Mathematics",
+  "unit": "Expressions",
+  "standard": "6.EE.A.2",
+  "type": "fill",
+  "difficulty": "easy",
+  "dok": 1,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "amartin",
+  "name": "A. Martin"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-04T10:00:00Z",
+ "updatedAt": "2026-11-04T10:00:00Z",
+ "fp": "ab494fa9-10",
+ "variantOf": null,
+ "usedIn": 4,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "If $n = 7$, then $3n + 4 = $ ________",
+   "marks": "1",
+   "lines": "",
+   "answer": "25",
+   "width": "half"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3eds",
+ "tags": {
+  "grade": "Grade 7",
+  "subject": "Science",
+  "discipline": "Life Science",
+  "course": "Life Science",
+  "unit": "Cells",
+  "standard": "MS-LS1-2",
+  "type": "short",
+  "difficulty": "medium",
+  "dok": 2,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "nhaddad",
+  "name": "N. Haddad"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-16T10:00:00Z",
+ "updatedAt": "2026-11-16T10:00:00Z",
+ "fp": "8634bb89-59",
+ "variantOf": null,
+ "usedIn": 7,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "Name **two** structures found in plant cells but not in animal cells, and give the job of each.",
+   "marks": "4",
+   "lines": "4",
+   "answer": "Cell wall: support and shape. Chloroplast: photosynthesis. (Large central vacuole: stores water also accepted.)"
+  }
+ ]
+}

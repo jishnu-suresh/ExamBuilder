@@ -1,0 +1,55 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "L3f9s",
+ "tags": {
+  "grade": "Grade 9",
+  "subject": "English",
+  "discipline": "",
+  "course": "Pre-AP English 1",
+  "unit": "Reading",
+  "standard": "RL.9-10.4",
+  "type": "group",
+  "difficulty": "medium",
+  "dok": 3,
+  "source": "Made-up test question"
+ },
+ "author": {
+  "id": "klee",
+  "name": "K. Lee"
+ },
+ "status": "approved",
+ "createdAt": "2026-11-24T10:00:00Z",
+ "updatedAt": "2026-11-24T10:00:00Z",
+ "fp": "da106fc6-21b",
+ "variantOf": null,
+ "usedIn": 2,
+ "reports": [],
+ "items": [
+  {
+   "type": "note",
+   "text": "Read the passage, then answer the questions that follow. *(Made-up passage written for testing.)*\nThe old ferry groaned against the pier as the evening tide came in. Mara counted the lights on the far shore — eleven, then twelve — and told herself that the last boat always left late. Behind her, the ticket office shutter rattled down with a sound like distant thunder."
+  },
+  {
+   "type": "q",
+   "text": "Find **one** word in the passage that shows the ferry is old.",
+   "marks": "1",
+   "lines": "1",
+   "answer": "groaned"
+  },
+  {
+   "type": "q",
+   "text": "Why does Mara count the lights? What does this suggest about how she feels?",
+   "marks": "3",
+   "lines": "4",
+   "answer": "She is waiting / passing time; suggests nervousness or impatience about missing the boat."
+  },
+  {
+   "type": "q",
+   "text": "How does the final sentence create a sense of tension?",
+   "marks": "3",
+   "lines": "4",
+   "answer": "The office closing suggests she may be too late; the simile 'like distant thunder' sounds threatening."
+  }
+ ]
+}
