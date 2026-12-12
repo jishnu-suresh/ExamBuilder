@@ -1,0 +1,98 @@
+{
+ "bee": "library-settings",
+ "v": 1,
+ "note": "TEST settings: made-up people",
+ "admins": [
+  "jsuresh"
+ ],
+ "people": [
+  {
+   "id": "jsuresh",
+   "name": "Jishnu Suresh"
+  },
+  {
+   "id": "klee",
+   "name": "K. Lee"
+  },
+  {
+   "id": "amartin",
+   "name": "A. Martin"
+  },
+  {
+   "id": "teacher",
+   "name": "Test Teacher"
+  },
+  {
+   "id": "kosei",
+   "name": "K. Osei"
+  },
+  {
+   "id": "plambert",
+   "name": "P. Lambert"
+  },
+  {
+   "id": "nhaddad",
+   "name": "N. Haddad"
+  },
+  {
+   "id": "mokafor",
+   "name": "M. Okafor"
+  },
+  {
+   "id": "lfischer",
+   "name": "L. Fischer"
+  },
+  {
+   "id": "cgirard",
+   "name": "C. Girard"
+  },
+  {
+   "id": "drossi",
+   "name": "D. Rossi"
+  },
+  {
+   "id": "tnguyen",
+   "name": "T. Nguyen"
+  },
+  {
+   "id": "hbrooks",
+   "name": "H. Brooks"
+  }
+ ],
+ "reviewers": {
+  "Mathematics": {
+   "reviewers": [
+    "amartin",
+    "kosei"
+   ],
+   "backup": "jsuresh"
+  },
+  "English": {
+   "reviewers": [
+    "klee"
+   ],
+   "backup": "tnguyen"
+  },
+  "Science": {
+   "reviewers": [
+    "nhaddad",
+    "lfischer"
+   ],
+   "backup": "drossi"
+  },
+  "French": {
+   "reviewers": [
+    "cgirard"
+   ],
+   "backup": "jsuresh"
+  },
+  "History": {
+   "reviewers": [
+    "mokafor"
+   ],
+   "backup": "jsuresh"
+  }
+ },
+ "updatedAt": "2026-12-12T20:00:00Z",
+ "updatedBy": "jsuresh"
+}
