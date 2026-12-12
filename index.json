@@ -1,7 +1,7 @@
 {
  "bee": "library-index",
  "v": 1,
- "updatedAt": "2026-12-12T20:01:33.429Z",
+ "updatedAt": "2026-12-12T20:11:15.384Z",
  "items": [
   {
    "id": "L3e8s",
@@ -244,14 +244,17 @@
     "id": "amartin",
     "name": "A. Martin"
    },
-   "status": "approved",
+   "status": "removed",
    "createdAt": "2026-11-28T10:00:00Z",
    "fp": "92bdf3dd-3f",
    "usedIn": 14,
    "n": 1,
    "pic": false,
    "preview": "Which expression is equivalent to $3^4 \\times 3^{-2}$?",
-   "words": "which expression is equivalent to 3 4 times 3 2 3 2 3 6 3 8 9 2"
+   "words": "which expression is equivalent to 3 4 times 3 2 3 2 3 6 3 8 9 2",
+   "reports": 0,
+   "note": "",
+   "reviewedBy": "Jishnu Suresh"
   },
   {
    "id": "L3f2s",
