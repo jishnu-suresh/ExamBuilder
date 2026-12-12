@@ -1,0 +1,39 @@
+{
+ "bee": "library-item",
+ "v": 1,
+ "id": "Lmxktlf4qskv",
+ "tags": {
+  "grade": "Grade 6",
+  "subject": "Mathematics",
+  "discipline": "",
+  "course": "Mathematics",
+  "unit": "",
+  "standard": "",
+  "type": "fill",
+  "difficulty": "easy",
+  "dok": 1,
+  "source": "My own work"
+ },
+ "author": {
+  "id": "jsuresh",
+  "name": "Jishnu Suresh"
+ },
+ "status": "pending",
+ "releaseAt": null,
+ "createdAt": "2026-12-12T19:40:58.969Z",
+ "updatedAt": "2026-12-12T19:40:58.969Z",
+ "fp": "d7aa22ec-11",
+ "variantOf": null,
+ "usedIn": 0,
+ "reports": [],
+ "items": [
+  {
+   "type": "q",
+   "text": "$\\frac{3}{5}\\times 45 = $ ________",
+   "marks": "1",
+   "lines": "",
+   "width": "half",
+   "answer": "27"
+  }
+ ]
+}
