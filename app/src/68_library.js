@@ -66,13 +66,14 @@ if(LIB) (() => {
   window.__beeLibStore = LIBSTORE;   // for the share step and the tests
 
   /* ---------- data ---------- */
-  let CUR = null, INDEX = null, loading = null;
+  let CUR = null, INDEX = null, SET = null, loading = null;
   const FULL = {};   // id → the whole library entry, fetched when needed
   async function loadAll(force){
     if(loading && !force) return loading;
     loading = (async () => {
-      const [c, ix] = await Promise.all([LIBSTORE.read("curriculum.json"), LIBSTORE.read("index.json")]);
+      const [c, ix, st] = await Promise.all([LIBSTORE.read("curriculum.json"), LIBSTORE.read("index.json"), LIBSTORE.read("settings.json")]);
       CUR = c || { grades: [], types: [], difficulty: [] }; INDEX = (ix && ix.items) || [];
+      SET = st || { admins: ["jsuresh"], people: TEST_USERS.map(u => ({ id: u.id, name: u.name })), reviewers: {} };
     })();
     try{ await loading; }catch(e){ loading = null; throw e; }
     return loading;
@@ -84,6 +85,12 @@ if(LIB) (() => {
   const typeLabel = t => ((CUR && CUR.types || []).find(x => x.id === t) || {}).label || t;
   const cap = s => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
   const gradeNum = g => +String(g).replace(/\D/g, "") || 0;
+  // roles from the settings: admins see everything; a reviewer sees the subjects Jishnu gave them
+  const isAdmin = id => !!(SET && (SET.admins || []).includes(id));
+  const revSubjects = id => SET ? Object.keys(SET.reviewers || {}).filter(k => (SET.reviewers[k].reviewers || []).includes(id) || SET.reviewers[k].backup === id) : [];
+  const personName = id => ((SET && SET.people || []).find(p => p.id === id) || TEST_USERS.find(p => p.id === id) || { name: id }).name;
+  const canReview = (e, id) => !(e.author && e.author.id === id) && (isAdmin(id) || revSubjects(id).includes(e.subject));
+  const reviewersOf = subj => { const r = SET && SET.reviewers && SET.reviewers[subj]; return r && (r.reviewers || []).length ? r.reviewers.map(personName) : (SET ? (SET.admins || []).map(personName) : []); };
   const inExam = () => new Set(S.items.filter(it => it.lib && it.lib.id).map(it => it.lib.id));
 
   /* ---------- filters ---------- */
@@ -111,7 +118,8 @@ if(LIB) (() => {
     $("#libDok").innerHTML = [1, 2, 3, 4].map(d => `<button type="button" class="lib-chip${F.dok.has(d) ? " on" : ""}" data-k="${d}" aria-pressed="${F.dok.has(d)}">DOK ${d}</button>`).join("");
   }
   function matches(e){
-    if(e.status === "hidden") return false;
+    if(e.status === "hidden" || e.status === "removed") return false;
+    if(e.status === "returned" && !(ME && e.author && e.author.id === ME.id)) return false;
     if(e.releaseAt && new Date(e.releaseAt) > new Date() && !(ME && e.author && e.author.id === ME.id)) return false;
     if(e.status === "pending" && !F.pending && !(ME && e.author && e.author.id === ME.id)) return false;
     if(F.grades.size && !F.grades.has(e.grade)) return false;
@@ -190,9 +198,11 @@ if(LIB) (() => {
       e.course && e.course !== e.subject ? `<span class="lib-tag">${esc(e.course)}</span>` : `<span class="lib-tag">${esc(e.subject)}</span>`,
       e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : "", `<span class="lib-tag">${cap(e.difficulty)}</span>`,
       e.dok ? `<span class="lib-tag adv">DOK ${esc(e.dok)}</span>` : "", e.pic ? `<span class="lib-tag b">🖼 picture</span>` : "",
-      e.status === "pending" ? `<span class="lib-tag p">Pending review</span>` : "", isIn ? `<span class="lib-tag o">Already in this exam</span>` : ""].join("");
+      e.status === "pending" ? `<span class="lib-tag p">Pending review</span>` : "", e.status === "returned" ? `<span class="lib-tag r">Sent back to you</span>` : "",
+      e.reports ? `<span class="lib-tag p">⚠ ${e.reports} report${e.reports === 1 ? "" : "s"}</span>` : "", isIn ? `<span class="lib-tag o">Already in this exam</span>` : ""].join("");
     return `<article class="lib-card${inB ? " inb" : ""}" data-id="${e.id}">
       <div class="lib-tags">${tags}</div>
+      ${e.status === "returned" && e.note ? `<div class="lib-ck block">✍️ ${esc(e.reviewedBy || "The reviewer")}: “${esc(e.note)}” Fix it in your exam and share it again.</div>` : ""}
       <div class="lib-body"><div class="lib-pv">${esc(e.preview)}</div></div>
       <div class="lib-meta"><span>By ${esc(e.author && e.author.name || "?")}${e.unit ? " · " + esc(e.unit) : ""}</span>${e.usedIn ? `<span>Used in ${e.usedIn} exam${e.usedIn === 1 ? "" : "s"}</span>` : ""}
         <a href="#" class="lib-report" data-rep="${e.id}">Report a mistake</a>
@@ -261,7 +271,7 @@ if(LIB) (() => {
       const c = a.closest(".lib-card"); c.classList.toggle("inb", BASKET.includes(id));
       a.className = "btn sm " + (BASKET.includes(id) ? "lib-inb" : "primary"); a.textContent = BASKET.includes(id) ? "✓ In basket" : "+ Add"; drawFoot(); return; }
     const r = e.target.closest("[data-rep]");
-    if(r){ e.preventDefault(); toast("📣 Reporting a mistake comes in the next step of the test version.", 4000); }
+    if(r){ e.preventDefault(); reportMistake(r.dataset.rep); }
   });
   $("#libMoreBtn").onclick = () => { const b = $("#libMore"); b.classList.toggle("hidden"); $("#libMoreBtn").textContent = b.classList.contains("hidden") ? "More filters ▾" : "Fewer filters ▴"; };
   $("#libPending").onchange = e => { F.pending = e.target.checked; draw(); };
@@ -273,13 +283,14 @@ if(LIB) (() => {
   function drawAcct(){
     const b = $("#libAcctBtn");
     if(!ME){ b.innerHTML = `<span class="lib-av">?</span><span class="lbl">Sign in</span>`; b.setAttribute("aria-label", "Sign in to the library"); return; }
-    const pend = INDEX && (ME.role === "admin" || ME.role === "reviewer") ? INDEX.filter(e => e.status === "pending" && (ME.role === "admin" || (ME.subjects || []).includes(e.subject)) && !(e.author && e.author.id === ME.id)).length : 0;
+    const pend = INDEX ? INDEX.filter(e => (e.status === "pending" || (e.status === "hidden" && e.reports)) && canReview(e, ME.id)).length : 0;
     b.innerHTML = `<span class="lib-av">${esc(initials(ME.name))}</span><span class="lbl">${esc(ME.name)} ▾</span>${pend ? `<span class="lib-badge">${pend}</span>` : ""}`;
     b.setAttribute("aria-label", `Account: ${ME.name}` + (pend ? `, ${pend} questions to review` : ""));
-    const isRev = ME.role === "admin" || ME.role === "reviewer";
-    $("#libMenu").innerHTML = `<div class="lib-mh"><span class="lib-av big">${esc(initials(ME.name))}</span><span><b>${esc(ME.name)}</b><br><span class="hint">Test sign-in · ${esc(ME.note || ME.role)}${ME.key ? " · can save" : " · read only"}</span></span></div>
-      ${isRev ? `<button type="button" class="qm-item" data-lm="review">📝 Review questions ${pend ? `<span class="lib-badge in">${pend}</span>` : ""}<span class="hint"> · coming next</span></button>` : ""}
-      ${ME.role === "admin" ? `<button type="button" class="qm-item" data-lm="settings">⚙️ Library settings<span class="hint"> · coming next</span></button>` : ""}
+    const isRev = isAdmin(ME.id) || revSubjects(ME.id).length > 0;
+    const roleTxt = isAdmin(ME.id) ? "admin" : isRev ? "reviewer · " + revSubjects(ME.id).join(", ") : "teacher";
+    $("#libMenu").innerHTML = `<div class="lib-mh"><span class="lib-av big">${esc(initials(ME.name))}</span><span><b>${esc(ME.name)}</b><br><span class="hint">Test sign-in · ${esc(roleTxt)}${ME.key ? " · can save" : " · read only"}</span></span></div>
+      ${isRev ? `<button type="button" class="qm-item" data-lm="review">📝 Review questions ${pend ? `<span class="lib-badge in">${pend}</span>` : ""}</button>` : ""}
+      ${isAdmin(ME.id) ? `<button type="button" class="qm-item" data-lm="settings">⚙️ Library settings <span class="hint">· reviewers</span></button>` : ""}
       <button type="button" class="qm-item" data-lm="mine">📤 My shared questions</button>
       <button type="button" class="qm-item" data-lm="out">🚪 Sign out</button>`;
   }
@@ -289,12 +300,13 @@ if(LIB) (() => {
     const b = e.target.closest("[data-lm]"); if(!b) return; $("#libMenu").classList.add("hidden");
     if(b.dataset.lm === "out"){ ME = null; saveMe(); drawAcct(); close(); toast("Signed out of the test library."); }
     else if(b.dataset.lm === "mine"){ F.mine = true; $("#libMine").checked = true; $("#libMore").classList.remove("hidden"); open(); }
-    else toast("This part comes in a later step of the test version.", 4000);
+    else if(b.dataset.lm === "review") openReview();
+    else if(b.dataset.lm === "settings") openSettings();
   });
   let after = null;
   function signIn(then){
     after = then || null;
-    $("#libUsers").innerHTML = TEST_USERS.map((u, i) => `<label class="lib-user"><input type="radio" name="libUser" value="${u.id}"${i === 0 ? " checked" : ""}><span class="lib-av">${esc(initials(u.name))}</span><span><b>${esc(u.name)}</b><br><span class="hint">${esc(u.note)}</span></span></label>`).join("");
+    $("#libUsers").innerHTML = TEST_USERS.map((u, i) => `<label class="lib-user"><input type="radio" name="libUser" value="${u.id}"${i === 0 ? " checked" : ""}><span class="lib-av">${esc(initials(u.name))}</span><span><b>${esc(u.name)}</b><br><span class="hint">${esc(SET ? (isAdmin(u.id) ? "admin · assigns reviewers" : revSubjects(u.id).length ? "reviewer · " + revSubjects(u.id).join(", ") : "an everyday teacher") : u.note)}</span></span></label>`).join("");
     $("#libKey").value = ""; openModal("#libSignModal");
   }
   $("#libSignGo").onclick = () => {
@@ -415,8 +427,8 @@ if(LIB) (() => {
     $("#libShPv").innerHTML = u.items.map((it, i) => itemHTML(it, u.items.length > 1 && it.type === "q" ? u.items.slice(0, i + 1).filter(x => x.type === "q").length : 0)).join("");
     // who reviews, how many go, the button
     const go = U.filter(x => state(x) === "ready");
-    const subj = [...new Set(go.map(x => x.tags.subject))], revs = subj.map(s => TEST_USERS.filter(p => p.role === "reviewer" && (p.subjects || []).includes(s)).map(p => p.name)).flat();
-    $("#libShWho").innerHTML = go.length ? `${go.length} ${go.length === 1 ? "question goes" : "questions go"} to <b>${revs.length ? esc([...new Set(revs)].join(", ")) : "Jishnu Suresh (admin), as no reviewer is set for " + esc(subj.join(", "))}</b> for review.` + (SH.when === "after" && SH.date ? ` They become visible after <b>${esc(SH.date)}</b>.` : "") : "Nothing is ready to share yet.";
+    const subj = [...new Set(go.map(x => x.tags.subject))], revs = subj.map(s => reviewersOf(s).filter(n => n !== ME.name)).flat();
+    $("#libShWho").innerHTML = go.length ? `${go.length} ${go.length === 1 ? "question goes" : "questions go"} to <b>${revs.length ? esc([...new Set(revs)].join(", ")) : "the admin"}</b> for review.` + (SH.when === "after" && SH.date ? ` They become visible after <b>${esc(SH.date)}</b>.` : "") : "Nothing is ready to share yet.";
     $("#libShGo").textContent = SH.busy ? "Sharing…" : `Share ${go.length} ${go.length === 1 ? "question" : "questions"}`;
     $("#libShGo").disabled = SH.busy || !go.length || !SH.ok || (SH.when === "after" && !SH.date) || !ME.key;
     $("#libShKeyNote").classList.toggle("hidden", !!ME.key);
@@ -491,6 +503,171 @@ if(LIB) (() => {
   $("#libShKeyAdd").onclick = () => { const k = $("#libShKey").value.trim(); if(!k) return; ME.key = k; saveMe(); drawAcct(); drawShare(); toast("Key saved in this browser. You can share now."); };
   document.querySelectorAll("[data-libshare]").forEach(b => b.onclick = () => { $("#dlMenu").classList.add("hidden"); openShare(); });
   $("#libDlCol").classList.remove("hidden");
+
+
+  /* ================= 📝 Review, ⚠ reports and ⚙️ settings ================= */
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function needKey(){ if(ME && ME.key) return false; toast("🔑 Saving to the test library needs your GitHub key: Sign out, then sign in again with the key.", 6000); return true; }
+  async function updateEntry(id, fn, msg){
+    const E = await LIBSTORE.read("q/" + id + ".json"); if(!E) throw new Error("This question is no longer in the library.");
+    fn(E); E.updatedAt = new Date().toISOString();
+    await LIBSTORE.write("q/" + id + ".json", E, msg); FULL[id] = Promise.resolve(E);
+    for(let t = 0; ; t++){
+      try{ const ix = await LIBSTORE.read("index.json"), x = ix.items.find(i => i.id === id);
+        if(x) Object.assign(x, { status: E.status, reports: (E.reports || []).length, note: E.note || "", reviewedBy: E.reviewedBy || "" });
+        ix.updatedAt = E.updatedAt; await LIBSTORE.write("index.json", ix, msg); INDEX = ix.items; break; }
+      catch(e){ if(t >= 2) throw e; await sleep(800); }
+    }
+    return E;
+  }
+
+  /* ⚠ Report a mistake (any teacher; two different teachers → hidden until a reviewer looks) */
+  let REP = null;
+  function reportMistake(id){
+    if(!ME) return signIn(() => reportMistake(id));
+    const e = INDEX.find(x => x.id === id); if(!e) return;
+    REP = id; $("#libRepWhat").textContent = e.preview.slice(0, 140); $("#libRepNote").value = ""; openModal("#libRepModal"); setTimeout(() => $("#libRepNote").focus(), 50);
+  }
+  $("#libRepGo").onclick = async () => {
+    const note = $("#libRepNote").value.trim(); if(!note) return toast("Please say what is wrong, so the reviewer can fix it.");
+    if(needKey()) return;
+    $("#libRepGo").disabled = true;
+    try{
+      const E = await updateEntry(REP, E => {
+        E.reports = (E.reports || []).filter(r => r.by !== ME.id).concat({ by: ME.id, name: ME.name, note, at: new Date().toISOString() });
+        if(new Set(E.reports.map(r => r.by)).size >= 2 && E.status === "approved") E.status = "hidden";
+      }, `Library: ${ME.name} reports a mistake in ${REP}`);
+      $("#libRepModal").classList.remove("open"); drawAcct(); if(!$("#libPane").classList.contains("hidden")) draw();
+      toast(E.status === "hidden" ? "Thanks. Two teachers have now reported this question, so it's hidden until a reviewer checks it." : "Thanks. The reviewer for " + E.tags.subject + " will look at it.", 6000);
+    }catch(err){ toast("⚠️ " + err.message, 6000); }
+    finally{ $("#libRepGo").disabled = false; }
+  };
+
+  /* 📝 the review queue */
+  const RV = { tab: "pending", open: {} };
+  function revLists(){
+    const mine = e => canReview(e, ME.id);
+    return {
+      pending: INDEX.filter(e => e.status === "pending" && mine(e)),
+      reported: INDEX.filter(e => (e.status === "hidden" || e.reports) && e.status !== "removed" && e.status !== "returned" && mine(e)),
+      returned: INDEX.filter(e => e.status === "returned" && mine(e)),
+      approved: INDEX.filter(e => e.status === "approved" && mine(e)).sort((a, b) => String(b.reviewedAt || b.createdAt).localeCompare(String(a.reviewedAt || a.createdAt))).slice(0, 40)
+    };
+  }
+  async function openReview(){
+    if(!ME) return signIn(openReview);
+    try{ await loadAll(true); }catch(e){ return toast("⚠️ " + e.message, 6000); }
+    openModal("#libRevModal"); drawReview();
+  }
+  function drawReview(){
+    const L = revLists(), subs = isAdmin(ME.id) ? "all subjects (admin)" : revSubjects(ME.id).join(", ");
+    $("#libRevWho").textContent = `${ME.name} · ${subs}`;
+    $("#libRevTabs").innerHTML = [["pending", "Waiting"], ["reported", "Reported"], ["returned", "Sent back"], ["approved", "Approved"]].map(([k, lab]) =>
+      `<button type="button" class="lib-rtab${RV.tab === k ? " on" : ""}" data-rt="${k}">${lab} <span class="lib-rn${k === "pending" || k === "reported" ? (L[k].length ? " hot" : "") : ""}">${L[k].length}</span></button>`).join("");
+    $("#libRevKey").classList.toggle("hidden", !!ME.key);
+    const list = L[RV.tab];
+    if(!list.length){ $("#libRevList").innerHTML = `<div class="lib-empty">${{ pending: "Nothing is waiting for review. 🎉", reported: "No reported questions.", returned: "No questions are waiting for their authors.", approved: "Nothing approved yet." }[RV.tab]}</div>`; return; }
+    const approved = INDEX.filter(x => x.status === "approved");
+    $("#libRevList").innerHTML = list.map(e => {
+      const W = words(e.words), sim = approved.filter(x => x.id !== e.id).map(x => ({ x, s: jaccard(W, words(x.words)) })).filter(o => o.s >= .45).sort((a, b) => b.s - a.s).slice(0, 2);
+      const dup = approved.find(x => x.id !== e.id && x.fp === e.fp);
+      const notes = [
+        dup ? `<div class="lib-ck block">= Exactly the same as an approved question: “${esc(dup.preview.slice(0, 90))}”</div>` : "",
+        sim.map(o => `<div class="lib-ck decide">≈ ${Math.round(o.s * 100)}% like an approved question: “${esc(o.x.preview.slice(0, 90))}”</div>`).join(""),
+        e.variantOf ? `<div class="lib-ck info">Shared as a variant of another library question.</div>` : "",
+        e.releaseAt && new Date(e.releaseAt) > new Date() ? `<div class="lib-ck warn">🔒 Other teachers see it only after ${esc(e.releaseAt.slice(0, 10))} (the exam date).</div>` : "",
+        e.status === "returned" && e.note ? `<div class="lib-ck warn">✍️ Sent back by ${esc(e.reviewedBy || "a reviewer")}: “${esc(e.note)}”</div>` : ""
+      ].join("");
+      const btns = {
+        pending: `<button type="button" class="btn primary" data-act="approve">✓ Approve</button><button type="button" class="btn" data-act="back">✍️ Send back with a note</button><button type="button" class="btn danger" data-act="remove">Remove</button>`,
+        reported: `<button type="button" class="btn primary" data-act="restore">✓ It's fine: restore</button><button type="button" class="btn" data-act="back">✍️ Send back to the author</button><button type="button" class="btn danger" data-act="remove">Remove</button>`,
+        returned: `<button type="button" class="btn" data-act="approve">Approve anyway</button><button type="button" class="btn danger" data-act="remove">Remove</button>`,
+        approved: `<button type="button" class="btn danger" data-act="remove">Remove from the library</button>`
+      }[RV.tab];
+      return `<article class="lib-card lib-rev" data-rid="${e.id}">
+        <div class="lib-tags"><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-tag">${esc(e.source || "")}</span>
+          <span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
+        ${(RV.tab === "reported" ? `<div class="lib-reps" data-reps="${e.id}">Loading the reports…</div>` : "")}
+        ${notes}
+        <div class="lib-body"><div class="lib-pv">${esc(e.preview)}</div></div>
+        <div class="lib-backbox hidden"><textarea class="lib-in" rows="2" placeholder="What should the author fix? e.g. The answer key says B but it should be C."></textarea><button type="button" class="btn primary" data-act="backgo">Send back</button></div>
+        <div class="lib-rbtns">${btns}</div>
+      </article>`;
+    }).join("");
+    list.forEach(e => entry(e.id).then(E => {
+      const c = $("#libRevList").querySelector(`[data-rid="${e.id}"]`); if(!c || !E) return;
+      c.querySelector(".lib-body").innerHTML = entryHTML(E);
+      const r = c.querySelector(".lib-reps"); if(r) r.innerHTML = (E.reports || []).map(x => `<div class="lib-ck block">⚠ ${esc(x.name)}: “${esc(x.note)}”</div>`).join("") || "";
+    }).catch(() => {}));
+  }
+  $("#libRevModal").addEventListener("click", async e => {
+    const t = e.target.closest("[data-rt]"); if(t){ RV.tab = t.dataset.rt; drawReview(); return; }
+    if(e.target.id === "libRevKeyAdd"){ const k = $("#libRevKeyIn").value.trim(); if(k){ ME.key = k; saveMe(); drawReview(); toast("Key saved in this browser."); } return; }
+    const a = e.target.closest("[data-act]"); if(!a) return;
+    const card = a.closest("[data-rid]"), id = card.dataset.rid, act = a.dataset.act;
+    if(act === "back"){ card.querySelector(".lib-backbox").classList.toggle("hidden"); card.querySelector("textarea").focus(); return; }
+    if(needKey()) return;
+    if(act === "remove" && !confirm("Remove this question from the library? Teachers will no longer find it. (Exams that already use it keep their copy.)")) return;
+    const note = act === "backgo" ? card.querySelector("textarea").value.trim() : "";
+    if(act === "backgo" && !note) return toast("Write a short note so the author knows what to fix.");
+    card.querySelectorAll("button").forEach(b => { b.disabled = true; });
+    const now = new Date().toISOString();
+    try{
+      await updateEntry(id, E => {
+        if(act === "approve" || act === "restore"){ E.status = "approved"; E.reports = act === "restore" ? [] : E.reports; E.note = ""; }
+        if(act === "backgo"){ E.status = "returned"; E.note = note; }
+        if(act === "remove") E.status = "removed";
+        E.reviewedBy = ME.name; E.reviewedAt = now;
+      }, `Library: ${ME.name} ${{ approve: "approves", restore: "restores", backgo: "sends back", remove: "removes" }[act]} ${id}`);
+      const x = INDEX.find(i => i.id === id); if(x) x.reviewedAt = now;
+      toast({ approve: "✓ Approved: teachers can now find it.", restore: "✓ Restored: the reports are cleared.", backgo: "✍️ Sent back: the author sees your note in My shared questions.", remove: "Removed from the library." }[act], 4500);
+      drawReview(); drawAcct();
+    }catch(err){ toast("⚠️ " + err.message, 6000); card.querySelectorAll("button").forEach(b => { b.disabled = false; }); }
+  });
+
+  /* ⚙️ Library settings: Jishnu (admin) assigns the reviewers of each subject */
+  let DRAFT = null;
+  async function openSettings(){
+    if(!ME || !isAdmin(ME.id)) return toast("Only the admin can change the library settings.");
+    try{ await loadAll(true); }catch(e){ return toast("⚠️ " + e.message, 6000); }
+    DRAFT = JSON.parse(JSON.stringify(SET)); DRAFT.reviewers = DRAFT.reviewers || {};
+    openModal("#libSetModal"); drawSettings();
+  }
+  function drawSettings(){
+    const subj = {}; (CUR.grades || []).forEach(g => g.courses.forEach(c => { (subj[c.subject] = subj[c.subject] || new Set()).add(gradeNum(g.grade)); }));
+    const names = Object.keys(subj).sort(), people = (DRAFT.people || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+    const span = set => { const a = [...set].sort((x, y) => x - y); return a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? a[0] + "–" + a[a.length - 1] : a.join(", "); };
+    const none = names.filter(n => !((DRAFT.reviewers[n] || {}).reviewers || []).length);
+    $("#libSetWarn").innerHTML = none.length ? `⚠️ No reviewer yet for <b>${esc(none.join(", "))}</b>: questions in these subjects go to the admin.` : "";
+    $("#libSetWarn").classList.toggle("hidden", !none.length);
+    $("#libSetBody").innerHTML = names.map(n => {
+      const R = DRAFT.reviewers[n] || { reviewers: [], backup: "" }, wait = INDEX.filter(e => e.subject === n && e.status === "pending").length;
+      return `<tr data-sub="${esc(n)}"><th scope="row">${esc(n)}</th><td>${span(subj[n])}</td>
+        <td><div class="lib-revs">${(R.reviewers || []).map(id => `<span class="lib-pill">${esc(personName(id))}<button type="button" aria-label="Remove ${esc(personName(id))}" data-rm="${esc(id)}">×</button></span>`).join("") || `<span class="lib-none">None</span>`}
+          <select class="lib-in lib-addrev" aria-label="Add a reviewer for ${esc(n)}"><option value="">＋ Add…</option>${people.filter(p => !(R.reviewers || []).includes(p.id)).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></div></td>
+        <td><select class="lib-in lib-backup" aria-label="Backup reviewer for ${esc(n)}"><option value="">Admin</option>${people.map(p => `<option value="${esc(p.id)}"${R.backup === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></td>
+        <td class="${wait ? "lib-hotc" : ""}">${wait}</td></tr>`;
+    }).join("");
+    $("#libSetKey").classList.toggle("hidden", !!ME.key);
+  }
+  $("#libSetModal").addEventListener("change", e => {
+    const tr = e.target.closest("[data-sub]"); if(!tr) return; const n = tr.dataset.sub, R = DRAFT.reviewers[n] = DRAFT.reviewers[n] || { reviewers: [], backup: "" };
+    if(e.target.classList.contains("lib-addrev") && e.target.value){ R.reviewers = (R.reviewers || []).concat(e.target.value); drawSettings(); }
+    if(e.target.classList.contains("lib-backup")){ R.backup = e.target.value; }
+  });
+  $("#libSetModal").addEventListener("click", e => {
+    const rm = e.target.closest("[data-rm]"); if(rm){ const n = rm.closest("[data-sub]").dataset.sub; DRAFT.reviewers[n].reviewers = DRAFT.reviewers[n].reviewers.filter(x => x !== rm.dataset.rm); drawSettings(); return; }
+    if(e.target.id === "libSetKeyAdd"){ const k = $("#libSetKeyIn").value.trim(); if(k){ ME.key = k; saveMe(); drawSettings(); toast("Key saved in this browser."); } }
+  });
+  $("#libSetSave").onclick = async () => {
+    if(needKey()) return;
+    $("#libSetSave").disabled = true;
+    try{ DRAFT.updatedAt = new Date().toISOString(); DRAFT.updatedBy = ME.id;
+      await LIBSTORE.write("settings.json", DRAFT, `Library settings: reviewers updated by ${ME.name}`); SET = DRAFT; DRAFT = null;
+      $("#libSetModal").classList.remove("open"); drawAcct(); toast("⚙️ Reviewers saved.");
+    }catch(err){ toast("⚠️ " + err.message, 6000); }
+    finally{ $("#libSetSave").disabled = false; }
+  };
 
   drawAcct();
   loadAll().then(drawAcct).catch(() => {});

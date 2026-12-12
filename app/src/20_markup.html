@@ -254,6 +254,49 @@
     </div>
   </div>
 </div>
+<div class="modal" id="libRepModal">
+  <div class="box" style="max-width:520px">
+    <h3>⚠️ Report a mistake</h3>
+    <p class="hint" id="libRepWhat"></p>
+    <label class="lib-keyl"><b>What is wrong?</b><textarea id="libRepNote" class="lib-in" rows="3" placeholder="e.g. The answer key says B, but the right answer is C."></textarea></label>
+    <p class="hint">The reviewer for this subject sees your note. When two teachers report the same question, it is hidden until a reviewer checks it.</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libRepGo">Send report</button></div>
+  </div>
+</div>
+<div class="modal" id="libRevModal" data-sticky>
+  <div class="box wide lib-revbox">
+    <div class="lib-sh-top"><h3>📝 Review questions <span class="lib-tag p">TEST</span></h3><span class="hint" id="libRevWho"></span><button class="btn sm" data-close aria-label="Close">✕</button></div>
+    <div class="lib-rtabs" id="libRevTabs" role="tablist"></div>
+    <div class="lib-sh-key hidden" id="libRevKey">🔑 Approving in the <b>test</b> library needs your GitHub key (it stays in this browser):
+      <input type="password" id="libRevKeyIn" class="lib-in" autocomplete="off" placeholder="github_pat_…" style="width:260px"><button type="button" class="btn sm" id="libRevKeyAdd">Save key</button></div>
+    <div class="lib-revlist" id="libRevList"></div>
+  </div>
+</div>
+<div class="modal" id="libSetModal" data-sticky>
+  <div class="box wide lib-setbox">
+    <div class="lib-sh-top"><h3>⚙️ Library settings <span class="lib-tag p">TEST</span></h3><span class="hint">Admins only</span><button class="btn sm" data-close aria-label="Close">✕</button></div>
+    <div class="lib-set-cols">
+      <div class="lib-set-main">
+        <div class="lib-sh-h"><b>Reviewers by subject</b><span class="hint">Shared questions go to these people automatically. The sharing teacher never picks one.</span></div>
+        <div class="lib-ck warn hidden" id="libSetWarn"></div>
+        <div class="lib-tablebox"><table class="lib-t"><thead><tr><th scope="col" style="width:20%">Subject</th><th scope="col" style="width:10%">Grades</th><th scope="col" style="width:40%">Reviewers</th><th scope="col" style="width:20%">Backup</th><th scope="col" style="width:10%">Waiting</th></tr></thead><tbody id="libSetBody"></tbody></table></div>
+      </div>
+      <div class="lib-set-side">
+        <div class="lib-card"><b>Who assigns reviewers</b><span class="hint">Only the admin (Jishnu). Heads of department don't.</span></div>
+        <div class="lib-card"><b>How reviewers hear about work</b><span class="hint">In the SharePoint version, through Power Automate:</span>
+          <label class="lib-off"><input type="checkbox" checked disabled> A post in each subject's Teams channel</label>
+          <label class="lib-off"><input type="checkbox" checked disabled> A weekly email summary</label>
+          <label class="lib-off"><input type="checkbox" checked disabled> A reminder after 7 days</label>
+          <label class="lib-off"><input type="checkbox" checked disabled> Pass to the backup after 14 days</label>
+          <span class="hint">In this test version the account button shows a red number instead.</span></div>
+        <div class="lib-card lib-rules"><b>Rules that always apply</b><span class="hint">Nobody reviews their own questions: they go to the other reviewer, the backup or the admin.</span><span class="hint">Admins can see and approve every subject.</span></div>
+      </div>
+    </div>
+    <div class="lib-sh-key hidden" id="libSetKey">🔑 Saving in the <b>test</b> library needs your GitHub key:
+      <input type="password" id="libSetKeyIn" class="lib-in" autocomplete="off" placeholder="github_pat_…" style="width:260px"><button type="button" class="btn sm" id="libSetKeyAdd">Save key</button></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libSetSave">Save reviewers</button></div>
+  </div>
+</div>
 <div class="modal" id="pasteModal">
   <div class="box">
     <h3>Paste questions from your AI (or any text)</h3>
