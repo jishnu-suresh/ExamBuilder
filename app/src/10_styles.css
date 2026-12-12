@@ -714,18 +714,19 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 /* answers in library cards, review and share */
 .lib-ans{margin-top:5px;padding:5px 9px;border-left:3px solid #8FB79B;background:#F1F7F2;border-radius:0 6px 6px 0;font-size:13.5px;color:#24462E}
 .lib-ans b{font:700 10.5px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#2F5E3C;margin-right:6px}
-.lib-ans.none{border-left-color:#D08AB6;background:#FBF1F7;color:#7A2E5C;font-style:italic}
+.lib-ans.none{border-left-color:#E7B65C;background:#FDF6E3;color:#6E5218;font-style:italic}
 .lib-countrow{display:flex;align-items:center;gap:10px;padding-right:16px}
 .lib-countrow .lib-count{flex:1}
 .lib-anstog{font-size:13px;display:flex;gap:6px;align-items:center;white-space:nowrap}
 
-/* ---------- 📚 the library's own colours (from the "Scientific Color Inspiration" palette) ----------
-   BEE stays gold; everything that belongs to the shared library turns lavender-blue, so teachers can tell
-   at a glance "this is the school's library" from "this is my exam". Text colours keep 4.5:1 or better. */
-:root{--lb-bg:#F4F6FB;--lb-mist:#DDE6F3;--lb-blue:#7FA4C8;--lb-lav:#B59BC8;--lb-pink:#D08AB6;--lb-green:#8FB79B;--lb-pur:#6A5A8F;--lb-ink:#3F345B;--lb-tint:#ECE7F4;--lb-line:#D9DDEB}
+/* ---------- 📚 the library's own colours: "ink blue and honey" ----------
+   BEE is honey gold on cream; the shared library is deep ink blue (gold's complement) with honey touches,
+   so teachers can tell "the school's library" from "my exam". Only library windows change colour.
+   Text colours keep 4.5:1 or better (white on --lb-pur 7.3:1, --lb-ink on --lb-tint 10:1). */
+:root{--lb-bg:#F5F8FB;--lb-mist:#EEF3F8;--lb-blue:#9FB6CC;--lb-lav:#9FB6CC;--lb-pink:#E7B65C;--lb-green:#2F6B4A;--lb-pur:#2F5A7E;--lb-ink:#1E3A52;--lb-tint:#E6EEF5;--lb-line:#D3DEE9}
 .lib-pane,#libShareModal .box,#libRevModal .box,#libSetModal .box,#libSignModal .box,#libRepModal .box,.lib-menu{--line:var(--lb-line);--gold-l:var(--lb-tint);--gold-xl:var(--lb-bg);--gold-d:var(--lb-pur)}
 .preview.lib-on{border-color:var(--lb-pur);background:#FBFCFE}
-.lib-head{background:linear-gradient(90deg,var(--lb-mist),#F7F5FB)}
+.lib-head{background:var(--lb-mist)}
 .lib-head h2,#libShareModal h3,#libRevModal h3,#libSetModal h3,#libSignModal h3,#libRepModal h3{color:var(--lb-ink)}
 .lib-filters{background:var(--lb-bg)}
 .lib-cap{color:var(--lb-pur)}
@@ -733,19 +734,18 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .lib-chip.on{background:var(--lb-pur);border-color:var(--lb-pur)}
 .lib-link{color:var(--lb-pur)}
 .lib-tag{background:var(--lb-tint);color:var(--lb-ink)}
-.lib-tag.g{background:var(--lb-pur);color:#fff}
-.lib-tag.p{background:#F7E6F0;color:#7A2E5C}
+.lib-tag.g{background:#94701F;color:#fff}
+.lib-tag.p{background:#FDF0E3;color:#8A4B12}
 .lib-tag.o,.lib-tag.b{background:var(--lb-mist);color:#2E4A6B}
 .lib-n{color:var(--lb-pur)}
 .lib-card{border-color:var(--lb-line)}
-.lib-card.inb{border-color:#5E8F6B;box-shadow:0 0 0 1px #5E8F6B inset}
-.lib-inb{background:#E5F0E8!important;border-color:#5E8F6B!important;color:#2F5E3C!important}
+.lib-card.inb{border-color:var(--lb-pur);box-shadow:0 0 0 1px var(--lb-pur) inset;background:#FBFCFE}
+.lib-inb{background:var(--lb-tint)!important;border-color:var(--lb-pur)!important;color:var(--lb-ink)!important}
 .lib-foot{background:var(--lb-mist)}
 .lib-pane .btn.primary,.lib-share .btn.primary,.lib-revbox .btn.primary,.lib-setbox .btn.primary,#libSignModal .btn.primary,#libRepModal .btn.primary{background:var(--lb-pur);border-color:var(--lb-pur)}
 .lib-pane .btn.primary:hover,.lib-share .btn.primary:hover,.lib-revbox .btn.primary:hover,.lib-setbox .btn.primary:hover,#libSignModal .btn.primary:hover,#libRepModal .btn.primary:hover{background:var(--lb-ink);border-color:var(--lb-ink)}
 .lib-pane .btn:hover,.lib-share .btn:hover,.lib-revbox .btn:hover,.lib-setbox .btn:hover{border-color:var(--lb-pur);background:var(--lb-bg)}
-.lib-tile{border-color:var(--lb-lav)!important;background:linear-gradient(135deg,#fff,var(--lb-bg))!important}
-.lib-tile:hover{border-color:var(--lb-pur)!important;background:var(--lb-mist)!important}
+.add-tiles.with-lib{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .lib-new{background:var(--lb-pur)}
 .lib-dl{background:var(--lb-bg)!important}
 .lib-dl .dl-h{color:var(--lb-pur)}
@@ -760,6 +760,6 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .lib-sim-btns .btn.on{border-color:var(--lb-pur);background:var(--lb-tint)}
 .lib-ck.ok{background:#E5F0E8;color:#2F5E3C}
 .lib-ck.info{background:var(--lb-mist);color:#2E4A6B}
-.lib-ck.decide,.lib-ck.block{background:#FBF1F7;color:#7A2E5C}
+.lib-ck.decide{background:#FDF0E3;color:#8A4B12}.lib-ck.block{background:#FDF3F2;color:#8A2E1E}
 .lib-sh-key{background:var(--lb-mist)}
 .lib-pane .btn:disabled,.lib-share .btn:disabled,.lib-revbox .btn:disabled,.lib-setbox .btn:disabled,#libRepModal .btn:disabled{opacity:.45;cursor:not-allowed}

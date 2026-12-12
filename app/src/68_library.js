@@ -58,7 +58,27 @@ if(LIB) (() => {
       if(!r.ok) throw new Error("The library couldn't be reached (" + r.status + ").");
       return r.json();
     },
-    // used by 📤 Share (next step): one file per question, then the index; never on any branch but library-data
+    // ⚡ one action = one commit: all its files go up together in 5 requests, however many questions.
+    // build(readAt) gets the library as it is at the newest commit and returns { path: object }.
+    // If someone else saved in between, GitHub refuses the update and we simply start again.
+    async commit(build, message){
+      if(!ME || !ME.key) throw new Error("Saving to the test library needs your GitHub key (Sign in).");
+      const H = { Authorization: "Bearer " + ME.key, Accept: "application/vnd.github+json" }, G = `https://api.github.com/repos/${OWNER}/${REPO}/git/`;
+      const j = async (r, what) => { if(!r.ok) throw Object.assign(new Error(what + " failed (" + r.status + ")."), { status: r.status }); return r.json(); };
+      for(let tries = 0; ; tries++){
+        const head = (await j(await fetch(G + "ref/heads/" + BRANCH, { headers: H, cache: "no-store" }), "Reading the library")).object.sha;
+        const readAt = async path => { const r = await fetch(this.api(path) + "?ref=" + head, { headers: Object.assign({}, H, { Accept: "application/vnd.github.raw+json" }), cache: "no-store" }); if(r.status === 404) return null; return j(r, "Reading " + path); };
+        const files = await build(readAt);
+        const base = (await j(await fetch(G + "commits/" + head, { headers: H }), "Reading the library")).tree.sha;
+        const tree = (await j(await fetch(G + "trees", { method: "POST", headers: H, body: JSON.stringify({ base_tree: base, tree: Object.entries(files).map(([path, o]) => ({ path, mode: "100644", type: "blob", content: JSON.stringify(o, null, 1) })) }) }), "Saving")).sha;
+        const commit = (await j(await fetch(G + "commits", { method: "POST", headers: H, body: JSON.stringify({ message, tree, parents: [head] }) }), "Saving")).sha;
+        const r = await fetch(G + "refs/heads/" + BRANCH, { method: "PATCH", headers: H, body: JSON.stringify({ sha: commit, force: false }) });
+        if(r.ok) return files;
+        if(r.status === 422 && tries < 3){ await new Promise(z => setTimeout(z, 400 + Math.random() * 600)); continue; }   // someone saved at the same moment
+        await j(r, "Saving");
+      }
+    },
+    // (older: one request per file; kept for small single-file saves)
     async write(path, obj, message){
       if(!ME || !ME.key) throw new Error("Saving to the test library needs your GitHub key (Sign in).");
       const H = { Authorization: "Bearer " + ME.key, Accept: "application/vnd.github+json" };
@@ -263,7 +283,7 @@ if(LIB) (() => {
   }
 
   /* ---------- wiring ---------- */
-  $("#tileLib").classList.remove("hidden");
+  $("#tileLib").classList.remove("hidden"); $("#drop").classList.add("with-lib");
   $("#libAcct").classList.remove("hidden");
   $("#tileLib").onclick = open;
   $("#libClose").onclick = close;
@@ -331,9 +351,6 @@ if(LIB) (() => {
   };
 
   /* ================= 📤 Share to library ================= */
-  const PAID = { ixl: "IXL", publisher: "A publisher's test bank", paid: "Another paid source" };
-  const SOURCES = [["own", "My own work"], ["openstax", "OpenStax (open, with credit)"], ["im", "Illustrative Mathematics (open, with credit)"], ["ck12", "CK-12 (open, with credit)"],
-    ["regents", "NY Regents released items"], ["mcas", "MCAS released items"], ["open", "Another open source"], ["ixl", "IXL (paid: stays private)"], ["publisher", "A publisher's test bank (paid: stays private)"], ["paid", "Another paid source (stays private)"]];
   const SH = { units: [], sel: 0, when: "now", date: "", ok: false, busy: false };
   const words = t => new Set(String(t || "").split(" ").filter(w => w.length > 2));
   function jaccard(a, b){ if(!a.size || !b.size) return 0; let n = 0; a.forEach(w => { if(b.has(w)) n++; }); return n / (a.size + b.size - n); }
@@ -349,7 +366,7 @@ if(LIB) (() => {
     return (+it.lines >= 6 || +it.marks >= 5) ? "long" : "short";
   }
   function guessTags(items){
-    const t = { grade: "", subject: "", discipline: "", course: "", unit: "", standard: "", type: guessType(items), difficulty: "", dok: "", source: "own" };
+    const t = { grade: "", subject: "", discipline: "", course: "", unit: "", standard: "", type: guessType(items), difficulty: "", dok: "" };
     const lib = items.map(x => x.lib && x.lib.id).find(Boolean), e = lib && INDEX.find(x => x.id === lib);
     if(e){ ["grade", "subject", "discipline", "course", "unit", "standard", "difficulty", "dok"].forEach(k => { t[k] = e[k] || ""; }); return t; }
     const m = String(S.d.className || "").match(/\b(\d{1,2})/); const g = m && (CUR.grades || []).find(x => gradeNum(x.grade) === +m[1]);
@@ -371,7 +388,6 @@ if(LIB) (() => {
   }
   function checks(u){
     const R = [], T = u.tags, qs = u.items.filter(x => x.type === "q");
-    if(PAID[T.source]) return [{ lv: "private", m: `${PAID[T.source]}: paid content stays in your own exams. It can't be shared.` }];
     if(qs.some(q => !String(q.text || "").trim() && !q.img && !q.pics)) R.push({ lv: "block", m: "A question has no text." });
     qs.forEach(q => { if(Array.isArray(q.options) && q.options.length){ const n = (q.correct || []).length;
       if(q.mcq === "multi" ? n < 1 : n !== 1) R.push({ lv: "block", m: q.mcq === "multi" ? "Mark at least one correct option." : "Mark exactly one correct option (✓)." }); } });
@@ -431,7 +447,6 @@ if(LIB) (() => {
         <label>Type<select data-t="type" class="lib-in">${opt(T.type, (CUR.types || []).map(t => [t.id, t.label]), "Choose…")}</select></label>
         <label>Difficulty<select data-t="difficulty" class="lib-in">${opt(T.difficulty, (CUR.difficulty || []).map(d => [d, cap(d)]), "Choose…")}</select></label>
         <label>Depth (DOK)<select data-t="dok" class="lib-in">${opt(T.dok, [[1, "1 · Recall"], [2, "2 · Apply"], [3, "3 · Reason"], [4, "4 · Extend"]], "Optional")}</select></label>
-        <label class="wide">Source<select data-t="source" class="lib-in">${opt(T.source, SOURCES, "Choose…")}</select></label>
       </div>`;
     const ch = u.checks.filter(c => c.lv !== "skip");
     $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", private: "🔒", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
@@ -468,7 +483,7 @@ if(LIB) (() => {
   $("#libShareModal").addEventListener("click", e => {
     const r = e.target.closest("[data-u]"); if(r){ SH.sel = +r.dataset.u; drawShare(); return; }
     const d = e.target.closest("[data-dec]"); if(d){ const u = SH.units[SH.sel]; u.decision = u.decision === d.dataset.dec ? "" : d.dataset.dec; if(u.decision === "variant" && !u.variantOf && u.similar && u.similar[0]) u.variantOf = u.similar[0].e.id; u.checks = checks(u); drawShare(); return; }
-    if(e.target.id === "libShAll"){ const src = SH.units[SH.sel].tags; SH.units.forEach(u => { ["grade", "subject", "discipline", "course", "unit", "difficulty", "source"].forEach(k => { if(src[k]) u.tags[k] = src[k]; }); u.checks = checks(u); }); drawShare(); toast("Grade, subject, course, unit, difficulty and source copied to every question."); return; }
+    if(e.target.id === "libShAll"){ const src = SH.units[SH.sel].tags; SH.units.forEach(u => { ["grade", "subject", "discipline", "course", "unit", "difficulty"].forEach(k => { if(src[k]) u.tags[k] = src[k]; }); u.checks = checks(u); }); drawShare(); toast("Grade, subject, course, unit and difficulty copied to every question."); return; }
     const o = e.target.closest("[data-open]"); if(o){ e.preventDefault(); $("#libShareModal").classList.remove("open"); F.showIn = true; F.q = ""; open(); }
   });
   async function shrink(img){
@@ -490,22 +505,21 @@ if(LIB) (() => {
           items.push(it);
         }
         const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        const tags = Object.assign({}, u.tags, { source: (SOURCES.find(s => s[0] === u.tags.source) || [, u.tags.source])[1] });
+        const tags = Object.assign({}, u.tags, { source: "Teacher" });
         const E = { bee: "library-item", v: 1, id, tags, author: { id: ME.id, name: ME.name }, status: "pending", releaseAt: release, createdAt: now, updatedAt: now,
           fp: libFingerprint(items), variantOf: u.decision === "variant" ? (u.variantOf || null) : null, usedIn: 0, reports: [], items };
-        await LIBSTORE.write("q/" + id + ".json", E, `Library: ${ME.name} shares ${tags.grade} ${tags.course} (${tags.type})`);
         const first = items.find(x => x.type === "q") || items[0];
         made.push({ u, E, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, standard: tags.standard, type: tags.type,
           difficulty: tags.difficulty, dok: tags.dok, source: tags.source, author: E.author, status: "pending", releaseAt: release, createdAt: now, fp: E.fp, usedIn: 0, variantOf: E.variantOf,
           n: items.filter(x => x.type === "q").length, pic: items.some(x => x.img || x.pics), preview: String((tags.type === "group" ? items[0] : first).text || "").replace(/\s+/g, " ").slice(0, 220), words: libFpText(items).slice(0, 400) } });
       }
-      // the index: read the newest one, add ours, save (once more if someone saved in between)
-      for(let tries = 0; ; tries++){
-        try{ const ix = (await LIBSTORE.read("index.json")) || { bee: "library-index", v: 1, items: [] };
-          ix.items = ix.items.filter(x => !made.some(m => m.ix.id === x.id)).concat(made.map(m => m.ix)); ix.updatedAt = now;
-          await LIBSTORE.write("index.json", ix, `Library index: +${made.length} from ${ME.name}`); INDEX = ix.items; break; }
-        catch(e){ if(tries >= 2) throw e; await new Promise(r => setTimeout(r, 800)); }
-      }
+      // every question file and the updated index in ONE commit
+      const saved = await LIBSTORE.commit(async readAt => {
+        const ix = (await readAt("index.json")) || { bee: "library-index", v: 1, items: [] };
+        ix.items = ix.items.filter(x => !made.some(m => m.ix.id === x.id)).concat(made.map(m => m.ix)); ix.updatedAt = now;
+        const files = { "index.json": ix }; made.forEach(m => { files["q/" + m.E.id + ".json"] = m.E; }); return files;
+      }, `Library: ${ME.name} shares ${made.length} question${made.length === 1 ? "" : "s"}`);
+      INDEX = saved["index.json"].items; made.forEach(m => { FULL[m.E.id] = Promise.resolve(m.E); });
       made.forEach(m => m.u.items.forEach(it => { it.lib = { id: m.E.id, shared: true, at: Date.now() }; }));
       changed(); $("#libShareModal").classList.remove("open"); drawAcct();
       toast(`📤 Shared ${made.length} ${made.length === 1 ? "question" : "questions"} with the library. ${release ? "Visible after " + SH.date + ", once approved." : "They're waiting for review."}` + (before > after + 50e3 ? ` Pictures made smaller: ${Math.round(before * .75 / 1024)} → ${Math.round(after * .75 / 1024)} KB.` : ""), 7000);
@@ -522,15 +536,15 @@ if(LIB) (() => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function needKey(){ if(ME && ME.key) return false; toast("🔑 Saving to the test library needs your GitHub key: Sign out, then sign in again with the key.", 6000); return true; }
   async function updateEntry(id, fn, msg){
-    const E = await LIBSTORE.read("q/" + id + ".json"); if(!E) throw new Error("This question is no longer in the library.");
-    fn(E); E.updatedAt = new Date().toISOString();
-    await LIBSTORE.write("q/" + id + ".json", E, msg); FULL[id] = Promise.resolve(E);
-    for(let t = 0; ; t++){
-      try{ const ix = await LIBSTORE.read("index.json"), x = ix.items.find(i => i.id === id);
-        if(x) Object.assign(x, { status: E.status, reports: (E.reports || []).length, note: E.note || "", reviewedBy: E.reviewedBy || "" });
-        ix.updatedAt = E.updatedAt; await LIBSTORE.write("index.json", ix, msg); INDEX = ix.items; break; }
-      catch(e){ if(t >= 2) throw e; await sleep(800); }
-    }
+    const saved = await LIBSTORE.commit(async readAt => {
+      const E = await readAt("q/" + id + ".json"); if(!E) throw new Error("This question is no longer in the library.");
+      fn(E); E.updatedAt = new Date().toISOString();
+      const ix = await readAt("index.json"), x = ix.items.find(i => i.id === id);
+      if(x) Object.assign(x, { status: E.status, reports: (E.reports || []).length, note: E.note || "", reviewedBy: E.reviewedBy || "" });
+      ix.updatedAt = E.updatedAt;
+      return { ["q/" + id + ".json"]: E, "index.json": ix };
+    }, msg);
+    const E = saved["q/" + id + ".json"]; FULL[id] = Promise.resolve(E); INDEX = saved["index.json"].items;
     return E;
   }
 
@@ -598,8 +612,7 @@ if(LIB) (() => {
         approved: `<button type="button" class="btn danger" data-act="remove">Remove from the library</button>`
       }[RV.tab];
       return `<article class="lib-card lib-rev" data-rid="${e.id}">
-        <div class="lib-tags"><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-tag">${esc(e.source || "")}</span>
-          <span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
+        <div class="lib-tags"><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
         ${(RV.tab === "reported" ? `<div class="lib-reps" data-reps="${e.id}">Loading the reports…</div>` : "")}
         ${notes}
         <div class="lib-body"><div class="lib-pv">${esc(e.preview)}</div></div>
@@ -676,7 +689,7 @@ if(LIB) (() => {
     if(needKey()) return;
     $("#libSetSave").disabled = true;
     try{ DRAFT.updatedAt = new Date().toISOString(); DRAFT.updatedBy = ME.id;
-      await LIBSTORE.write("settings.json", DRAFT, `Library settings: reviewers updated by ${ME.name}`); SET = DRAFT; DRAFT = null;
+      const d = DRAFT; await LIBSTORE.commit(async () => ({ "settings.json": d }), `Library settings: reviewers updated by ${ME.name}`); SET = d; DRAFT = null;
       $("#libSetModal").classList.remove("open"); drawAcct(); toast("⚙️ Reviewers saved.");
     }catch(err){ toast("⚠️ " + err.message, 6000); }
     finally{ $("#libSetSave").disabled = false; }
