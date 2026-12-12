@@ -1,7 +1,7 @@
 {
  "bee": "library-index",
  "v": 1,
- "updatedAt": "2026-12-12T19:00:00Z",
+ "updatedAt": "2026-12-12T19:40:58.969Z",
  "items": [
   {
    "id": "L3e8s",
@@ -752,6 +752,33 @@
    "pic": false,
    "preview": "Maya earns \\$1,200 a month and spends \\$950. What percentage of her income does she save?",
    "words": "maya earns 1 200 a month and spends 950 what percentage of her income does she save"
+  },
+  {
+   "id": "Lmxktlf4qskv",
+   "grade": "Grade 6",
+   "subject": "Mathematics",
+   "discipline": "",
+   "course": "Mathematics",
+   "unit": "",
+   "standard": "",
+   "type": "fill",
+   "difficulty": "easy",
+   "dok": 1,
+   "source": "My own work",
+   "author": {
+    "id": "jsuresh",
+    "name": "Jishnu Suresh"
+   },
+   "status": "pending",
+   "releaseAt": null,
+   "createdAt": "2026-12-12T19:40:58.969Z",
+   "fp": "d7aa22ec-11",
+   "usedIn": 0,
+   "variantOf": null,
+   "n": 1,
+   "pic": false,
+   "preview": "$\\frac{3}{5}\\times 45 = $ ________",
+   "words": "frac 3 5 times 45"
   }
  ]
 }
