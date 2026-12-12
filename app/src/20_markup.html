@@ -34,6 +34,8 @@
         <button data-dl="key"><b>Answer key</b><span>Correct options ✓ and model answers in red</span></button>
         <button data-dl="versions" class="adv"><b>Versions A, B, C…</b><span>Shuffled copies, each with its key</span></button>
         <button data-dl="answers" class="beta-only adv"><b>📥 Student answers</b><span>Sealed answer files → PDFs to mark</span></button></div>
+      <div class="dl-col lib-dl hidden adv" id="libDlCol"><div class="dl-h">📚 Library <span class="lib-new in">TEST</span></div>
+        <button type="button" data-libshare="1"><b>Share to library</b><span>Give these questions to other teachers, after the exam</span></button></div>
     </div>
   </span>
   <span class="lib-acct hidden" id="libAcct">
@@ -225,6 +227,31 @@
       <input type="password" id="libKey" class="lib-in" autocomplete="off" placeholder="github_pat_…"></label>
     <p class="hint">The key stays in this browser only. Leave it empty to browse and add questions.</p>
     <div class="row" style="justify-content:flex-end;gap:8px;display:flex"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libSignGo">Sign in</button></div>
+  </div>
+</div>
+<div class="modal" id="libShareModal" data-sticky>
+  <div class="box wide lib-share">
+    <div class="lib-sh-top"><h3>📤 Share to library <span class="lib-tag p">TEST</span></h3><span class="hint">Other teachers can add these questions to their exams once a reviewer approves them.</span><button class="btn sm" data-close aria-label="Close">✕</button></div>
+    <div class="lib-sh-cols">
+      <div class="lib-sh-left"><div class="lib-cap">Checks</div><div id="libShList" class="lib-sh-list"></div></div>
+      <div class="lib-sh-right">
+        <div id="libShTags"></div>
+        <div id="libShChecks" class="lib-sh-checks"></div>
+        <div id="libShSim" class="lib-sh-sim"></div>
+        <div class="lib-sh-h"><b>As other teachers will see it</b></div>
+        <div id="libShPv" class="lib-sh-pv lib-body"></div>
+      </div>
+    </div>
+    <div class="lib-sh-foot">
+      <div class="lib-row"><span class="lib-cap">When</span>
+        <label><input type="radio" name="libShWhen" value="now"> Now (the exam has been given)</label>
+        <label><input type="radio" name="libShWhen" value="after"> After the exam date:</label><input type="date" id="libShDate" class="lib-in" style="width:auto" aria-label="Exam date">
+      </div>
+      <div class="lib-sh-key hidden" id="libShKeyNote">🔑 Sharing into the <b>test</b> library needs your GitHub key (it stays in this browser):
+        <input type="password" id="libShKey" class="lib-in" autocomplete="off" placeholder="github_pat_…" style="width:260px"><button type="button" class="btn sm" id="libShKeyAdd">Save key</button></div>
+      <label class="lib-sh-ok"><input type="checkbox" id="libShOk"> I checked these questions, their answers and their tags.</label>
+      <div class="lib-row"><span id="libShWho" class="lib-sh-who"></span><span style="flex:1"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="libShGo">Share</button></div>
+    </div>
   </div>
 </div>
 <div class="modal" id="pasteModal">

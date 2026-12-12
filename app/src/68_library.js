@@ -112,6 +112,7 @@ if(LIB) (() => {
   }
   function matches(e){
     if(e.status === "hidden") return false;
+    if(e.releaseAt && new Date(e.releaseAt) > new Date() && !(ME && e.author && e.author.id === ME.id)) return false;
     if(e.status === "pending" && !F.pending && !(ME && e.author && e.author.id === ME.id)) return false;
     if(F.grades.size && !F.grades.has(e.grade)) return false;
     if(F.subject && e.subject !== F.subject) return false;
@@ -303,6 +304,194 @@ if(LIB) (() => {
     toast(`Signed in as ${u.name} (test).` + (ME.key ? "" : " Browsing only: add a GitHub key to share questions."), 4500);
     if(after){ const f = after; after = null; f(); }
   };
+
+  /* ================= 📤 Share to library ================= */
+  const PAID = { ixl: "IXL", publisher: "A publisher's test bank", paid: "Another paid source" };
+  const SOURCES = [["own", "My own work"], ["openstax", "OpenStax (open, with credit)"], ["im", "Illustrative Mathematics (open, with credit)"], ["ck12", "CK-12 (open, with credit)"],
+    ["regents", "NY Regents released items"], ["mcas", "MCAS released items"], ["open", "Another open source"], ["ixl", "IXL (paid: stays private)"], ["publisher", "A publisher's test bank (paid: stays private)"], ["paid", "Another paid source (stays private)"]];
+  const SH = { units: [], sel: 0, when: "now", date: "", ok: false, busy: false };
+  const words = t => new Set(String(t || "").split(" ").filter(w => w.length > 2));
+  function jaccard(a, b){ if(!a.size || !b.size) return 0; let n = 0; a.forEach(w => { if(b.has(w)) n++; }); return n / (a.size + b.size - n); }
+  const allCourses = () => { const o = []; (CUR.grades || []).forEach(g => g.courses.forEach(c => o.push(Object.assign({ grade: g.grade }, c)))); return o; };
+
+  function guessType(items){
+    if(items.length > 1) return "group";
+    const it = items[0], o = it.options || [];
+    if(o.length === 2 && /^true$/i.test(String(o[0]).trim()) && /^false$/i.test(String(o[1]).trim())) return "tf";
+    if(o.length) return "mcq";
+    if(/_{4,}/.test(it.text || "")) return "fill";
+    if(/\|.*\|/.test(it.text || "") && /match|relie|connect/i.test(it.text || "")) return "match";
+    return (+it.lines >= 6 || +it.marks >= 5) ? "long" : "short";
+  }
+  function guessTags(items){
+    const t = { grade: "", subject: "", discipline: "", course: "", unit: "", standard: "", type: guessType(items), difficulty: "", dok: "", source: "own" };
+    const lib = items.map(x => x.lib && x.lib.id).find(Boolean), e = lib && INDEX.find(x => x.id === lib);
+    if(e){ ["grade", "subject", "discipline", "course", "unit", "standard", "difficulty", "dok"].forEach(k => { t[k] = e[k] || ""; }); return t; }
+    const m = String(S.d.className || "").match(/\b(\d{1,2})/); const g = m && (CUR.grades || []).find(x => gradeNum(x.grade) === +m[1]);
+    if(g){ t.grade = g.grade;
+      const want = String(S.d.subject || "").toLowerCase().trim();
+      if(want){ const c = g.courses.find(c => c.course.toLowerCase() === want) || g.courses.find(c => c.subject.toLowerCase() === want || c.discipline.toLowerCase() === want) || g.courses.find(c => c.course.toLowerCase().includes(want));
+        if(c){ t.subject = c.subject; t.discipline = c.discipline; const same = g.courses.filter(x => x.subject === c.subject && x.discipline === c.discipline); t.course = same.length === 1 ? same[0].course : (c.course.toLowerCase() === want ? c.course : ""); } }
+    }
+    return t;
+  }
+  function buildUnits(){
+    const U = []; let passage = null;
+    S.items.forEach(it => {
+      if(it.type === "note"){ passage = String(it.text || "").length >= 250 ? { items: [it] } : null; if(passage) U.push(passage); return; }
+      if(it.type !== "q"){ passage = null; return; }
+      if(passage) passage.items.push(it); else U.push({ items: [it] });
+    });
+    return U.filter(u => u.items.some(x => x.type === "q")).map((u, k) => Object.assign(u, { key: k, include: true, decision: "", tags: guessTags(u.items) }));
+  }
+  function checks(u){
+    const R = [], T = u.tags, qs = u.items.filter(x => x.type === "q");
+    if(PAID[T.source]) return [{ lv: "private", m: `${PAID[T.source]}: paid content stays in your own exams. It can't be shared.` }];
+    if(qs.some(q => !String(q.text || "").trim() && !q.img && !q.pics)) R.push({ lv: "block", m: "A question has no text." });
+    qs.forEach(q => { if(Array.isArray(q.options) && q.options.length){ const n = (q.correct || []).length;
+      if(q.mcq === "multi" ? n < 1 : n !== 1) R.push({ lv: "block", m: q.mcq === "multi" ? "Mark at least one correct option." : "Mark exactly one correct option (✓)." }); } });
+    const miss = ["grade", "subject", "course", "type", "difficulty"].filter(k => !T[k]);
+    if(miss.length) R.push({ lv: "block", m: "Choose: " + miss.map(k => ({ grade: "grade", subject: "subject", course: "course", type: "type", difficulty: "difficulty" })[k]).join(", ") + "." });
+    const fp = libFingerprint(u.items), dup = INDEX.find(e => e.fp === fp);
+    u.fp = fp;
+    if(dup){ R.push({ lv: "dup", m: u.items.some(x => x.lib && x.lib.id === dup.id) ? "Already in the library: it came from there and is unchanged." : `Already in the library (shared by ${dup.author && dup.author.name || "someone"}). It won't be shared twice.`, id: dup.id }); return R; }
+    const W = words(libFpText(u.items));
+    u.similar = INDEX.map(e => ({ e, s: jaccard(W, words(e.words)) })).filter(x => x.s >= .45).sort((a, b) => b.s - a.s).slice(0, 3);
+    const from = u.items.map(x => x.lib && x.lib.id).find(Boolean);
+    if(from && !u.decision){ u.decision = "variant"; u.variantOf = from; }
+    if(u.similar.length && !u.decision) R.push({ lv: "decide", m: `${u.similar.length} similar ${u.similar.length === 1 ? "question is" : "questions are"} already in the library: skip, or share as a variant.` });
+    if(u.decision === "skip") R.push({ lv: "skip", m: "Skipped: not shared." });
+    if(u.decision === "variant") R.push({ lv: "ok", m: "Shared as a variant" + (u.variantOf ? " of a library question." : ".") });
+    if(qs.some(q => !(q.options && q.options.length) && !String(q.answer || "").trim())) R.push({ lv: "warn", m: "No model answer: reviewers and other teachers find one very helpful (✎ Answer)." });
+    const big = u.items.reduce((a, x) => a + (x.img && x.img.src ? x.img.src.length : 0) + Object.values(x.pics || {}).reduce((b, p) => b + String(p.src || "").length, 0), 0);
+    if(big > 300e3) R.push({ lv: "info", m: `Pictures will be made smaller before sharing (about ${Math.round(big * .75 / 1024)} KB now).` });
+    return R;
+  }
+  const state = u => { const c = u.checks || []; return c.find(x => x.lv === "private") ? "private" : c.find(x => x.lv === "dup") ? "dup" : c.find(x => x.lv === "skip") ? "skip" : c.find(x => x.lv === "block" || x.lv === "decide") ? "fix" : "ready"; };
+  const DOT = { ready: ["✓", "#2E7D32", "Ready"], fix: ["!", "#B4452F", "Needs a fix"], dup: ["=", "#7A7062", "Already in the library"], private: ["–", "#8C8577", "Kept private"], skip: ["–", "#8C8577", "Skipped"] };
+
+  async function openShare(){
+    if(!ME) return signIn(openShare);
+    try{ await loadAll(true); }catch(e){ return toast("⚠️ " + e.message, 6000); }
+    SH.units = buildUnits(); SH.sel = 0; SH.ok = false; SH.busy = false; SH.when = "now";
+    const d = new Date(S.d.date || ""); SH.date = !isNaN(d) && d > new Date() ? d.toISOString().slice(0, 10) : "";
+    if(SH.date) SH.when = "after";
+    if(!SH.units.length) return toast("There are no questions in this exam to share yet.");
+    SH.units.forEach(u => { u.checks = checks(u); });
+    drawShare(); openModal("#libShareModal");
+  }
+  const plain = t => String(t || "").replace(/\$+/g, "").replace(/\\[a-zA-Z]+/g, " ").replace(/[{}*_^]/g, "").replace(/\s+/g, " ").trim();
+  function unitTitle(u, i){
+    const q = u.items.filter(x => x.type === "q"), num = it => { let n = 0; for(const x of S.items){ if(x.type === "q") n++; if(x === it) return n; } return "?"; };
+    return u.items.length > 1 ? `Text + Q${num(q[0])}–${num(q[q.length - 1])}` : `Q${num(q[0])}`;
+  }
+  function drawShare(){
+    const U = SH.units, u = U[SH.sel];
+    $("#libShList").innerHTML = U.map((x, i) => { const st = state(x), [ic, col, lab] = DOT[st], pri = { private: 0, dup: 1, skip: 2, block: 3, decide: 4, warn: 5 };
+      const first = (x.checks.filter(c => c.lv in pri).sort((a, b) => pri[a.lv] - pri[b.lv])[0] || {}).m;
+      return `<button type="button" class="lib-sh-row${i === SH.sel ? " on" : ""}" data-u="${i}"><span class="lib-dot" style="background:${col}">${ic}</span><span><b>${esc(unitTitle(x, i))}</b> ${esc(lab)}<br><span class="hint">${esc(first || plain(x.items.find(y => y.type === "q").text).slice(0, 70))}</span></span></button>`; }).join("");
+    // tags of the chosen question
+    const T = u.tags, cs = allCourses().filter(c => !T.grade || c.grade === T.grade);
+    const subjects = [...new Set(cs.map(c => c.subject))].sort(), courses = [...new Set(cs.filter(c => !T.subject || c.subject === T.subject).map(c => c.course))].sort();
+    const opt = (v, list, ph) => `<option value="">${ph}</option>` + list.map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(val) === String(v) ? " selected" : ""}>${esc(lab)}</option>`; }).join("");
+    const units = [...new Set(INDEX.filter(e => e.course === T.course).map(e => e.unit).filter(Boolean))].sort();
+    $("#libShTags").innerHTML = `
+      <div class="lib-sh-h"><b>${esc(unitTitle(u, SH.sel))} · tags</b><span class="hint">picked from the school list</span>${U.length > 1 ? `<button type="button" class="lib-link" id="libShAll">Use these tags for all questions</button>` : ""}</div>
+      <div class="lib-sh-grid">
+        <label>Grade<select data-t="grade" class="lib-in">${opt(T.grade, (CUR.grades || []).map(g => g.grade), "Choose…")}</select></label>
+        <label>Subject<select data-t="subject" class="lib-in">${opt(T.subject, subjects, "Choose…")}</select></label>
+        <label>Course<select data-t="course" class="lib-in">${opt(T.course, courses, "Choose…")}</select></label>
+        <label>Unit<input data-t="unit" class="lib-in" list="libShUnits" value="${esc(T.unit)}" placeholder="e.g. Cells"><datalist id="libShUnits">${units.map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
+        <label>US standard<input data-t="standard" class="lib-in" value="${esc(T.standard)}" placeholder="e.g. 8.EE.A.1"></label>
+        <label>Type<select data-t="type" class="lib-in">${opt(T.type, (CUR.types || []).map(t => [t.id, t.label]), "Choose…")}</select></label>
+        <label>Difficulty<select data-t="difficulty" class="lib-in">${opt(T.difficulty, (CUR.difficulty || []).map(d => [d, cap(d)]), "Choose…")}</select></label>
+        <label>Depth (DOK)<select data-t="dok" class="lib-in">${opt(T.dok, [[1, "1 · Recall"], [2, "2 · Apply"], [3, "3 · Reason"], [4, "4 · Extend"]], "Optional")}</select></label>
+        <label class="wide">Source<select data-t="source" class="lib-in">${opt(T.source, SOURCES, "Choose…")}</select></label>
+      </div>`;
+    const ch = u.checks.filter(c => c.lv !== "skip");
+    $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", private: "🔒", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
+    $("#libShSim").innerHTML = (u.similar && u.similar.length && state(u) !== "dup" && state(u) !== "private") ? `<div class="lib-sh-h"><b>Similar in the library</b></div>` + u.similar.map(s => `<div class="lib-sim">“${esc(s.e.preview.slice(0, 110))}” <span class="hint">· ${Math.round(s.s * 100)}% alike · ${esc(s.e.grade)}</span></div>`).join("")
+      + `<div class="lib-sim-btns"><button type="button" class="btn sm${u.decision === "skip" ? " on" : ""}" data-dec="skip">Skip ${esc(unitTitle(u))}</button><button type="button" class="btn sm${u.decision === "variant" ? " on" : ""}" data-dec="variant">Share as a variant</button></div>` : "";
+    $("#libShPv").innerHTML = u.items.map((it, i) => itemHTML(it, u.items.length > 1 && it.type === "q" ? u.items.slice(0, i + 1).filter(x => x.type === "q").length : 0)).join("");
+    // who reviews, how many go, the button
+    const go = U.filter(x => state(x) === "ready");
+    const subj = [...new Set(go.map(x => x.tags.subject))], revs = subj.map(s => TEST_USERS.filter(p => p.role === "reviewer" && (p.subjects || []).includes(s)).map(p => p.name)).flat();
+    $("#libShWho").innerHTML = go.length ? `${go.length} ${go.length === 1 ? "question goes" : "questions go"} to <b>${revs.length ? esc([...new Set(revs)].join(", ")) : "Jishnu Suresh (admin), as no reviewer is set for " + esc(subj.join(", "))}</b> for review.` + (SH.when === "after" && SH.date ? ` They become visible after <b>${esc(SH.date)}</b>.` : "") : "Nothing is ready to share yet.";
+    $("#libShGo").textContent = SH.busy ? "Sharing…" : `Share ${go.length} ${go.length === 1 ? "question" : "questions"}`;
+    $("#libShGo").disabled = SH.busy || !go.length || !SH.ok || (SH.when === "after" && !SH.date) || !ME.key;
+    $("#libShKeyNote").classList.toggle("hidden", !!ME.key);
+    $("#libShDate").value = SH.date; $("#libShDate").disabled = SH.when !== "after";
+    document.querySelectorAll('input[name="libShWhen"]').forEach(r => { r.checked = r.value === SH.when; });
+    $("#libShOk").checked = SH.ok;
+  }
+  function setTag(k, v){
+    const u = SH.units[SH.sel], T = u.tags; T[k] = k === "dok" ? (v ? +v : "") : v;
+    if(k === "grade"){ const ok = allCourses().some(c => c.grade === T.grade && c.subject === T.subject); if(!ok){ T.subject = ""; T.course = ""; } else if(!allCourses().some(c => c.grade === T.grade && c.course === T.course)) T.course = ""; }
+    if(k === "subject") T.course = "";
+    if(k === "subject" || k === "course"){ const c = allCourses().find(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject && (!T.course || c.course === T.course)); T.discipline = c ? c.discipline : ""; }
+    if(T.subject && !T.course){ const only = [...new Set(allCourses().filter(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject).map(c => c.course))]; if(only.length === 1) T.course = only[0]; }
+    u.checks = checks(u); drawShare();
+  }
+  $("#libShareModal").addEventListener("change", e => {
+    const t = e.target;
+    if(t.dataset.t) return setTag(t.dataset.t, t.value);
+    if(t.name === "libShWhen"){ SH.when = t.value; drawShare(); }
+    if(t.id === "libShDate"){ SH.date = t.value; drawShare(); }
+    if(t.id === "libShOk"){ SH.ok = t.checked; drawShare(); }
+  });
+  $("#libShareModal").addEventListener("input", e => { const t = e.target; if(t.dataset.t === "unit" || t.dataset.t === "standard"){ SH.units[SH.sel].tags[t.dataset.t] = t.value.trim(); } });
+  $("#libShareModal").addEventListener("click", e => {
+    const r = e.target.closest("[data-u]"); if(r){ SH.sel = +r.dataset.u; drawShare(); return; }
+    const d = e.target.closest("[data-dec]"); if(d){ const u = SH.units[SH.sel]; u.decision = u.decision === d.dataset.dec ? "" : d.dataset.dec; if(u.decision === "variant" && !u.variantOf && u.similar && u.similar[0]) u.variantOf = u.similar[0].e.id; u.checks = checks(u); drawShare(); return; }
+    if(e.target.id === "libShAll"){ const src = SH.units[SH.sel].tags; SH.units.forEach(u => { ["grade", "subject", "discipline", "course", "unit", "difficulty", "source"].forEach(k => { if(src[k]) u.tags[k] = src[k]; }); u.checks = checks(u); }); drawShare(); toast("Grade, subject, course, unit, difficulty and source copied to every question."); return; }
+    const o = e.target.closest("[data-open]"); if(o){ e.preventDefault(); $("#libShareModal").classList.remove("open"); F.showIn = true; F.q = ""; open(); }
+  });
+  async function shrink(img){
+    if(!img || !img.src || img.src.length < 250e3) return img;
+    try{ const i = await loadImg(img.src); const r = drawToJpeg(i, i.naturalWidth, i.naturalHeight, 1200, 0); return r.src.length < img.src.length ? Object.assign({}, img, r) : img; }catch(_){ return img; }
+  }
+  $("#libShGo").onclick = async () => {
+    const go = SH.units.filter(u => state(u) === "ready"); if(!go.length) return;
+    SH.busy = true; drawShare();
+    const now = new Date().toISOString(), release = SH.when === "after" && SH.date ? new Date(SH.date + "T00:00:00").toISOString() : null, made = [];
+    try{
+      let before = 0, after = 0;
+      for(const u of go){
+        const items = [];
+        for(const src of u.items){
+          const it = JSON.parse(JSON.stringify(src)); delete it.id; delete it.lib; (it.subs || []).forEach(sb => { delete sb.id; });
+          if(it.img){ before += it.img.src.length; it.img = await shrink(it.img); after += it.img.src.length; }
+          if(it.pics) for(const k of Object.keys(it.pics)){ before += String(it.pics[k].src || "").length; it.pics[k] = await shrink(it.pics[k]); after += String(it.pics[k].src || "").length; }
+          items.push(it);
+        }
+        const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const tags = Object.assign({}, u.tags, { source: (SOURCES.find(s => s[0] === u.tags.source) || [, u.tags.source])[1] });
+        const E = { bee: "library-item", v: 1, id, tags, author: { id: ME.id, name: ME.name }, status: "pending", releaseAt: release, createdAt: now, updatedAt: now,
+          fp: libFingerprint(items), variantOf: u.decision === "variant" ? (u.variantOf || null) : null, usedIn: 0, reports: [], items };
+        await LIBSTORE.write("q/" + id + ".json", E, `Library: ${ME.name} shares ${tags.grade} ${tags.course} (${tags.type})`);
+        const first = items.find(x => x.type === "q") || items[0];
+        made.push({ u, E, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, standard: tags.standard, type: tags.type,
+          difficulty: tags.difficulty, dok: tags.dok, source: tags.source, author: E.author, status: "pending", releaseAt: release, createdAt: now, fp: E.fp, usedIn: 0, variantOf: E.variantOf,
+          n: items.filter(x => x.type === "q").length, pic: items.some(x => x.img || x.pics), preview: String((tags.type === "group" ? items[0] : first).text || "").replace(/\s+/g, " ").slice(0, 220), words: libFpText(items).slice(0, 400) } });
+      }
+      // the index: read the newest one, add ours, save (once more if someone saved in between)
+      for(let tries = 0; ; tries++){
+        try{ const ix = (await LIBSTORE.read("index.json")) || { bee: "library-index", v: 1, items: [] };
+          ix.items = ix.items.filter(x => !made.some(m => m.ix.id === x.id)).concat(made.map(m => m.ix)); ix.updatedAt = now;
+          await LIBSTORE.write("index.json", ix, `Library index: +${made.length} from ${ME.name}`); INDEX = ix.items; break; }
+        catch(e){ if(tries >= 2) throw e; await new Promise(r => setTimeout(r, 800)); }
+      }
+      made.forEach(m => m.u.items.forEach(it => { it.lib = { id: m.E.id, shared: true, at: Date.now() }; }));
+      changed(); $("#libShareModal").classList.remove("open"); drawAcct();
+      toast(`📤 Shared ${made.length} ${made.length === 1 ? "question" : "questions"} with the library. ${release ? "Visible after " + SH.date + ", once approved." : "They're waiting for review."}` + (before > after + 50e3 ? ` Pictures made smaller: ${Math.round(before * .75 / 1024)} → ${Math.round(after * .75 / 1024)} KB.` : ""), 7000);
+    }catch(e){
+      toast("⚠️ Sharing stopped: " + e.message + (made.length ? ` (${made.length} saved before it stopped)` : ""), 8000);
+    }finally{ SH.busy = false; if($("#libShareModal").classList.contains("open")) drawShare(); }
+  };
+  $("#libShKeyAdd").onclick = () => { const k = $("#libShKey").value.trim(); if(!k) return; ME.key = k; saveMe(); drawAcct(); drawShare(); toast("Key saved in this browser. You can share now."); };
+  document.querySelectorAll("[data-libshare]").forEach(b => b.onclick = () => { $("#dlMenu").classList.add("hidden"); openShare(); });
+  $("#libDlCol").classList.remove("hidden");
+
   drawAcct();
   loadAll().then(drawAcct).catch(() => {});
 })();
