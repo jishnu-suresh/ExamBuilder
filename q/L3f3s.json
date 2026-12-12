@@ -18,9 +18,9 @@
   "id": "amartin",
   "name": "A. Martin"
  },
- "status": "pending",
+ "status": "approved",
  "createdAt": "2026-11-06T10:00:00Z",
- "updatedAt": "2026-11-06T10:00:00Z",
+ "updatedAt": "2026-12-12T20:01:23.914Z",
  "fp": "a6aabe58-26",
  "variantOf": null,
  "usedIn": 0,
@@ -33,5 +33,8 @@
    "lines": "4",
    "answer": "$3x - 12 = 2x + 5$, so $x = 17$"
   }
- ]
+ ],
+ "note": "",
+ "reviewedBy": "Jishnu Suresh",
+ "reviewedAt": "2026-12-12T20:01:23.345Z"
 }
