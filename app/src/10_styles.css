@@ -763,3 +763,9 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .lib-ck.decide{background:#FDF0E3;color:#8A4B12}.lib-ck.block{background:#FDF3F2;color:#8A2E1E}
 .lib-sh-key{background:var(--lb-mist)}
 .lib-pane .btn:disabled,.lib-share .btn:disabled,.lib-revbox .btn:disabled,.lib-setbox .btn:disabled,#libRepModal .btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* the account button is just the initials; the drawer's filters get a 4th box (Unit) */
+.lib-acct-btn{padding:3px!important;border-radius:50%!important;min-width:0}
+.lib-sels{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lib-other{margin-top:4px}
+@media (max-width:760px){.lib-sels{grid-template-columns:1fr 1fr}}

@@ -349,10 +349,20 @@ if(LIB) (() => {
   const inExam = () => new Set(S.items.filter(it => it.lib && it.lib.id).map(it => it.lib.id));
   const words = t => new Set(String(t || "").split(" ").filter(w => w.length > 2));
   function jaccard(a, b){ if(!a.size || !b.size) return 0; let n = 0; a.forEach(w => { if(b.has(w)) n++; }); return n / (a.size + b.size - n); }
+  /* a course in curriculum.json may list its units, each with its standards (from the school's spreadsheet):
+       { "course": "Pre-Algebra", ..., "units": [ { "name": "Exponents", "standards": ["8.EE.A.1 – Know and apply the properties of integer exponents", …] } ] }
+     a standard is "CODE – description"; BEE keeps the code. Teachers can always pick "Other…" and type their own. */
+  const courseOf = (grade, course) => { if(!course) return null; for(const g of (CUR.grades || [])){ if(grade && g.grade !== grade) continue; const c = g.courses.find(c => c.course === course); if(c) return c; } return null; };
+  const unitsOf = (grade, course) => ((courseOf(grade, course) || {}).units || []).map(u => typeof u === "string" ? { name: u, standards: [] } : u);
+  const stdParse = s => { const m = String(s).match(/^\s*([^\s–—-][^–—]*?)\s+[–—-]\s+(.+)$/); return m ? { code: m[1].trim(), label: String(s).trim() } : { code: String(s).trim(), label: String(s).trim() }; };
+  const standardsOf = (grade, course, unit) => { const c = courseOf(grade, course) || {}, u = unitsOf(grade, course).find(x => x.name === unit);
+    // a unit from the list → its standards; "Other…" or no unit → every standard of the course
+    const list = u && u.standards && u.standards.length ? u.standards : (c.standards || unitsOf(grade, course).flatMap(x => x.standards || []));
+    return [...new Set(list)].map(stdParse); };
   const allCourses = () => { const o = []; (CUR.grades || []).forEach(g => g.courses.forEach(c => o.push(Object.assign({ grade: g.grade }, c)))); return o; };
 
   /* ======================= the drawer ======================= */
-  const F = { q: "", grades: new Set(), subject: "", course: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: PAGE, ans: true, seeded: false };
+  const F = { q: "", grades: new Set(), subject: "", course: "", unit: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: PAGE, ans: true, seeded: false };
   let BASKET = [];
   function coursesFor(){
     const out = [];
@@ -367,6 +377,11 @@ if(LIB) (() => {
     const courses = [...new Set(cs.filter(c => !F.subject || c.subject === F.subject).map(c => c.course))].sort();
     if(F.course && !courses.includes(F.course)) F.course = "";
     $("#libCourse").innerHTML = `<option value="">All courses</option>` + courses.map(s => `<option${s === F.course ? " selected" : ""}>${esc(s)}</option>`).join("");
+    const units = F.course ? [...new Set([...(CUR.grades || []).filter(g => !F.grades.size || F.grades.has(g.grade)).flatMap(g => unitsOf(g.grade, F.course).map(u => u.name)),
+      ...SHOWN.filter(e => e.course === F.course).map(e => e.unit).filter(Boolean)])].sort() : [];
+    if(F.unit && !units.includes(F.unit)) units.push(F.unit);
+    $("#libUnit").disabled = !F.course;
+    $("#libUnit").innerHTML = F.course ? `<option value="">All units</option>` + units.map(u => `<option${u === F.unit ? " selected" : ""}>${esc(u)}</option>`).join("") : `<option value="">Unit: choose a course first</option>`;
     $("#libType").innerHTML = `<option value="">All types</option>` + (CUR.types || []).map(t => `<option value="${t.id}"${t.id === F.type ? " selected" : ""}>${esc(t.label)}</option>`).join("");
   }
   function chips(){
@@ -391,6 +406,7 @@ if(LIB) (() => {
       authorId: F.mine ? me : "",
       extra: e => {
         if(e.releaseAt && new Date(e.releaseAt) > now && !(e.author && e.author.id === me)) return false;
+        if(F.unit && e.unit !== F.unit) return false;
         if(F.type && e.type !== F.type) return false;
         if(F.diff.size && !F.diff.has(e.difficulty)) return false;
         if(F.dok.size && !F.dok.has(+e.dok)) return false;
@@ -461,7 +477,7 @@ if(LIB) (() => {
       $("#libCount").innerHTML = ""; $("#libList").innerHTML = `<div class="lib-empty">⚠️ ${esc(e.message)}</div>`; return;
     }
     if(my !== drawN) return;   // a newer search started meanwhile
-    const list = res.items; SHOWN = list;
+    const list = res.items; SHOWN = list; if(F.course) fillSelects();
     const total = res.total !== undefined ? res.total : null;
     $("#libCount").innerHTML = `<b>${total !== null ? total : list.length + (res.more ? "+" : "")}</b> ${(total !== null ? total : list.length) === 1 ? "question" : "questions"}`
       + (!F.showIn && IN.size ? ` <span class="lib-hid">· questions already in this exam are hidden <a href="#" id="libShowIn">show them</a></span>` : "");
@@ -541,8 +557,9 @@ if(LIB) (() => {
   const again = () => { F.limit = PAGE; draw(); };
   let qT; $("#libQ").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { F.q = e.target.value.trim(); again(); }, 200); });
   let sT; $("#libStd").addEventListener("input", e => { clearTimeout(sT); sT = setTimeout(() => { F.std = e.target.value.trim(); again(); }, 200); });
-  $("#libSubj").onchange = e => { F.subject = e.target.value; F.course = ""; fillSelects(); again(); };
-  $("#libCourse").onchange = e => { F.course = e.target.value; again(); };
+  $("#libSubj").onchange = e => { F.subject = e.target.value; F.course = ""; F.unit = ""; fillSelects(); again(); };
+  $("#libCourse").onchange = e => { F.course = e.target.value; F.unit = ""; fillSelects(); again(); };
+  $("#libUnit").onchange = e => { F.unit = e.target.value; again(); };
   $("#libType").onchange = e => { F.type = e.target.value; again(); };
   $("#libPane").addEventListener("click", e => {
     const g = e.target.closest("[data-g]"), d = e.target.closest("[data-d]"), k = e.target.closest("[data-k]");
@@ -572,9 +589,9 @@ if(LIB) (() => {
   }
   function drawAcct(){
     const b = $("#libAcctBtn");
-    if(!ME){ b.innerHTML = `<span class="lib-av">?</span><span class="lbl">Sign in</span>`; b.setAttribute("aria-label", "Sign in to the library"); return; }
+    if(!ME){ b.innerHTML = `<span class="lib-av">?</span>`; b.title = "Sign in to the library"; b.setAttribute("aria-label", "Sign in to the library"); return; }
     const pend = PEND;
-    b.innerHTML = `<span class="lib-av">${esc(initials(ME.name))}</span><span class="lbl">${esc(ME.name)} ▾</span>${pend ? `<span class="lib-badge">${pend}</span>` : ""}`;
+    b.innerHTML = `<span class="lib-av">${esc(initials(ME.name))}</span>${pend ? `<span class="lib-badge">${pend}</span>` : ""}`; b.title = ME.name + (pend ? ` · ${pend} to review` : "");
     b.setAttribute("aria-label", `Account: ${ME.name}` + (pend ? `, ${pend} questions to review` : ""));
     const isRev = isAdmin(ME.id) || revSubjects(ME.id).length > 0;
     const roleTxt = isAdmin(ME.id) ? "admin" : isRev ? "reviewer · " + revSubjects(ME.id).join(", ") : "teacher";
@@ -724,6 +741,14 @@ if(LIB) (() => {
       return `<button type="button" class="lib-sh-row${i === SH.sel ? " on" : ""}" data-u="${i}"><span class="lib-dot" style="background:${col}">${ic}</span><span><b>${esc(unitTitle(x))}</b> ${esc(lab)}<br><span class="hint">${esc(first || plain(x.items.find(y => y.type === "q").text).slice(0, 70))}</span></span></button>`; }).join("");
     const T = u.tags, cs = allCourses().filter(c => !T.grade || c.grade === T.grade);
     const subjects = [...new Set(cs.map(c => c.subject))].sort(), courses = [...new Set(cs.filter(c => !T.subject || c.subject === T.subject).map(c => c.course))].sort();
+    const UL = unitsOf(T.grade, T.course), SL = standardsOf(T.grade, T.course, T.unit);
+    // a list from the curriculum + "Other…" (type your own); with no list, just a box to type in
+    const pickOrOther = (label, k, v, other, list, ph, why) => {
+      if(!list.length) return `<label>${label}<input data-t="${k}" class="lib-in" value="${esc(v)}" placeholder="${esc(why || ph)}"${k === "unit" ? ` list="libShUnits"` : ""}>${k === "unit" ? `<datalist id="libShUnits"></datalist>` : ""}</label>`;
+      const inList = list.some(x => x[0] === v), isOther = other || (v && !inList);
+      return `<label>${label}<select data-pick="${k}" class="lib-in"><option value="">Choose…</option>${list.map(([val, lab]) => `<option value="${esc(val)}"${val === v && !isOther ? " selected" : ""} title="${esc(lab)}">${esc(lab.length > 60 ? lab.slice(0, 58) + "…" : lab)}</option>`).join("")}<option value="__other"${isOther ? " selected" : ""}>Other…</option></select>`
+        + (isOther ? `<input data-t="${k}" class="lib-in lib-other" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${label} (your own)">` : "") + `</label>`;
+    };
     const opt = (v, list, ph) => `<option value="">${ph}</option>` + list.map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(val) === String(v) ? " selected" : ""}>${esc(lab)}</option>`; }).join("");
     $("#libShTags").innerHTML = `
       <div class="lib-sh-h"><b>${esc(unitTitle(u))} · tags</b><span class="hint">picked from the school list</span>${U.length > 1 ? `<button type="button" class="lib-link" id="libShAll">Use these tags for all questions</button>` : ""}</div>
@@ -731,8 +756,8 @@ if(LIB) (() => {
         <label>Grade<select data-t="grade" class="lib-in">${opt(T.grade, (CUR.grades || []).map(g => g.grade), "Choose…")}</select></label>
         <label>Subject<select data-t="subject" class="lib-in">${opt(T.subject, subjects, "Choose…")}</select></label>
         <label>Course<select data-t="course" class="lib-in">${opt(T.course, courses, "Choose…")}</select></label>
-        <label>Unit<input data-t="unit" class="lib-in" list="libShUnits" value="${esc(T.unit)}" placeholder="e.g. Cells"><datalist id="libShUnits"></datalist></label>
-        <label>US standard<input data-t="standard" class="lib-in" value="${esc(T.standard)}" placeholder="e.g. 8.EE.A.1"></label>
+        ${pickOrOther("Unit", "unit", T.unit, T._unitOther, UL.map(u => [u.name, u.name]), "e.g. Cells", T.course ? "" : "Choose a course first")}
+        ${pickOrOther("US standard", "standard", T.standard, T._stdOther, SL.map(x => [x.code, x.label]), "e.g. 8.EE.A.1", "")}
         <label>Type<select data-t="type" class="lib-in">${opt(T.type, (CUR.types || []).map(t => [t.id, t.label]), "Choose…")}</select></label>
         <label>Difficulty<select data-t="difficulty" class="lib-in">${opt(T.difficulty, (CUR.difficulty || []).map(d => [d, cap(d)]), "Choose…")}</select></label>
         <label>Depth (DOK)<select data-t="dok" class="lib-in">${opt(T.dok, [[1, "1 · Recall"], [2, "2 · Apply"], [3, "3 · Reason"], [4, "4 · Extend"]], "Optional")}</select></label>
@@ -757,12 +782,18 @@ if(LIB) (() => {
     const u = SH.units[SH.sel], T = u.tags; T[k] = k === "dok" ? (v ? +v : "") : v;
     if(k === "grade"){ const ok = allCourses().some(c => c.grade === T.grade && c.subject === T.subject); if(!ok){ T.subject = ""; T.course = ""; } else if(!allCourses().some(c => c.grade === T.grade && c.course === T.course)) T.course = ""; }
     if(k === "subject") T.course = "";
+    if(k === "grade" || k === "subject" || k === "course"){ if(!unitsOf(T.grade, T.course).some(u => u.name === T.unit) && !T._unitOther){ T.unit = ""; T.standard = ""; } }
     if(k === "subject" || k === "course"){ const c = allCourses().find(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject && (!T.course || c.course === T.course)); T.discipline = c ? c.discipline : ""; }
     if(T.subject && !T.course){ const only = [...new Set(allCourses().filter(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject).map(c => c.course))]; if(only.length === 1) T.course = only[0]; }
     await recheck(u); drawShare();
   }
   $("#libShareModal").addEventListener("change", e => {
     const t = e.target;
+    if(t.dataset.pick){ const u = SH.units[SH.sel], T = u.tags, k = t.dataset.pick;
+      if(t.value === "__other"){ T[k === "unit" ? "_unitOther" : "_stdOther"] = true; T[k] = ""; }
+      else{ T[k === "unit" ? "_unitOther" : "_stdOther"] = false; T[k] = t.value; }
+      if(k === "unit" && !standardsOf(T.grade, T.course, T.unit).some(x => x.code === T.standard)){ T.standard = ""; T._stdOther = false; }
+      drawShare(); if(T._unitOther || T._stdOther){ const i = $("#libShTags .lib-other"); if(i) i.focus(); } return; }
     if(t.dataset.t) return setTag(t.dataset.t, t.value);
     if(t.name === "libShWhen"){ SH.when = t.value; drawShare(); }
     if(t.id === "libShDate"){ SH.date = t.value; drawShare(); }
@@ -795,7 +826,7 @@ if(LIB) (() => {
           items.push(it);
         }
         const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        const tags = Object.assign({}, u.tags);
+        const tags = Object.assign({}, u.tags); delete tags._unitOther; delete tags._stdOther;
         const E = { bee: "library-item", v: 1, id, tags, author: { id: ME.id, name: ME.name }, status: "pending", releaseAt: release, createdAt: now, updatedAt: now,
           fp: libFingerprint(items), variantOf: u.decision === "variant" ? (u.variantOf || null) : null, usedIn: 0, reports: [], items };
         const first = items.find(x => x.type === "q") || items[0];
