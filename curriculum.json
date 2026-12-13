@@ -64,7 +64,21 @@
      "category": "STEM",
      "subject": "Mathematics",
      "discipline": "",
-     "course": "Mathematics"
+     "course": "Mathematics",
+     "units": [
+      {
+       "name": "Ratios",
+       "standards": [
+        "6.RP.A.3 – Use ratio and rate reasoning to solve problems"
+       ]
+      },
+      {
+       "name": "Expressions",
+       "standards": [
+        "6.EE.A.2 – Write, read and evaluate expressions with letters"
+       ]
+      }
+     ]
     },
     {
      "category": "STEM",
@@ -99,13 +113,42 @@
      "category": "STEM",
      "subject": "Mathematics",
      "discipline": "",
-     "course": "Mathematics"
+     "course": "Mathematics",
+     "units": [
+      {
+       "name": "Equations",
+       "standards": [
+        "7.EE.B.4 – Write and solve equations and inequalities for problems"
+       ]
+      },
+      {
+       "name": "Proportional relationships",
+       "standards": [
+        "7.RP.A.2 – Recognize and represent proportional relationships"
+       ]
+      }
+     ]
     },
     {
      "category": "STEM",
      "subject": "Science",
      "discipline": "Life Science",
-     "course": "Life Science"
+     "course": "Life Science",
+     "units": [
+      {
+       "name": "Cells",
+       "standards": [
+        "MS-LS1-1 – Show that living things are made of cells",
+        "MS-LS1-2 – Model how a cell and its parts work"
+       ]
+      },
+      {
+       "name": "Body systems",
+       "standards": [
+        "MS-LS1-3 – Argue how the body is a system of interacting subsystems"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -140,7 +183,31 @@
      "category": "STEM",
      "subject": "Mathematics",
      "discipline": "",
-     "course": "Pre-Algebra"
+     "course": "Pre-Algebra",
+     "units": [
+      {
+       "name": "Exponents",
+       "standards": [
+        "8.EE.A.1 – Know and apply the properties of integer exponents",
+        "8.EE.A.3 – Estimate very large or very small quantities with powers of 10",
+        "8.EE.A.4 – Perform operations with numbers in scientific notation"
+       ]
+      },
+      {
+       "name": "Pythagorean theorem",
+       "standards": [
+        "8.G.B.6 – Explain a proof of the Pythagorean Theorem and its converse",
+        "8.G.B.7 – Apply the Pythagorean Theorem to find unknown side lengths",
+        "8.G.B.8 – Apply the Pythagorean Theorem to find distances on a grid"
+       ]
+      },
+      {
+       "name": "Linear equations",
+       "standards": [
+        "8.EE.C.7 – Solve linear equations in one variable"
+       ]
+      }
+     ]
     },
     {
      "category": "STEM",
