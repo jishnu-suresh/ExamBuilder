@@ -247,6 +247,23 @@ COMP = numbered("Political Systems, Regimes & Governments", "Political Instituti
                 "Party & Electoral Systems and Citizen Organisations", "Political & Economic Changes")
 BUS = numbered("Businesses, Competition & New Ideas", "Marketing", "Personal Saving & Borrowing; Business Finance & Accounting", "Management and Strategy")
 
+# Grade 8 History = US history (California HSS Grade 8 codes; short labels are BEE's own wording)
+HSS = {"HSS-8.1": "Events before the founding and the roots of constitutional democracy",
+       "HSS-8.2": "Principles of the Constitution; enumerated and implied federal powers",
+       "HSS-8.3": "Foundations of the American political system and how citizens take part",
+       "HSS-8.4": "Aspirations and ideals of the people of the new nation",
+       "HSS-8.5": "Foreign policy of the early Republic",
+       "HSS-8.6": "The Northeast, 1800 to the mid-1800s", "HSS-8.7": "The South, 1800 to the mid-1800s",
+       "HSS-8.8": "The West, 1800 to the mid-1800s", "HSS-8.9": "Efforts to abolish slavery",
+       "HSS-8.10": "Causes, key events and consequences of the Civil War",
+       "HSS-8.11": "Reconstruction and its lasting consequences",
+       "HSS-8.12": "Industrial Revolution: changes in the economy and society"}
+def hss(*n): return [(f"HSS-8.{i}", HSS[f"HSS-8.{i}"]) for i in n]
+US8 = [(U(1, "Founding the Nation"), hss(1)), (U(2, "The Constitution & Citizenship"), hss(2, 3)),
+       (U(3, "The New Nation in the World"), hss(4, 5)), (U(4, "Regions of a Growing Nation"), hss(6, 7, 8)),
+       (U(5, "Slavery & the Road to War"), hss(9)), (U(6, "The Civil War"), hss(10)),
+       (U(7, "Reconstruction"), hss(11)), (U(8, "Industrial America"), hss(12))]
+
 # ---------- French (one "French" course per grade holds several levels, so units carry their level) ----------
 def lvl(prefix, *names): return [(f"{prefix} · U{i}: {n}", []) for i, n in enumerate(names, 1)]
 BEG = lvl("Beginners (A1)", "Bonjour du monde", "Comment ça va ?", "Photo de classe", "C'est la fête !", "Drôle de famille", "C'est bon !")
@@ -294,6 +311,7 @@ BY_GRADE = {
  ("Grade 6", "English"): (SCHOOL + " + Common Core 6 for any unit", eng(EN6, "6")),
  ("Grade 7", "English"): (SCHOOL + " + Common Core 7 for any unit", eng(EN7, "7")),
  ("Grade 8", "English"): (SCHOOL + " + Common Core 8 for any unit", eng(EN8, "8")),
+ ("Grade 8", "History"): ("US Grade 8 history: California HSS codes (labels by BEE)", US8),
  ("Grade 6", "History"): (SCHOOL, HIS6), ("Grade 7", "History"): (SCHOOL, HIS7),
  ("Grade 6", "French"): (SCHOOL + " (both tracks)", BEG + LL67), ("Grade 7", "French"): (SCHOOL + " (both tracks)", BEG + LL67),
  ("Grade 8", "French"): (SCHOOL + " (both tracks)", BEG + A2 + LL8), ("Grade 9", "French"): (SCHOOL + " (Language Acquisition)", BEG + LA910),
@@ -344,6 +362,7 @@ lines = [
  ("Science Grades 6–8, Pre-AP Biology and Pre-AP Chemistry: NGSS codes placed under the school's units. The short labels are BEE's own wording, not NGSS text.", False),
  ("French: the single 'French' course of each grade holds every level taught that year, so each unit starts with its level (Beginners, French A2, Lang & Lit…).", False),
  ("AP courses: the school's unit list (same as College Board's, sometimes with the school's own titles, e.g. AP European History, AP Business, AP French).", False),
+ ("Grade 8 History (not on the roadmaps): US history, Grade 8 units built on California's History–Social Science standards HSS-8.1 to 8.12 (United States History and Geography: Growth and Conflict). Short labels are BEE's own wording.", False),
  ("Yellow rows: courses not on the roadmaps. Add their units, or leave them empty (teachers can still type a unit with 'Other…').", False), ("", False),
  ("Notices", True),
  ("Maths and English standards: © Copyright 2010 National Governors Association Center for Best Practices and Council of Chief State School Officers. All rights reserved.", False),
