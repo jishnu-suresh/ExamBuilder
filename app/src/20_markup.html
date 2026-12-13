@@ -299,12 +299,26 @@
         <div class="lib-card hidden" id="libSetPeople"><b>Add a teacher</b><span class="hint">Teachers appear here once they sign in. To choose someone before that, add them by school email:</span>
           <input id="libSetEmail" class="lib-in" placeholder="name@school.org" aria-label="Teacher's school email"><input id="libSetName" class="lib-in" placeholder="Name (optional)" aria-label="Teacher's name">
           <button type="button" class="btn sm" id="libSetAddPerson">Add</button></div>
+        <div class="lib-card hidden" id="libSetImports"><b>📥 Imported exams</b><span class="hint">Held until you release them: until then only the admin sees these questions.</span><div id="libSetImpList"></div></div>
         <div class="lib-card lib-rules"><b>Rules that always apply</b><span class="hint">Nobody reviews their own questions: they go to the other reviewer, the backup or the admin.</span><span class="hint">Admins can see and approve every subject.</span></div>
       </div>
     </div>
     <div class="lib-sh-key hidden" id="libSetKey">🔑 Saving in the <b>test</b> library needs your GitHub key:
       <input type="password" id="libSetKeyIn" class="lib-in" autocomplete="off" placeholder="github_pat_…" style="width:260px"><button type="button" class="btn sm" id="libSetKeyAdd">Save key</button></div>
     <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libSetSave">Save reviewers</button></div>
+  </div>
+</div>
+<div class="modal" id="libImpModal" data-sticky>
+  <div class="box wide lib-setbox">
+    <div class="lib-sh-top"><h3>📥 Import reviewed exams</h3><span class="hint">Admins only</span><button class="btn sm" data-close aria-label="Close">✕</button></div>
+    <p class="hint" style="margin:0 0 8px">For exams that already went through the school's exam review. Each question keeps its teacher as author and is saved as <b>approved</b>, so no reviewer is needed.
+      The questions are <b>held</b>: no teacher sees them until you release them in ⚙️ Library settings. Questions already in the library are skipped, and voice recordings stay in the exam.</p>
+    <div class="lib-imp-top"><label class="btn">Choose exam files (.json)…<input type="file" id="libImpFiles" accept=".json,application/json" multiple hidden></label>
+      <label class="hint">Name of this import <input id="libImpLabel" class="lib-in" style="width:280px" aria-label="Name of this import"></label></div>
+    <div class="lib-tablebox"><table class="lib-t lib-imp-t"><thead><tr><th scope="col" style="width:4%"></th><th scope="col" style="width:22%">Exam</th><th scope="col" style="width:20%">Teacher (author)</th><th scope="col" style="width:22%">Grade · subject · course</th><th scope="col" style="width:16%">Unit · difficulty</th><th scope="col" style="width:16%">Questions</th></tr></thead><tbody id="libImpBody"></tbody></table></div>
+    <div class="lib-sh-key hidden" id="libImpKey">🔑 Saving in the <b>test</b> library needs your GitHub key:
+      <input type="password" id="libImpKeyIn" class="lib-in" autocomplete="off" placeholder="github_pat_…" style="width:260px"><button type="button" class="btn sm" id="libImpKeyAdd">Save key</button></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libImpGo" disabled>Import</button></div>
   </div>
 </div>
 <div class="modal" id="pasteModal">

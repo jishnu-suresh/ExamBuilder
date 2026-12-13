@@ -769,3 +769,11 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .lib-sels{grid-template-columns:repeat(4,minmax(0,1fr))}
 .lib-other{margin-top:4px}
 @media (max-width:760px){.lib-sels{grid-template-columns:1fr 1fr}}
+
+/* 📥 import reviewed exams */
+.lib-imp-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+.lib-imp-t td{vertical-align:top}
+.lib-imp-t .lib-in{display:block;width:100%;margin:0 0 4px}
+.lib-imp-t tr.lib-imp-off td{opacity:.5}
+.lib-imp-b{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--lb-line)}
+.lib-imp-b:first-child{border-top:0}
