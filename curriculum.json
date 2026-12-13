@@ -745,7 +745,61 @@
      "category": "Humanities",
      "subject": "History",
      "discipline": "",
-     "course": "History"
+     "course": "History",
+     "units": [
+      {
+       "name": "Unit 1: Founding the Nation",
+       "standards": [
+        "HSS-8.1 – Events before the founding and the roots of constitutional democracy"
+       ]
+      },
+      {
+       "name": "Unit 2: The Constitution & Citizenship",
+       "standards": [
+        "HSS-8.2 – Principles of the Constitution; enumerated and implied federal powers",
+        "HSS-8.3 – Foundations of the American political system and how citizens take part"
+       ]
+      },
+      {
+       "name": "Unit 3: The New Nation in the World",
+       "standards": [
+        "HSS-8.4 – Aspirations and ideals of the people of the new nation",
+        "HSS-8.5 – Foreign policy of the early Republic"
+       ]
+      },
+      {
+       "name": "Unit 4: Regions of a Growing Nation",
+       "standards": [
+        "HSS-8.6 – The Northeast, 1800 to the mid-1800s",
+        "HSS-8.7 – The South, 1800 to the mid-1800s",
+        "HSS-8.8 – The West, 1800 to the mid-1800s"
+       ]
+      },
+      {
+       "name": "Unit 5: Slavery & the Road to War",
+       "standards": [
+        "HSS-8.9 – Efforts to abolish slavery"
+       ]
+      },
+      {
+       "name": "Unit 6: The Civil War",
+       "standards": [
+        "HSS-8.10 – Causes, key events and consequences of the Civil War"
+       ]
+      },
+      {
+       "name": "Unit 7: Reconstruction",
+       "standards": [
+        "HSS-8.11 – Reconstruction and its lasting consequences"
+       ]
+      },
+      {
+       "name": "Unit 8: Industrial America",
+       "standards": [
+        "HSS-8.12 – Industrial Revolution: changes in the economy and society"
+       ]
+      }
+     ]
     },
     {
      "category": "Humanities",
