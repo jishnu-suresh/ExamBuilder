@@ -1020,7 +1020,7 @@ if(LIB) (() => {
     try{ await loadAll(true); }catch(e){ return toast("⚠️ " + e.message, 6000); }
     if(SETUP) return toast("The library isn't set up on SharePoint yet: open 📚 From library to set it up.", 6000);
     IMP.exams = []; IMP.busy = false; IMP.fps = new Set(); IMP.label = "Reviewed exams · " + new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    $("#libImpFiles").value = ""; $("#libImpLabel").value = IMP.label; drawImport(); openModal("#libImpModal");
+    $("#libImpFiles").value = ""; $("#libImpLabel").value = IMP.label; $("#libImpPublic").classList.toggle("hidden", MODE === "sharepoint"); drawImport(); openModal("#libImpModal");
   }
   function drawImport(){
     const X = IMP.exams, opt = (v, list, ph) => `<option value="">${ph}</option>` + list.map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(val) === String(v) ? " selected" : ""}>${esc(lab)}</option>`; }).join("");

@@ -313,6 +313,7 @@
     <div class="lib-sh-top"><h3>📥 Import reviewed exams</h3><span class="hint">Admins only</span><button class="btn sm" data-close aria-label="Close">✕</button></div>
     <p class="hint" style="margin:0 0 8px">For exams that already went through the school's exam review. Each question keeps its teacher as author and is saved as <b>approved</b>, so no reviewer is needed.
       The questions are <b>held</b>: no teacher sees them until you release them in ⚙️ Library settings. Questions already in the library are skipped, and voice recordings stay in the exam.</p>
+    <div class="lib-ck block hidden" id="libImpPublic">⛔ This is the <b>public test library</b> on GitHub: import made-up exams only. Real exams go in through the SharePoint copy (…/ExamBuilder-test/sp/).</div>
     <div class="lib-imp-top"><label class="btn">Choose exam files (.json)…<input type="file" id="libImpFiles" accept=".json,application/json" multiple hidden></label>
       <label class="hint">Name of this import <input id="libImpLabel" class="lib-in" style="width:280px" aria-label="Name of this import"></label></div>
     <div class="lib-tablebox"><table class="lib-t lib-imp-t"><thead><tr><th scope="col" style="width:4%"></th><th scope="col" style="width:22%">Exam</th><th scope="col" style="width:20%">Teacher (author)</th><th scope="col" style="width:22%">Grade · subject · course</th><th scope="col" style="width:16%">Unit · difficulty</th><th scope="col" style="width:16%">Questions</th></tr></thead><tbody id="libImpBody"></tbody></table></div>
