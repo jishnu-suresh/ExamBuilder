@@ -51,7 +51,7 @@ if(LIB) (() => {
       if(LIB.fake) return;                                   // tests: a fake token, no Microsoft
       if(this.app) return;
       if(!window.msal) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/msal-browser.min.js"; s.onload = res; s.onerror = () => rej(new Error("The Microsoft sign-in couldn't load. Check the internet connection.")); document.head.appendChild(s); });
-      this.app = new msal.PublicClientApplication({ auth: { clientId: LIB.clientId, authority: "https://login.microsoftonline.com/" + LIB.tenantId, redirectUri: new URL("auth.html", location.href).href },
+      this.app = new msal.PublicClientApplication({ auth: { clientId: LIB.clientId, authority: "https://login.microsoftonline.com/" + LIB.tenantId, redirectUri: new URL(LIB.redirectUri || "auth.html", location.href).href },
         cache: { cacheLocation: "localStorage" } });
       await this.app.initialize();
       this.account = this.app.getAllAccounts()[0] || null;

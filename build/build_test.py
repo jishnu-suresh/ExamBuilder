@@ -3,6 +3,9 @@
    Usage:  python3 build/build.py && python3 build/build_test.py ../exambuilder-test
            … build_test.py ../exambuilder-test --sharepoint TENANT_ID CLIENT_ID https://school.sharepoint.com/sites/BEELibrary
              (once IT has sent the three details: the test copy then uses the real SharePoint library and Microsoft sign-in)
+           … build_test.py ../exambuilder-test --subdir sp --sharepoint …
+             (a second test copy in ExamBuilder-test/sp/, next to the GitHub one: own saved data ("beeSP:"),
+              sign-in returns through the already-registered ExamBuilder-test/auth.html)
 
 The test copy lives on the same web address (jishnu-suresh.github.io) as the live BEE, so browsers would
 share saved data between them. To keep the live BEE safe while exams run, the test copy:
@@ -19,14 +22,23 @@ args = sys.argv[1:]
 SP = None
 if "--sharepoint" in args:
     k = args.index("--sharepoint"); SP = {"mode": "sharepoint", "tenantId": args[k + 1], "clientId": args[k + 2], "siteUrl": args[k + 3]}; del args[k:k + 4]
+SUB = None
+if "--subdir" in args:
+    k = args.index("--subdir"); SUB = args[k + 1]; del args[k:k + 2]
+    assert re.fullmatch(r"[a-z0-9-]+", SUB), "subdir: lowercase letters, digits and - only"
 DST = os.path.abspath(args[0] if args else os.path.join(ROOT, "..", "exambuilder-test"))
 assert os.path.isdir(os.path.join(DST, ".git")), "the target must be the ExamBuilder-test clone: " + DST
 assert os.path.realpath(DST) != os.path.realpath(ROOT), "refusing to build the test copy into ExamBuilder itself"
+ROOTDST = DST
+if SUB:
+    DST = os.path.join(ROOTDST, SUB); os.makedirs(DST, exist_ok=True)
+    if SP: SP["redirectUri"] = "../auth.html"     # the address registered in Entra (same site, so the popup still works)
+PREFIX = "beeSP:" if SUB else "beeTEST:"
 
 SHIM = r"""<script>
 /* 🧪 BEE TEST COPY: keeps its saved data apart from the live BEE on the same site */
 (function(){
-  var P = "beeTEST:", ls = window.localStorage;
+  var P = "__PREFIX__", ls = window.localStorage;
   var shim = {
     getItem: function(k){ return ls.getItem(P + k); },
     setItem: function(k, v){ return ls.setItem(P + k, v); },
@@ -52,7 +64,7 @@ BANNER = ('<div style="background:#B4452F;color:#fff;text-align:center;font:600 
 
 # copy docs/ → DST (keeping DST/.git and DST/README.md)
 for n in os.listdir(DST):
-    if n in (".git", "README.md"): continue
+    if n in (".git", "README.md") or (not SUB and os.path.isdir(os.path.join(DST, n)) and n in ("sp",)): continue
     p = os.path.join(DST, n); shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 for n in os.listdir(SRC):
     s, d = os.path.join(SRC, n), os.path.join(DST, n)
@@ -61,7 +73,7 @@ for n in ("sw.js", "manifest.webmanifest"):
     if os.path.exists(os.path.join(DST, n)): os.remove(os.path.join(DST, n))
 
 import json
-SHIM = SHIM.replace("__LIBCFG__", json.dumps(SP or {"mode": "github", "owner": "jishnu-suresh", "repo": "ExamBuilder", "branch": "library-data"}))
+SHIM = SHIM.replace("__PREFIX__", PREFIX).replace("__LIBCFG__", json.dumps(SP or {"mode": "github", "owner": "jishnu-suresh", "repo": "ExamBuilder", "branch": "library-data"}))
 ix = os.path.join(DST, "index.html"); h = open(ix, encoding="utf-8").read()
 def rep(a, b, count=1):
     global h
@@ -72,5 +84,5 @@ rep('if("serviceWorker" in navigator){', 'if(false){   /* 🧪 test copy: no off
 h = re.sub(r"<title>(.*?)</title>", r"<title>🧪 TEST · \1</title>", h, count=1)
 h = re.sub(r"(<body[^>]*>)", r"\1\n" + BANNER.replace("\\", "\\\\"), h, count=1)
 open(ix, "w", encoding="utf-8").write(h)
-open(os.path.join(DST, ".nojekyll"), "w").close()
+open(os.path.join(ROOTDST, ".nojekyll"), "w").close()
 print("test copy written to", DST)
