@@ -7,7 +7,7 @@ function bindDetails(){
       S.d[k] = el.type === "checkbox" ? el.checked : el.value;
       if(k === "accent") S.d.accentChosen = true;
       lastEdited = null;
-      if(k === "justify" || k === "restartNumbering" || k === "totalOverride" || k === "bigInline" || k === "answerMode") render();
+      if(k === "justify" || k === "totalOverride" || k === "bigInline" || k === "answerMode") render();
       changed();
     });
   });
@@ -96,7 +96,7 @@ function render(){
       return `<div class="card section" data-id="${it.id}"><div class="badge">§</div><div class="body">
         <div class="row"><span class="kind">Part / section</span>${tools}</div>
         <input type="text" data-f="text" value="${esc(it.text)}" placeholder="Part heading, e.g. Part I: FCQ">
-        <div class="row"><label>Marks for this part <input type="number" min="0" step="0.5" data-f="marks" value="${esc(it.marks)}" placeholder="${fmt(meta[it.id] || 0)}"></label><span class="hint">blank = sum of its questions</span><span class="grow"></span><button class="btn sm ${it.newPage ? "on-t" : ""}" data-act="newpage" title="Start this part on a new page">⤓ New page</button><button class="btn sm" data-act="sec2col" title="Print the short questions of this part two per row">⫴ ${secAllHalf(it.id) ? "Back to 1 column" : "2 columns for this part"}</button></div>
+        <div class="row"><label>Marks for this part <input type="number" min="0" step="0.5" data-f="marks" value="${esc(it.marks)}" placeholder="${fmt(meta[it.id] || 0)}"></label><span class="hint">blank = sum of its questions</span><span class="grow"></span><button class="btn sm ${it.newPage ? "on-t" : ""}" data-act="newpage" title="Start this part on a new page">⤓ New page</button>${partSecs[0] === it ? "" : `<button class="btn sm ${it.restart ? "on-t" : ""}" data-act="restart" title="${it.restart ? "This part starts again at question 1. Click to carry on from the part before." : "Numbers carry on from the part before. Click to start this part again at question 1."}">${it.restart ? "#1 Numbering starts at 1" : "#… Numbering carries on"}</button>`}<button class="btn sm" data-act="sec2col" title="Print the short questions of this part two per row">⫴ ${secAllHalf(it.id) ? "Back to 1 column" : "2 columns for this part"}</button></div>
       </div></div>`;
     }
     if(it.type === "note" && it.pagebreak){
@@ -277,6 +277,7 @@ async function onListClick(e){
     case "rmimg": it.img = null; delete it.graph; delete it.labels; break;
     case "align": it.imgAlign = b.dataset.v; break;
     case "newpage": it.newPage = !it.newPage; break;
+    case "restart": if(it.restart) delete it.restart; else it.restart = true; break;
     case "nonum": it.nonum = !it.nonum; break;
     case "hidemarks": it.hideMarks = !it.hideMarks; break;
     case "linenums": it.lineNums = !it.lineNums; break;

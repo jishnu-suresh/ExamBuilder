@@ -1,5 +1,5 @@
 """The to-do batch on the library branch (bee-todo-checklist.md): each block checks one numbered item.
-#1 tall half-width pairs break over pages. #5 read aloud keeps the spaces around bold and italic words. #20 file names start with subject, class, title. Needs the website on 127.0.0.1:8765 (run_all.py does this)."""
+#1 tall half-width pairs break over pages. #3 numbering on each part card. #5 read aloud keeps the spaces around bold and italic words. #20 file names start with subject, class, title. Needs the website on 127.0.0.1:8765 (run_all.py does this)."""
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _bee import OUT
@@ -52,6 +52,27 @@ async def main():
         ok("#1 a very long answer in a half-width question goes over several pages, nothing below the page edge", n >= 3 and not off and "THE-LAST-WORDS" in text, (n, off[:5]))
         ok("#1 …both questions of the tall pair are kept, and the short pair after it", all(w in text for w in ["Left half question", "Right half question", "Short left", "Short right"]), text[:300])
         ok("#1 …a pair that fits still sits side by side", bool(sl and sr) and abs(sl[0]["top"] - sr[0]["top"]) < 2 and sl[0]["x0"] < W / 2 < sr[0]["x0"], (sl[:1], sr[:1]))
+        # ---- #3 numbering is set on each part card
+        r3 = await pg.evaluate("""() => { const keep = JSON.stringify(S.items);
+          S.items = [{ id: "A", type: "section", text: "Part A" }, { id: "a1", type: "q", text: "x" }, { id: "a2", type: "q", text: "x" },
+                     { id: "B", type: "section", text: "Part B", restart: true }, { id: "b1", type: "q", text: "x" },
+                     { id: "C", type: "section", text: "Part C" }, { id: "c1", type: "q", text: "x" }];
+          const m = computeMeta().meta, nums = [m.a1, m.a2, m.b1, m.c1]; render();
+          const btn = id => document.querySelector(`.card[data-id="${id}"] [data-act=restart]`);
+          const shown = [!!btn("A"), btn("B") && btn("B").textContent, btn("C") && btn("C").textContent];
+          btn("C").click(); const after = computeMeta().meta.c1;
+          const printTab = !!document.querySelector('#detPanel [data-k=restartNumbering]');
+          S.items = JSON.parse(keep); render(); return { nums, shown, after, printTab }; }""")
+        ok("#3 Part B starts again at 1, Part C carries on: 1, 2, 1, 2", r3["nums"] == [1, 2, 1, 2], r3)
+        ok("#3 part cards show the numbering button (not on the first part)", r3["shown"][0] is False and "starts at 1" in r3["shown"][1] and "carries on" in r3["shown"][2], r3)
+        ok("#3 clicking it on Part C starts that part at 1 too", r3["after"] == 1, r3)
+        ok("#3 the old switch is gone from Exam details › Printing", not r3["printTab"], r3)
+        old = await pg.evaluate("""() => { const keep = JSON.parse(JSON.stringify(S));
+          window.__exam.set({ d: { title: "Old", restartNumbering: true }, items: [{ id: "A", type: "section", text: "A" }, { id: "a1", type: "q", text: "x" },
+            { id: "B", type: "section", text: "B" }, { id: "b1", type: "q", text: "x" }] });
+          const r = { nums: [computeMeta().meta.a1, computeMeta().meta.b1], restart: S.items.filter(x => x.type === "section").map(x => !!x.restart), key: "restartNumbering" in S.d };
+          window.__exam.set(keep); return r; }""")
+        ok("#3 an old exam saved with 'Restart numbering in each part' opens with every part starting at 1 (same numbers)", old == {"nums": [1, 1], "restart": [True, True], "key": False}, old)
         ok("no script errors", not errs and not se, errs + se)
         await b.close()
     print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

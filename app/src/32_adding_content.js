@@ -106,7 +106,7 @@ function computeMeta(){
   const secs = []; let looseMarks = 0;
   for(const it of S.items){
     if(it.type === "section"){
-      if(S.d.restartNumbering) n = 0;
+      if(it.restart) n = 0;   // #3 this part starts again at 1 (set on the part card)
       curSec = { item: it, qsum: 0 }; secs.push(curSec);
     }else if(it.type === "q"){
       if(it.nonum) meta[it.id] = ""; else { n++; meta[it.id] = n; }

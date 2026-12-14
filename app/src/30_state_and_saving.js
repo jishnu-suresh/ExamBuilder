@@ -32,7 +32,7 @@ const defaults = () => ({
     instructions: "Write all answers clearly, legibly and neatly using a blue or black ink pen.\nYou may use pencils for drawing if needed.\nWrite your answers on the lined paper provided.\nFor multiple-choice questions, you may highlight the chosen answer directly on the exam paper.",
     school: "The Hive Academy", paper: "a4", fontSize: "11", accent: "#2E2E2E",
     lineSpacing: "1", largePrint: false, answerMode: "paper",
-    showMarks: true, nameEveryPage: true, restartNumbering: false, sectionNewPage: false,
+    showMarks: true, nameEveryPage: true, sectionNewPage: false,
     endMarker: true, scoreTable: true, bigInline: true, justify: true
   },
   logo: { src: DEFAULT_LOGO, w: DEFAULT_LOGO_SIZE[0], h: DEFAULT_LOGO_SIZE[1], isDefault: true },
@@ -118,6 +118,10 @@ function mergeState(o){
     audio: o.audio && typeof o.audio === "object" && !Array.isArray(o.audio) ? o.audio : {} };
   if(out.logo && out.logo.isDefault) out.logo = base.logo;
   if(!out.d.accentChosen && /^#b5892e$/i.test(out.d.accent || "")) out.d.accent = defaults().d.accent;
+  // #3: numbering is now set on each part card. An exam saved with the old whole-exam switch ("Restart numbering in
+  // each part") opens with every part set to start again at 1, so its numbers don't change.
+  if(out.d.restartNumbering){ out.items.forEach(x => { if(x.type === "section") x.restart = true; }); }
+  delete out.d.restartNumbering;
   uniqueIds(out.items);
   return out;
 }
@@ -442,7 +446,7 @@ async function openExamFile(f){
 }
 function freshState(){
   const keep = S.d, n = defaults();
-  ["school", "teacher", "paper", "fontSize", "lineSpacing", "accent", "instructions", "duration", "year", "title", "showMarks", "nameEveryPage", "restartNumbering", "sectionNewPage", "endMarker", "scoreTable", "bigInline"].forEach(k => { if(keep[k] !== undefined) n.d[k] = keep[k]; });
+  ["school", "teacher", "paper", "fontSize", "lineSpacing", "accent", "instructions", "duration", "year", "title", "showMarks", "nameEveryPage", "sectionNewPage", "endMarker", "scoreTable", "bigInline"].forEach(k => { if(keep[k] !== undefined) n.d[k] = keep[k]; });
   n.logo = S.logo; n.savedAt = Date.now();
   return n;
 }
