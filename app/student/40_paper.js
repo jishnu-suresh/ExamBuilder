@@ -72,7 +72,7 @@ function renderPaper(){
 }
 function optsHTML(it){
   const sel = new Set(((ST.answers[it.id] || {}).choice) || []), type = it.mcq === "multi" ? "checkbox" : "radio";
-  return `${it.mcq === "multi" ? `<div class="multi-hint">Choose all the answers that are right.</div>` : ""}<div class="opts" role="${type === "radio" ? "radiogroup" : "group"}">${it.opts.map(o => `
+  return `${it.mcq === "multi" ? `<div class="multi-hint">Choose all the answers that are right.</div>` : ""}<div class="opts${it.opts.some(o => o.html.includes('class="optpic"')) ? " pics" : ""}" role="${type === "radio" ? "radiogroup" : "group"}">${it.opts.map(o => `
     <label class="opt ${sel.has(o.i) ? "sel" : ""}"><input type="${type}" name="o-${it.id}" value="${o.i}" ${sel.has(o.i) ? "checked" : ""} data-choice="${it.id}"><b>${esc(o.L)}.</b><span class="rich" data-plain="${esc(o.L + ". " + o.plain)}">${o.html}</span></label>`).join("")}</div>`;
 }
 document.addEventListener("change", e => {

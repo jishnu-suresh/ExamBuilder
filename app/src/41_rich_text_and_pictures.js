@@ -325,6 +325,10 @@ document.getElementById("svgGo").onclick = async () => {
     $("#svgModal").classList.remove("open"); render(); changed(); toast("Drawing updated"); }
   catch(e){ toast("⚠ " + (e.message || "This code doesn't draw")); }
 };
+// #19 picture options: the option text starts with {pic: ID}; the rest is its caption (shown under it, and read aloud)
+const RE_OPTPIC = /\{\s*pic\s*:\s*([\w-]+)\s*\}[ \t]*/i;
+const optPicOf = o => { const m = String(o || "").match(RE_OPTPIC); return m ? { id: m[1], cap: String(o).replace(RE_OPTPIC, "").trim() } : { id: "", cap: String(o || "") }; };
+const hasOptPics = it => !!(it && it.mcq && (it.options || []).some(o => RE_OPTPIC.test(String(o || ""))));
 function picData(id){ for(const it of S.items){ if(it.pics && it.pics[id]) return it.pics[id]; } return null; }
 function parseRich(text, base){
   const lines = String(text || "").replace(/\t/g, "    ").split("\n");
@@ -332,11 +336,13 @@ function parseRich(text, base){
   const para = l => {
     let s = l.replace(/\s+$/, ""), ind = 0, bullet = false, align = (base && base.align) || "";
     const pre = linePre(s), am = !!pre.align; if(am) align = pre.align; s = pre.rest;
+    // #19 a multiple-choice option that is a picture: "B. {pic: ID} caption" (the picture is in the question's pics)
+    let pic = ""; s = s.replace(RE_OPTPIC, (a, id) => { pic = id; return ""; });
     const size = pre.size || (base && base.size) || "";
     if(/^\s*[-•]\s+|^\s*\*\s+/.test(s)){ bullet = true; ind = 5; s = s.replace(/^\s*[-•*]\s+/, ""); }
     const opt = !bullet && OPT_LINE.test(s.replace(/^\s*(\{color:[^}]*\}|\*\*|\*|\+\+)+/, ""));   // formatting before "A." still counts as an option
     if(opt) ind = 5;
-    return { type: "para", runs: parseInline(s.trim(), base), ind, bullet, opt, align: opt || bullet ? (am ? align : "") : align, scale: SIZE_K[size] || 1 };
+    return { type: "para", runs: parseInline(s.trim(), base), ind, bullet, opt, pic, align: opt || bullet ? (am ? align : "") : align, scale: SIZE_K[size] || 1 };
   };
   for(let i = 0; i < lines.length; i++){
     const l = lines[i], t = l.trim();
@@ -581,6 +587,10 @@ function richHTML(text, q){
     if(b.type === "display"){ const m = texSVG(b.tex, true); return `<div class="disp">${m.err ? `<span class="err" title="${esc(m.errMsg)}">⚠ ${esc(b.tex)} — ${esc(m.errMsg)}</span>` : m.svg}</div>`; }
     if(b.type === "table") return "<table>" + b.rows.map((r, i) => "<tr>" + r.map(c => (b.header && i === 0 ? "<th>" : "<td>") + runsH(c) + (b.header && i === 0 ? "</th>" : "</td>")).join("") + "</tr>").join("") + "</table>";
     const mk = "";
+    if(b.pic){      // laid out like the paper: two per row unless the teacher chose otherwise
+      const P = picData(b.pic), cols = q ? Math.max(1, +q.optCols || (hasOptPics(q) ? 2 : 1)) : 2;
+      return `<div class="optpic-ed" style="display:inline-block;vertical-align:top;box-sizing:border-box;width:${cols > 1 ? (100 / cols - 1).toFixed(1) + "%" : "100%"};padding:0 1% 6px ${cols > 1 ? "1.2em" : "1.2em"}">${runsH(b.runs)}<br>${P ? `<img src="${P.src}" style="max-width:100%;max-height:${cols > 2 ? 90 : 140}px;border:1px solid var(--line);border-radius:6px;margin-top:3px">` : `<span class="err">⚠ picture ${esc(b.pic)} not found</span>`}</div>`;
+    }
     return `<div style="padding-left:${b.ind ? 1.2 : 0}em${b.align ? ";text-align:" + b.align : (!b.opt && !b.bullet && S.d.justify !== false ? ";text-align:justify" : "")}${b.scale && b.scale !== 1 ? ";font-size:" + b.scale + "em;line-height:1.35" : ""}">${b.bullet ? "• " : ""}${mk}${runsH(b.runs) || "&nbsp;"}</div>`;
   }).join("") + (floated ? '<div style="clear:both"></div>' : "") + (q && q.mcq === "multi" && !/all that apply/i.test(q.text || "") ? '<div><i style="color:var(--muted)">(Select all that apply.)</i></div>' : "");
 }

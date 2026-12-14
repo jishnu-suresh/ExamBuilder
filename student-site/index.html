@@ -3641,6 +3641,13 @@ body.pad-open .toast{top:auto;bottom:18px}
 .selbar.up::after{top:100%;border-top-color:#24211C}
 .selbar.down::after{bottom:100%;border-bottom-color:#24211C}
 
+/* #19 picture options: a grid, two per row (one on a narrow screen) */
+.opts.pics{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:640px){ .opts.pics{grid-template-columns:1fr} }
+.opt .optpic img{display:block;max-width:100%;max-height:240px;border-radius:6px;margin:2px 0 4px}
+.opt .optcap{margin-top:2px}
+.ro-opts .optpic img{max-width:min(100%,320px);max-height:220px;border-radius:6px}
+
 </style>
 </head>
 <body>
@@ -4116,7 +4123,7 @@ function renderPaper(){
 }
 function optsHTML(it){
   const sel = new Set(((ST.answers[it.id] || {}).choice) || []), type = it.mcq === "multi" ? "checkbox" : "radio";
-  return `${it.mcq === "multi" ? `<div class="multi-hint">Choose all the answers that are right.</div>` : ""}<div class="opts" role="${type === "radio" ? "radiogroup" : "group"}">${it.opts.map(o => `
+  return `${it.mcq === "multi" ? `<div class="multi-hint">Choose all the answers that are right.</div>` : ""}<div class="opts${it.opts.some(o => o.html.includes('class="optpic"')) ? " pics" : ""}" role="${type === "radio" ? "radiogroup" : "group"}">${it.opts.map(o => `
     <label class="opt ${sel.has(o.i) ? "sel" : ""}"><input type="${type}" name="o-${it.id}" value="${o.i}" ${sel.has(o.i) ? "checked" : ""} data-choice="${it.id}"><b>${esc(o.L)}.</b><span class="rich" data-plain="${esc(o.L + ". " + o.plain)}">${o.html}</span></label>`).join("")}</div>`;
 }
 document.addEventListener("change", e => {

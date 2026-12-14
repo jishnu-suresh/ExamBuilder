@@ -607,7 +607,7 @@ function buildPDF(opt){
     let bkN = 0;   // every paragraph / option row is one block: a page may break between blocks, never inside one
     const add = ls => { const n = isNarrow(), bk = bkN++; ls.forEach(l => { if(l.dx === undefined) l.dx = n ? narrow.dx : 0; l.bk = bk; out.push(l); acc += l.h; }); };
     const mark = q && q.mcq ? q.mcq : "";
-    const cols = q ? Math.max(1, +q.optCols || 1) : 1;
+    const cols = q ? Math.max(1, +q.optCols || (hasOptPics(q) ? 2 : 1)) : 1;       // #19 picture options: two per row by default
     const grouped = !!(mark || cols > 1);
     let group = [], noted = false;
     const note = () => {
@@ -620,7 +620,17 @@ function buildPDF(opt){
       const ind = 5;
       for(let r = 0; r < group.length; r += cols){
         const colW = curW() / cols;
-        const cells = group.slice(r, r + cols).map(b => layoutPara(Object.assign({}, b, { ind }), colW - (cols > 1 ? 3 : 0)));
+        const cells = group.slice(r, r + cols).map(b => {
+          const ls = layoutPara(Object.assign({}, b, { ind }), colW - (cols > 1 ? 3 : 0));
+          const Pp = b.pic && picData(b.pic); if(!Pp) return ls;
+          // #19 the picture under "B. caption"; a coloured frame when the option is coloured (answer key ✓, the student's choice ◀)
+          const fc = (b.runs.find(x => x.c) || {}).c, pw0 = colW - ind - (cols > 1 ? 5 : 2);
+          let pw = pw0, ph = pw * Pp.h / Pp.w; const maxH = cols > 1 ? 48 : 70; if(ph > maxH){ pw *= maxH / ph; ph = maxH; }
+          return ls.concat([{ h: ph + 4, draw(x, y){
+            doc.addImage(Pp.src, Pp.src.startsWith("data:image/png") ? "PNG" : "JPEG", x + ind, y + 1.5, pw, ph, "pic_" + b.pic, "FAST");
+            if(fc){ doc.setDrawColor(...hexRgb(cssHex(fc))); doc.setLineWidth(.7); doc.rect(x + ind - .8, y + .7, pw + 1.6, ph + 1.6, "S"); }
+            else{ doc.setDrawColor(...RULE); doc.setLineWidth(.2); doc.rect(x + ind, y + 1.5, pw, ph, "S"); } } }]);
+        });
         const h = Math.max(...cells.map(c => c.reduce((a, l) => a + l.h, 0))) + (mark ? .8 : 0);
         add([{ h, opt: r, asc: cells[0][0] ? cells[0][0].asc : TASC, draw(x, y){ cells.forEach((c, ci) => { let ly = y; c.forEach(l => { l.draw(x + ci * colW, ly); ly += l.h; }); }); } }]);   // opt: index of the first option on this row
       }

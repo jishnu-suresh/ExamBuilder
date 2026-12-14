@@ -551,8 +551,8 @@ if(LIB) (() => {
           (it.subs || []).forEach(sb => { sb.id = nid(); });
           if(it.pics){   // fresh picture names, so a question added twice never mixes up its pictures
             const map = {}; Object.keys(it.pics).forEach(k => { map[k] = "p" + nid().replace(/\W/g, "").slice(-6); });
-            const ren = t => String(t || "").replace(/\{\s*img\s*:\s*([\w-]+)/g, (m, id) => map[id] ? "{img: " + map[id] : m);
-            it.text = ren(it.text); (it.subs || []).forEach(sb => { sb.text = ren(sb.text); });
+            const ren = t => String(t || "").replace(/\{\s*(img|pic)\s*:\s*([\w-]+)/g, (m, k, id) => map[id] ? "{" + k + ": " + map[id] : m);
+            it.text = ren(it.text); (it.subs || []).forEach(sb => { sb.text = ren(sb.text); }); if(Array.isArray(it.options)) it.options = it.options.map(ren);
             it.pics = Object.fromEntries(Object.entries(it.pics).map(([k, v]) => [map[k], v]));
           }
           it.lib = { id: E.id, by: E.author && E.author.name, at: Date.now() };

@@ -270,6 +270,12 @@ function studentRich(text, q, pics){
     if(b.type === "display"){ const m = texSVG(b.tex, true); plain.push(speakTex(b.tex)); return `<div class="disp"><span class="math" role="img" aria-label="${esc(speakTex(b.tex).trim())}">${m.err || !m.svg ? esc(b.tex) : m.svg}</span></div>`; }
     if(b.type === "table"){ ti++; const h = "<table>" + b.rows.map((r, i) => "<tr>" + r.map((c, k) => { const head = b.header && i === 0, t = head ? "th" : "td";
       const x = !head && blankCell(c) ? `<td class="blank" data-cell="${ti}:${i}:${k}"></td>` : `<${t}>` + runsH(c) + `</${t}>`; plain.push(", "); return x; }).join("") + "</tr>").join("") + "</table>"; plain.push(". "); return h; }
+    if(b.pic){      // #19 a picture option: the picture, then its caption; read aloud as "picture: caption"
+      const P = picData(b.pic), hasCap = b.runs.some(r => r.t === "math" || String(r.s || "").trim()); plain.push((SAY.lang === "fr" ? " image" : " picture") + (hasCap ? ": " : " "));
+      const cap = runsH(b.runs); plain.push(". ");
+      if(P) pics[b.pic] = { src: P.src, w: P.w, h: P.h };
+      return `<div class="optpic">${P ? `<img class="pic" data-pic="${esc(b.pic)}" src="${P.src}" alt="${esc(SAY.lang === "fr" ? "Image" : "Picture")}">` : ""}${cap ? `<div class="optcap">${cap}</div>` : ""}</div>`;
+    }
     const x = `<div style="padding-left:${b.ind ? 1.2 : 0}em${b.align ? ";text-align:" + b.align : ""}${b.scale && b.scale !== 1 ? ";font-size:" + b.scale + "em" : ""}">${b.bullet ? "• " : ""}${runsH(b.runs) || "&nbsp;"}</div>`;
     plain.push(". "); return x;
   }).join("") + (floated ? '<div style="clear:both"></div>' : "");

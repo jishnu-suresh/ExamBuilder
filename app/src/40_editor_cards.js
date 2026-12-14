@@ -128,7 +128,7 @@ function render(){
       ${fmtBar(it)}
       <textarea data-f="text" placeholder="${it.img ? "Optional text above the image…" : "Type the question… maths: $x^2+1$ · or use ∑ Equation"}">${esc(it.text)}</textarea>
       <div class="miss hidden" data-miss></div><div class="picstrip hidden" data-pics></div>
-      ${it.mcq ? `<div class="opts">${(it.options || []).map((o, oi) => `<div class="opt-row" data-oi="${oi}"><b>${LETTERS[oi].toUpperCase()}.</b><input type="text" data-opt="${oi}" value="${esc(o)}" placeholder="Option ${LETTERS[oi].toUpperCase()} — maths: $x^2$"><button class="btn icon cor ${(it.correct || []).includes(oi) ? "on" : ""}" data-act="correct" data-oi="${oi}" title="Mark as the correct answer (for the answer key)">✓</button><button class="btn icon danger" data-act="optdel" data-oi="${oi}" title="Remove option">✕</button></div>`).join("")}
+      ${it.mcq ? `<div class="opts">${(it.options || []).map((o, oi) => { const op = optPicOf(o), P = op.id && picData(op.id); return `<div class="opt-row${op.id ? " has-pic" : ""}" data-oi="${oi}"><b>${LETTERS[oi].toUpperCase()}.</b>${op.id ? `<span class="optthumb" title="Option ${LETTERS[oi].toUpperCase()} is this picture">${P ? `<img src="${P.src}" alt="">` : "⚠"}</span>` : ""}<input type="text" data-opt="${oi}" value="${esc(op.cap)}" placeholder="${op.id ? "Caption (optional, also read aloud) — e.g. Graph with a steady rise" : "Option " + LETTERS[oi].toUpperCase() + " — maths: $x^2$"}"><button class="btn icon" data-act="${op.id ? "optpicdel" : "optpic"}" data-oi="${oi}" title="${op.id ? "Remove the picture (keep the caption as text)" : "Use a picture for this option"}">${op.id ? "🚫" : "🖼"}</button><button class="btn icon cor ${(it.correct || []).includes(oi) ? "on" : ""}" data-act="correct" data-oi="${oi}" title="Mark as the correct answer (for the answer key)">✓</button><button class="btn icon danger" data-act="optdel" data-oi="${oi}" title="Remove option">✕</button></div>`; }).join("")}
         <div class="opt-add"><button class="btn sm" data-act="optadd">＋ Add option</button><span class="hint">Press Enter in an option to add the next one</span></div></div>` : ""}
       <div class="rich hidden" data-rich></div>
       ${imgBlock}
@@ -139,7 +139,7 @@ function render(){
         ${it.mcq ? "" : spaceCtl(it, "data-f")}
         <label>Part <select data-part>${partOpts(it.id)}</select></label>
         <label title="Written answer or multiple choice"><select data-f="mcq">${opt("", "Written", it.mcq)}${opt("single", "MCQ · one", it.mcq)}${opt("multi", "MCQ · several", it.mcq)}</select></label>
-        ${it.mcq || /^\s*\(?[a-hA-H][\).]/m.test(qText(it)) ? `<label>Options <select data-f="optCols">${opt("", "1 per line", it.optCols)}${opt("2", "2 columns", it.optCols)}${opt("4", "4 columns", it.optCols)}</select></label>` : ""}
+        ${it.mcq || /^\s*\(?[a-hA-H][\).]/m.test(qText(it)) ? `<label>Options <select data-f="optCols">${hasOptPics(it) ? opt("", "2 columns", it.optCols) + opt("1", "1 per line", it.optCols) : opt("", "1 per line", it.optCols) + opt("2", "2 columns", it.optCols)}${opt("4", "4 columns", it.optCols)}</select></label>` : ""}
       ${moreChips(it)}</div>
     </div></div>`;
   }).map((h, k) => (k === 0 ? gapHtml("") : "") + h + (k < S.items.length - 1 ? gapHtml(S.items[k].id) : "")).join("");
@@ -246,7 +246,7 @@ function onListInput(e){
     changed(); return;
   }
   if(e.target.dataset.f === "space"){ it.space = e.target.value; render(); changed(); return; }
-  if(e.target.dataset.opt != null){ ensureOptions(it); it.options[+e.target.dataset.opt] = e.target.value; clearTimeout(card._rt); card._rt = setTimeout(() => updateRich(card, it), 250); changed(); return; }
+  if(e.target.dataset.opt != null){ ensureOptions(it); { const k = +e.target.dataset.opt, op = optPicOf(it.options[k]); it.options[k] = op.id ? "{pic: " + op.id + "} " + e.target.value : e.target.value; } clearTimeout(card._rt); card._rt = setTimeout(() => updateRich(card, it), 250); changed(); return; }
   const f = e.target.dataset.f; if(!f) return;
   it[f] = f === "imgSize" ? +e.target.value : e.target.value;
   if(f === "mcq"){
@@ -293,7 +293,12 @@ async function onListClick(e){
     case "subans": { const sb = (it.subs || []).find(x => x.id === b.dataset.sid); if(sb) sb._ans = true; render(); { const t = document.querySelector(`.card[data-id="${it.id}"] textarea[data-sub="${b.dataset.sid}"][data-sf=answer]`); if(t) t.focus(); } return; }
     case "sec2col": { const all = window.__secAllHalf(it.id); window.__secQs(it.id).forEach(q => q.width = all ? "" : "half"); toast(all ? "Part set back to one column" : "Questions in this part now print two per row"); lastEdited = it.id; break; }
     case "optadd": ensureOptions(it); it.options.push(""); lastEdited = it.id; render(); changed(); focusOpt(it.id, it.options.length - 1); return;
-    case "optdel": it.options.splice(+b.dataset.oi, 1); break;
+    case "optdel": { const op = optPicOf(it.options[+b.dataset.oi]); it.options.splice(+b.dataset.oi, 1); if(op.id && it.pics && !(it.options || []).some(o => optPicOf(o).id === op.id)) delete it.pics[op.id]; break; }
+    case "optpic": { ensureOptions(it); const oi = +b.dataset.oi; const f = await pickImageFile(); if(!f) return;
+      let img; try{ img = await imageFileToData(f); }catch(err){ toast(err.message || String(err)); return; }
+      const id = "p" + nid().replace(/\W/g, "").slice(-6); it.pics = Object.assign({}, it.pics, { [id]: img });
+      it.options[oi] = "{pic: " + id + "} " + optPicOf(it.options[oi]).cap; lastEdited = it.id; render(); changed(); toast("Option " + LETTERS[oi].toUpperCase() + " is now a picture. Add a short caption: it is read aloud.", 4500); return; }
+    case "optpicdel": { const oi = +b.dataset.oi, op = optPicOf(it.options[oi]); it.options[oi] = op.cap; if(op.id && it.pics) delete it.pics[op.id]; break; }
     case "insbelow": { const n = { id: nid(), type: "q", text: "", marks: "", lines: "", img: null }; S.items.splice(i + 1, 0, n); render(); changed(); focusItem(n.id); return; }
     case "table": insertTable(it); return;
     case "label": openLabel(it.id); return;
@@ -373,4 +378,14 @@ function retype(it, to){
   lastEdited = keep.id; render(); changed();
   const name = { q: "a question", mcq: "a multiple-choice question", note: "text", section: "a part", heading: "a sub-heading" }[to];
   toast("Changed to " + name + (spill || spillPic ? " · the rest is in a text block below" : "") + (lost.length ? " · " + lost.join(" and ") + " removed" : "") + " · ↩ Undo goes back", 5000);
+}
+
+// #19 choose a picture file (photo, screenshot, scan) for a multiple-choice option
+function pickImageFile(){
+  return new Promise(res => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; let done = false;
+    inp.onchange = () => { done = true; res(inp.files && inp.files[0] || null); };
+    addEventListener("focus", () => setTimeout(() => { if(!done) res(null); }, 1500), { once: true });
+    inp.click();
+  });
 }

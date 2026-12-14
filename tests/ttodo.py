@@ -1,5 +1,5 @@
 """The to-do batch on the library branch (bee-todo-checklist.md): each block checks one numbered item.
-#1 tall half-width pairs break over pages. #3 numbering on each part card. #4 change an item's kind. #5 read aloud keeps the spaces around bold and italic words. #20 file names start with subject, class, title. Needs the website on 127.0.0.1:8765 (run_all.py does this)."""
+#1 tall half-width pairs break over pages. #3 numbering on each part card. #4 change an item's kind. #19 picture options. #5 read aloud keeps the spaces around bold and italic words. #20 file names start with subject, class, title. Needs the website on 127.0.0.1:8765 (run_all.py does this)."""
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _bee import OUT
@@ -10,7 +10,10 @@ res = []
 def ok(name, cond, info=""):
     res.append(bool(cond)); print(("PASS " if cond else "FAIL ") + name + ("" if cond else f"   → {info}"))
 
-SETUP = r"""() => { S.d.subject = "Mathematics"; S.d.className = "G8"; S.d.title = "SemExam1"; S.items.push(
+SETUP = r"""() => { S.d.subject = "Mathematics"; S.d.className = "G8"; S.d.title = "SemExam1";
+  const pic = col => { const c = document.createElement("canvas"); c.width = 200; c.height = 120; const g = c.getContext("2d"); g.fillStyle = col; g.fillRect(0, 0, 200, 120); return { src: c.toDataURL("image/png"), w: 200, h: 120 }; };
+  S.items.push({ id: "t19", type: "q", mcq: "single", text: "Which graph shows a steady rise?", marks: "1", options: ["{pic: pa1} Graph going down", "{pic: pb2} Graph with a steady rise", "{pic: pc3}", "None of these"], correct: [1], pics: { pa1: pic("#c33"), pb2: pic("#3a3"), pc3: pic("#33c") } });
+  S.items.push(
   { id: "t5a", type: "q", text: "Choose **all** the even numbers, then *circle* one.", marks: "1", lines: "1" },
   { id: "t5b", type: "q", text: "**Bold** start and *end in italics*", marks: "1", lines: "1" }); saveLocal(); }"""
 
@@ -30,6 +33,11 @@ async def main():
         p5 = await sp.evaluate("PAPER.items.filter(i => i.id === 't5a' || i.id === 't5b').map(i => i.plain)")
         ok("#5 read aloud: 'Choose all the even numbers, then circle one' (spaces kept around bold and italics)", "Choose all the even numbers, then circle one" in p5[0], p5)
         ok("#5 …a sentence that starts in bold and ends in italics reads normally", "Bold start and end in italics" in p5[1], p5)
+        # ---- #19 picture options on the student's screen
+        s19 = await sp.evaluate("""(() => { const q = document.getElementById('q-t19'); const it = PAPER.items.find(i => i.id === 't19');
+            return { grid: !!q.querySelector('.opts.pics'), imgs: q.querySelectorAll('.opt .optpic img').length, caps: [...q.querySelectorAll('.opt .optcap')].map(e => e.textContent.trim()), plain: it.opts.map(o => o.plain) }; })()""")
+        ok("#19 student screen: picture options in a grid, each with its picture and caption", s19["grid"] and s19["imgs"] == 3 and s19["caps"] == ["Graph going down", "Graph with a steady rise"], s19)
+        ok("#19 read aloud says 'picture: <caption>' (or just 'picture')", s19["plain"][:3] == ["picture: Graph going down", "picture: Graph with a steady rise", "picture"] and s19["plain"][3] == "None of these", s19["plain"])
         await sc.close()
         # ---- #1 answers PDF: two half-width questions with a very long typed answer must break over pages, not run off
         long = " ".join(f"Sentence {i} of a very long answer that a student typed in the half-width box." for i in range(1, 161)) + " THE-LAST-WORDS"
@@ -105,6 +113,26 @@ async def main():
         await pg.click("#btnUndo"); await pg.wait_for_timeout(600); undone = await pg.evaluate("S.items.map(x => x.type + ':' + x.text)")
         await pg.evaluate("() => { S.items = JSON.parse(window.__k); render(); }")
         ok("#4 choosing 'Question' in the menu changes the card; ↩ Undo brings the text back", after == ["q:Describe the water cycle."] and undone == ["note:Describe the water cycle."], (after, undone))
+        # ---- #19 picture options in the editor and on paper
+        await pg.evaluate("""() => { window.__k19 = JSON.stringify(S.items); S.items = [{ id: "m1", type: "q", mcq: "single", text: "Which shape is a hexagon?", marks: "1", options: ["", "", ""] }]; render(); }""")
+        from PIL import Image as _I; pf = os.path.join(OUT, "hex.png"); _I.new("RGB", (300, 200), (230, 170, 40)).save(pf)
+        async with pg.expect_file_chooser() as fc:
+            await pg.click('.card[data-id="m1"] .opt-row[data-oi="1"] [data-act=optpic]')
+        await (await fc.value).set_files(pf); await pg.wait_for_timeout(1200)
+        await pg.fill('.card[data-id="m1"] input[data-opt="1"]', "A hexagon"); await pg.wait_for_timeout(300)
+        e19 = await pg.evaluate("""() => { const it = S.items[0], c = document.querySelector('.card[data-id="m1"]');
+            return { opt: it.options[1], pic: Object.keys(it.pics || {}).length, thumb: !!c.querySelector('.opt-row[data-oi="1"] .optthumb img'), box: c.querySelector('input[data-opt="1"]').value }; }""")
+        ok("#19 editor: 🖼 on option B takes a picture; the box keeps just the caption; the option stays a picture while typing", e19["opt"].startswith("{pic: ") and e19["opt"].endswith("} A hexagon") and e19["pic"] == 1 and e19["thumb"] and e19["box"] == "A hexagon", e19)
+        await pg.evaluate("() => { const it = S.items[0]; it.options = ['{pic: ' + Object.keys(it.pics)[0] + '} A hexagon', 'A square', 'A triangle', 'A circle']; it.correct = [0]; }")
+        b64s = await pg.evaluate("""() => { const out = []; for(const o of [{}, { key: true }, { final: true, resp: { name: "Tia", answers: { m1: { choice: [0] } } } }]){ const doc = buildPDF(o); const u = new Uint8Array(doc.output("arraybuffer")); let s = ""; for(let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); out.push(btoa(s)); } return out; }""")
+        info = []
+        for k, b6 in enumerate(b64s):
+            fn = os.path.join(OUT, f"todo19_{k}.pdf"); open(fn, "wb").write(base64.b64decode(b6))
+            with pdfplumber.open(fn) as pdf:
+                pgs = [pp for pp in pdf.pages if "hexagon" in (pp.extract_text() or "")]
+                info.append((len(pgs[-1].images) if pgs else -1, "A hexagon" in (pgs[-1].extract_text() if pgs else "")))
+        ok("#19 paper, answer key and answers PDF all draw the picture option with its caption", all(n >= 1 and t for n, t in info), info)
+        await pg.evaluate("() => { S.items = JSON.parse(window.__k19); render(); }")
         ok("no script errors", not errs and not se, errs + se)
         await b.close()
     print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)
