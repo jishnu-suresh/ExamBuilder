@@ -147,7 +147,7 @@ $("#stGo").onclick = async () => {
   }catch(e){
     if(e.message !== "code") console.error(e);
     err.textContent = e.message === "code" ? "That start code isn't right. Check it with your teacher." : "Something went wrong: " + e.message;
-    if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if(fsEl()) fsExit();
   }finally{ $("#stGo").disabled = false; $("#stGo").textContent = READ_ONLY() ? "Open the paper" : RESUME ? "Carry on with the test" : "Start the test"; }
 };
 function startExam(){

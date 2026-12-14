@@ -61,17 +61,41 @@ function settle(ms){
   clearTimeout(settleT); settleT = setTimeout(() => { settleUntil = 0; if(!running || !ST || ST.endedAt) return;
     if(document.visibilityState === "hidden") left("switched to another window or app, or minimised");
     else if(!document.hasFocus()) left("clicked outside the test");
-    else if(fullWanted && !document.fullscreenElement && !noFullScreen()) left("left full screen"); }, settleUntil - Date.now() + 50);
+    else if(fullWanted && !fsEl() && !noFullScreen()) left("left full screen"); }, settleUntil - Date.now() + 50);
 }
 const settling = () => Date.now() < settleUntil;
 let fullWanted = false;
+/* Safari: before 16.4 (macOS before Ventura 13.3) full screen only exists as webkit…; and Safari sometimes doesn't redraw
+   the page after the window changes size (full screen on or off, a window that wasn't maximized), leaving old pieces
+   on the screen. Both ways are asked for, and the page is redrawn after every size or full-screen change. */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+function fsAsk(){
+  const d = document.documentElement;
+  if(d.requestFullscreen) return d.requestFullscreen({ navigationUI: "hide" });
+  if(d.webkitRequestFullscreen){ d.webkitRequestFullscreen(); return new Promise(r => setTimeout(r, 700)); }
+  return Promise.reject(new Error("no full screen"));
+}
+function fsExit(){ try{ if(document.exitFullscreen) return document.exitFullscreen().catch(() => {}); if(document.webkitExitFullscreen) document.webkitExitFullscreen(); }catch(_){} }
+let redrawT = null;
+function redraw(){
+  clearTimeout(redrawT);
+  redrawT = setTimeout(() => {
+    const h = document.documentElement;
+    h.style.minHeight = innerHeight + "px";                       // the page always covers the whole window
+    h.classList.add("redraw"); void h.offsetHeight;                // Safari: repaint everything (no focus change, no scroll jump)
+    requestAnimationFrame(() => requestAnimationFrame(() => h.classList.remove("redraw")));
+  }, 60);
+}
+["resize", "orientationchange"].forEach(ev => addEventListener(ev, redraw));
+["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, redraw));
 async function goFull(){
   // iPads (with or without a keyboard) and other touch-only devices: no full screen (Safari leaves it whenever a text box gets the focus); switching apps is still caught
   if(typeof noFullScreen === "function" && noFullScreen()){ fullWanted = false; return; }
   settle(3000);
-  try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen){ await document.documentElement.requestFullscreen({ navigationUI: "hide" }); fullWanted = true; } else if(document.fullscreenElement) fullWanted = true; }catch(_){ fullWanted = false; }
+  try{ if(!fsEl()){ await fsAsk(); fullWanted = !!fsEl() || !!document.documentElement.requestFullscreen; } else fullWanted = true; }catch(_){ fullWanted = false; }
+  redraw();
   settle(1500);
-  try{ if(document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); }catch(_){}
+  try{ if(fsEl() && navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); }catch(_){}
 }
 function guardStart(){ running = true; settle(3000); soundOn(); goFull(); keepAwake(); devBase = null; holdPage(); }
 // a "back" (trackpad swipe, mouse button, Alt+←) stays on the test: one extra history step, put back each time
@@ -90,7 +114,7 @@ setInterval(() => {
   if(devBase == null){ devBase = d; return; }
   if(!devSeen && d - devBase > 200){ devSeen = true; logEv("the window's page area shrank a lot (developer tools may have been opened)"); saveNow(); }
 }, 2000);
-function guardStop(){ running = false; try{ flashOff(); }catch(_){} clearInterval(beepT); beepT = null; try{ navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); }catch(_){} try{ wake && wake.release(); }catch(_){} wake = null; vidAwake(false); if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function guardStop(){ running = false; try{ flashOff(); }catch(_){} clearInterval(beepT); beepT = null; try{ navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); }catch(_){} try{ wake && wake.release(); }catch(_){} wake = null; vidAwake(false); if(fsEl()) fsExit(); }
 const away = () => document.visibilityState === "hidden" || !document.hasFocus();
 // every time the student leaves: beep, lock, record — and keep beeping until they come back
 function left(how){
@@ -122,7 +146,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("blur", () => setTimeout(() => { if(!document.hasFocus()) left("clicked outside the test"); }, 150));
 window.addEventListener("focus", back);
 // leaving full screen counts as leaving the test: beep, lock, only the teacher can reopen it
-document.addEventListener("fullscreenchange", () => { if(document.fullscreenElement){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !noFullScreen()) left("left full screen"); });
+["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { if(fsEl()){ fullWanted = true; settle(1200); return; } if(running && ST && !ST.endedAt && fullWanted && !noFullScreen()) left("left full screen"); }));
 // keys that try to leave, while the keyboard is captured
 document.addEventListener("keydown", e => {
   if(!running || !ST || ST.endedAt) return;
