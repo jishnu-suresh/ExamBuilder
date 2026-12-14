@@ -929,3 +929,7 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .pv-here{position:absolute;pointer-events:none;border:2px solid var(--gold);border-radius:6px;background:rgba(214,170,60,.10);opacity:0;transition:opacity .25s}
 .pv-here.on{animation:pvHere 1.8s ease-out}
 @keyframes pvHere{0%{opacity:0}12%{opacity:1}70%{opacity:1}100%{opacity:0}}
+
+/* the number badge shows that question in the preview */
+.card > .badge{cursor:pointer;transition:filter .12s,transform .12s}
+.card > .badge:hover{filter:brightness(.93);transform:scale(1.08)}

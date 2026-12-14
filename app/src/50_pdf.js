@@ -1160,7 +1160,7 @@ function jumpToItem(id){
   const f = card.querySelector("textarea[data-f=text],input[data-f=text]");
   if(f) setTimeout(() => f.focus({ preventScroll: true }), 350);
 }
-// …and the other way: click into a question (or text, part) in the editor → the preview scrolls to it and outlines it
+// …and the other way: click a card's number badge (the hexagon) → the preview scrolls to it and outlines it
 let pvFromClick = 0, pvLastShown = "";
 function showInPreview(id, smooth){
   const pv = document.getElementById("pv"); if(!pv || !pv.offsetParent) return;           // preview hidden, or not beside the editor
@@ -1179,10 +1179,11 @@ function showInPreview(id, smooth){
   Object.assign(box.style, { top: (top - 3) + "px", left: left + "px", width: w + "px", height: (Math.min(PH - g.y0, g.y1 - g.y0) * k + 6) + "px" });
   box.classList.remove("on"); void box.offsetWidth; box.classList.add("on");
 }
-document.getElementById("list").addEventListener("focusin", e => {
-  const card = e.target.closest(".card"); if(!card) return;
-  const id = card.dataset.id; if(id === pvLastShown || Date.now() - pvFromClick < 1500) { pvLastShown = id; return; }
-  pvLastShown = id; showInPreview(id, true);
+document.getElementById("list").addEventListener("click", e => {
+  const b = e.target.closest(".card > .badge"); if(!b) return;
+  const card = b.closest(".card"); pvLastShown = card.dataset.id;
+  if(!document.getElementById("pv").offsetParent) return toast("Show the preview first (◧ Preview).");
+  showInPreview(card.dataset.id, true);
 });
 function flash(el){ el.classList.remove("jumped"); void el.offsetWidth; el.classList.add("jumped"); setTimeout(() => el.classList.remove("jumped"), 1600); }
 document.getElementById("pv").addEventListener("click", ev => {

@@ -142,7 +142,7 @@ function showShortcuts(){
    shortcut ("Add a question  ⌃⌥Q"). The browser's own slow tooltip is turned off for these buttons. */
 const TIP = document.createElement("div"); TIP.className = "qtip"; TIP.setAttribute("role", "tooltip"); document.body.appendChild(TIP);
 let tipT = null, tipEl = null;
-const TIP_SEL = "#toolBar .tb-btn, #toolBar summary, .card .tools .btn, .card .tools .retypebox, .card .row.hdr .btn.sm, .card .row.hdr .ins-wrap > .btn, #btnMode, #saveChip, .ins-gap-plus";
+const TIP_SEL = "#toolBar .tb-btn, #toolBar summary, .card .tools .btn, .card .tools .retypebox, .card .row.hdr .btn.sm, .card .row.hdr .ins-wrap > .btn, #btnMode, #saveChip, .ins-gap-plus, .card > .badge";
 function tipText(el){
   if(el.title){ el.dataset.tip = el.title; el.removeAttribute("title"); }
   return el.dataset.tip || el.getAttribute("aria-label") || "";

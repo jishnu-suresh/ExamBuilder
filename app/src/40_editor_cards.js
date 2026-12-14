@@ -95,26 +95,26 @@ function render(){
         <div class="row">
         <button class="btn sm" data-act="label" title="Add label lines to a diagram (biology, physics…)">🏷 Label diagram</button><button class="btn sm" data-act="ocr" title="Turn the text in this photo into typed questions">🔍 Read text</button><button class="btn sm" data-act="rot">⟳ Rotate</button><button class="btn sm danger" data-act="rmimg">Remove image</button></div>` : "";
     if(it.type === "section"){
-      return `<div class="card section" data-id="${it.id}"><div class="badge">§</div><div class="body">
+      return `<div class="card section" data-id="${it.id}"><div class="badge" title="Show in the preview">§</div><div class="body">
         <div class="row"><span class="kind">Part / section</span>${tools}</div>
         <input type="text" data-f="text" value="${esc(it.text)}" placeholder="Part heading, e.g. Part I: FCQ">
         <div class="row"><label>Marks for this part <input type="number" min="0" step="0.5" data-f="marks" value="${esc(it.marks)}" placeholder="${fmt(meta[it.id] || 0)}"></label><span class="hint">blank = sum of its questions</span><span class="grow"></span><button class="btn sm ${it.newPage ? "on-t" : ""}" data-act="newpage" title="Start this part on a new page">⤓ New page</button>${partSecs[0] === it ? "" : `<button class="btn sm ${it.restart ? "on-t" : ""}" data-act="restart" title="${it.restart ? "This part starts again at question 1. Click to carry on from the part before." : "Numbers carry on from the part before. Click to start this part again at question 1."}">${it.restart ? "#1 Numbering starts at 1" : "#… Numbering carries on"}</button>`}<button class="btn sm" data-act="sec2col" title="Print the short questions of this part two per row">⫴ ${secAllHalf(it.id) ? "Back to 1 column" : "2 columns for this part"}</button></div>
       </div></div>`;
     }
     if(it.type === "note" && it.pagebreak){
-      return `<div class="card note pagebreak" data-id="${it.id}"><div class="badge">⤓</div><div class="body">
+      return `<div class="card note pagebreak" data-id="${it.id}"><div class="badge" title="Show in the preview">⤓</div><div class="body">
         <div class="row"><span class="kind">Page break — what follows starts on a new page</span>${tools}</div>
       </div></div>`;
     }
     if(it.type === "note" && it.heading){
-      return `<div class="card note subpart" data-id="${it.id}"><div class="badge">A</div><div class="body">
+      return `<div class="card note subpart" data-id="${it.id}"><div class="badge" title="Show in the preview">A</div><div class="body">
         <div class="row"><span class="kind">Sub-heading (inside a part)</span>${tools}</div>
         <input type="text" data-f="text" value="${esc(it.text)}" placeholder="e.g. A. Definitions (18 points)">
         <div class="row"><label>Points shown on the right <input type="number" min="0" step="0.5" data-f="marks" value="${esc(it.marks || "")}" placeholder="—"></label><span class="hint">optional · for show only, the total comes from the questions</span><span class="grow"></span><button class="btn sm ${it.newPage ? "on-t" : ""}" data-act="newpage" title="Start this sub-part on a new page">⤓ New page</button></div>
       </div></div>`;
     }
     if(it.type === "note"){
-      return `<div class="card note" data-id="${it.id}"><div class="badge">¶</div><div class="body">
+      return `<div class="card note" data-id="${it.id}"><div class="badge" title="Show in the preview">¶</div><div class="body">
         <div class="row hdr"><span class="kind">Text / passage (not numbered)</span><span class="grow"></span>${insertMenu(it)}${moreMenu(it)}${tools}</div>
         ${fmtBar(it)}
       <textarea data-f="text" placeholder="Instructions, a reading passage, a diagram caption…">${esc(it.text)}</textarea>
@@ -123,7 +123,7 @@ function render(){
         ${imgBlock}${moreChips(it)}
       </div></div>`;
     }
-    return `<div class="card" data-id="${it.id}"><div class="badge">${it.nonum ? "–" : meta[it.id]}</div><div class="body">
+    return `<div class="card" data-id="${it.id}"><div class="badge" title="Show in the preview">${it.nonum ? "–" : meta[it.id]}</div><div class="body">
       <div class="row hdr"><span class="kind">${it.nonum ? "Question (no number)" : "Question " + meta[it.id]}</span><span class="grow"></span>${it.mcq ? "" : `<button class="btn sm" data-act="subadd" title="Add sub-questions (a), (b), (c)… with their own marks">＋ (a)</button>`}${it.mcq || (it.answer || "").trim() || it._ans ? "" : `<button class="btn sm" data-act="showans" title="Model answer for the answer key (teacher copy)">✎ Answer</button>`}${insertMenu(it)}${moreMenu(it)}${tools}</div>
       ${fmtBar(it)}
       <textarea data-f="text" placeholder="${it.img ? "Optional text above the image…" : "Type the question… maths: $x^2+1$ · or use ∑ Equation"}">${esc(it.text)}</textarea>
