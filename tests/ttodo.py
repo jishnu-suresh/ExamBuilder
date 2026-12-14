@@ -1,5 +1,5 @@
 """The to-do batch on the library branch (bee-todo-checklist.md): each block checks one numbered item.
-#1 tall half-width pairs break over pages. #3 numbering on each part card. #5 read aloud keeps the spaces around bold and italic words. #20 file names start with subject, class, title. Needs the website on 127.0.0.1:8765 (run_all.py does this)."""
+#1 tall half-width pairs break over pages. #3 numbering on each part card. #4 change an item's kind. #5 read aloud keeps the spaces around bold and italic words. #20 file names start with subject, class, title. Needs the website on 127.0.0.1:8765 (run_all.py does this)."""
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _bee import OUT
@@ -73,6 +73,38 @@ async def main():
           const r = { nums: [computeMeta().meta.a1, computeMeta().meta.b1], restart: S.items.filter(x => x.type === "section").map(x => !!x.restart), key: "restartNumbering" in S.d };
           window.__exam.set(keep); return r; }""")
         ok("#3 an old exam saved with 'Restart numbering in each part' opens with every part starting at 1 (same numbers)", old == {"nums": [1, 1], "restart": [True, True], "key": False}, old)
+        # ---- #4 change an item's kind
+        r4 = await pg.evaluate("""() => { const keep = JSON.stringify(S.items);
+          S.items = [{ id: "k1", type: "q", text: "Cells and tissues\\nRead the passage, then answer.", marks: "3", lines: "4" },
+                     { id: "k2", type: "q", mcq: "single", text: "Which is a plant organelle?", options: ["Nucleus", "Chloroplast", "Ribosome"], correct: [1], marks: "1" },
+                     { id: "k3", type: "q", text: "Pick one:\\nA. cat\\nB. dog\\nC. owl", marks: "1" },
+                     { id: "k4", type: "note", text: "Look at the photo.", img: { src: "data:image/png;base64,iVBORw0KGgo=", w: 10, h: 10 }, imgSize: 50 },
+                     { id: "k5", type: "section", text: "Part II: Writing" }];
+          const get = id => S.items.find(x => x.id === id);
+          retype(get("k1"), "section"); retype(get("k2"), "q"); retype(get("k3"), "mcq"); retype(get("k4"), "q"); retype(get("k5"), "note");
+          const out = S.items.map(x => ({ id: x.id, type: x.type, heading: !!x.heading, mcq: x.mcq || "", text: x.text, options: x.options || null, answer: x.answer || "", img: !!x.img, imgSize: x.imgSize || 0 }));
+          render(); const sel = document.querySelector('.card[data-id="k5"] select[data-retype]');
+          const ui = sel ? [...sel.options].map(o => o.textContent) : [];
+          const pb = (S.items.push({ id: "pb", type: "note", pagebreak: true }), render(), !!document.querySelector('.card[data-id="pb"] select[data-retype]'));
+          S.items = JSON.parse(keep); render(); return { out, ui, pb }; }""")
+        o4 = {x["id"]: x for x in r4["out"]}
+        ok("#4 question → part: the first line is the heading, the rest stays as text just below", o4["k1"]["type"] == "section" and o4["k1"]["text"] == "Cells and tissues"
+           and r4["out"][1]["type"] == "note" and r4["out"][1]["text"] == "Read the passage, then answer.", r4["out"][:2])
+        ok("#4 multiple choice → question: the options become A./B./C. lines and the ticked one is the model answer", o4["k2"]["type"] == "q" and not o4["k2"]["mcq"]
+           and "B. Chloroplast" in o4["k2"]["text"] and o4["k2"]["answer"] == "B. Chloroplast" and not o4["k2"]["options"], o4["k2"])
+        ok("#4 question with A./B./C. lines → multiple choice: the lines become the options", o4["k3"]["mcq"] == "single" and o4["k3"]["options"] == ["cat", "dog", "owl"] and o4["k3"]["text"].strip() == "Pick one:", o4["k3"])
+        ok("#4 text with a picture → question: picture and its size kept", o4["k4"]["type"] == "q" and o4["k4"]["img"] and o4["k4"]["imgSize"] == 50 and o4["k4"]["text"] == "Look at the photo.", o4["k4"])
+        ok("#4 part → text keeps its words", o4["k5"]["type"] == "note" and not o4["k5"]["heading"] and o4["k5"]["text"] == "Part II: Writing", o4["k5"])
+        ok("#4 each card has a 'Change to' menu (Question, Multiple choice, Text, Part, Sub-heading); page breaks don't", len(r4["ui"]) == 5 and "✓ Text" in r4["ui"] and not r4["pb"], r4["ui"])
+        # the menu itself, chosen like a teacher would, then ↩ Undo
+        await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))")
+        await pg.evaluate("""() => { window.__k = JSON.stringify(S.items); S.items = [{ id: "u1", type: "note", text: "Describe the water cycle." }]; render(); changed(); }""")
+        await pg.wait_for_timeout(1200)
+        await pg.select_option('.card[data-id="u1"] select[data-retype]', "q"); await pg.wait_for_timeout(1200)
+        after = await pg.evaluate("S.items.map(x => x.type + ':' + x.text)")
+        await pg.click("#btnUndo"); await pg.wait_for_timeout(600); undone = await pg.evaluate("S.items.map(x => x.type + ':' + x.text)")
+        await pg.evaluate("() => { S.items = JSON.parse(window.__k); render(); }")
+        ok("#4 choosing 'Question' in the menu changes the card; ↩ Undo brings the text back", after == ["q:Describe the water cycle."] and undone == ["note:Describe the water cycle."], (after, undone))
         ok("no script errors", not errs and not se, errs + se)
         await b.close()
     print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

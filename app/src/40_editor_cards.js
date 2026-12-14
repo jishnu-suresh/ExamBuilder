@@ -81,7 +81,9 @@ function render(){
     partSecs.map((x, i) => `<option value="${x.id}" ${partOf[id] === x.id ? "selected" : ""}>${esc((x.text || "Part " + (i + 1)).replace(/\$+([^$]*)\$+/g, "$1").slice(0, 40))}</option>`).join("") +
     `<option value="__new">＋ New part…</option>`;
   list.innerHTML = S.items.map((it, idx) => {
-    const tools = `<div class="tools">
+    const kindNow = itemKind(it);
+    const tools = `<div class="tools">${kindNow ? `<span class="btn icon retypebox" title="Change to… (another kind, keeping the text; ↩ Undo goes back)">⇄<select data-retype aria-label="Change to">${
+        [["q", "Question"], ["mcq", "Multiple choice"], ["note", "Text"], ["section", "Part"], ["heading", "Sub-heading"]].map(([v, l]) => `<option value="${v}" ${v === kindNow ? "selected" : ""}>${v === kindNow ? "✓ " + l : "Change to " + l}</option>`).join("")}</select></span>` : ""}
         <button class="btn icon" data-act="up" title="Move up" ${idx === 0 ? "disabled" : ""}>↑</button>
         <button class="btn icon" data-act="down" title="Move down" ${idx === S.items.length - 1 ? "disabled" : ""}>↓</button>
         <button class="btn icon" data-act="dup" title="Duplicate">⧉</button>
@@ -220,6 +222,7 @@ function noPrintNote(card, it){
 function onListInput(e){
   const card = e.target.closest(".card"); if(!card) return;
   const it = S.items.find(x => x.id === card.dataset.id); if(!it) return;
+  if(e.target.dataset.retype != null){ retype(it, e.target.value); return; }
   clearTimeout(onListInput.np); onListInput.np = setTimeout(() => noPrintNote(card, it), 400);
   lastEdited = it.id;
   if(e.target.dataset.f === "imgWrap"){
@@ -310,4 +313,64 @@ async function onListClick(e){
     case "rmpic": if(picsOf(it.text).length) it.text = dropFirstPic(it.text); else { const sb = (it.subs || []).find(x => picsOf(x.text).length); if(sb) sb.text = dropFirstPic(sb.text); } break;
   }
   render(); changed();
+}
+
+/* ---------------- #4 change an item's kind (question ↔ multiple choice ↔ text ↔ part ↔ sub-heading) ---------------- */
+function itemKind(it){
+  if(it.type === "section") return "section";
+  if(it.type === "q") return it.mcq ? "mcq" : "q";
+  if(it.type === "note" && !it.pagebreak) return it.heading ? "heading" : "note";
+  return "";                                   // page breaks stay page breaks
+}
+function retype(it, to){
+  const from = itemKind(it); if(!from || from === to) return;
+  const i = S.items.indexOf(it); if(i < 0) return;
+  const lost = [];
+  // everything written in the item, as plain lines: options become "A. …" lines, (a)/(b) parts "(a) …" lines
+  let text = String(it.text || "");
+  if(from === "mcq" && to !== "mcq"){
+    ensureOptions(it);
+    const opts = (it.options || []).map((o, k) => LETTERS[k].toUpperCase() + ". " + o);
+    if(opts.length) text = (text.replace(/\s+$/, "") + "\n" + opts.join("\n")).replace(/^\n/, "");
+    const right = (it.correct || []).map(k => LETTERS[k].toUpperCase() + ". " + (it.options || [])[k]).join("; ");
+    if(right && !String(it.answer || "").trim() && to === "q") it.answer = right;          // the ticked option stays known, as the model answer
+  }
+  if((it.subs || []).length && to !== "q"){
+    text = (text.replace(/\s+$/, "") + "\n" + it.subs.map((sb, k) => "(" + LETTERS[k] + ") " + (sb.text || "")).join("\n")).replace(/^\n/, "");
+  }
+  const pic = ["img", "imgSize", "imgAlign", "imgWrap", "graph", "labels"];
+  const keep = { id: it.id }; if(it.newPage) keep.newPage = true;
+  let spill = "", spillPic = null;
+  if(to === "section" || to === "heading"){
+    // a part or sub-heading is one line: the first line becomes the heading, the rest stays as text just below it
+    const lines = text.split("\n"), head = lines.findIndex(l => l.trim());
+    const first = head < 0 ? "" : lines[head];
+    spill = lines.slice(head + 1).join("\n").trim();
+    if(it.img){ spillPic = {}; pic.forEach(k => { if(it[k] !== undefined) spillPic[k] = it[k]; }); }
+    Object.assign(keep, to === "section" ? { type: "section", text: first.trim(), marks: "" } : { type: "note", heading: true, text: first.trim(), marks: "" });
+    if(from === "section" && to === "heading" && it.marks) keep.marks = it.marks;
+    if(from === "heading" && to === "section" && it.marks) keep.marks = it.marks;
+    if(from === "section" && it.restart) lost.push("its numbering choice");
+  }else if(to === "note"){
+    Object.assign(keep, { type: "note", text });
+    pic.forEach(k => { if(it[k] !== undefined) keep[k] = it[k]; });
+    if(it.lineNums) keep.lineNums = it.lineNums;
+    if(from === "q" || from === "mcq"){ if(num(it.marks) > 0) lost.push("its marks"); if(String(it.answer || "").trim()) lost.push("its model answer"); }
+  }else{
+    // a question (open or multiple choice)
+    const wasQ = from === "q" || from === "mcq";
+    Object.assign(keep, wasQ ? JSON.parse(JSON.stringify(it)) : { type: "q", text, marks: "", lines: "" });
+    keep.type = "q"; keep.text = text; delete keep.heading;
+    if(!wasQ){ pic.forEach(k => { if(it[k] !== undefined) keep[k] = it[k]; }); if(it.lineNums) keep.lineNums = it.lineNums; }
+    if(to === "mcq"){
+      if((keep.subs || []).length){ keep.text = (text.replace(/\s+$/, "") + "\n" + keep.subs.map((sb, k) => "(" + LETTERS[k] + ") " + (sb.text || "")).join("\n")).replace(/^\n/, ""); delete keep.subs; }
+      keep.mcq = "single"; delete keep.options; delete keep.correct; ensureOptions(keep);
+      if(!(keep.options || []).length){ keep.options = ["", "", "", ""]; }
+    }else{ delete keep.mcq; delete keep.options; delete keep.correct; }
+  }
+  S.items[i] = keep;
+  if(spill || spillPic){ const n = Object.assign({ id: nid(), type: "note", text: spill }, spillPic || {}); S.items.splice(i + 1, 0, n); }
+  lastEdited = keep.id; render(); changed();
+  const name = { q: "a question", mcq: "a multiple-choice question", note: "text", section: "a part", heading: "a sub-heading" }[to];
+  toast("Changed to " + name + (spill || spillPic ? " · the rest is in a text block below" : "") + (lost.length ? " · " + lost.join(" and ") + " removed" : "") + " · ↩ Undo goes back", 5000);
 }

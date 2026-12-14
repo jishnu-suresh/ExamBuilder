@@ -201,7 +201,7 @@ async def settings_tabs(b):
     await pg.click("#setTabs [data-tab=print]"); prn = [await vis("paper"), await vis("showMarks"), await vis("answerMode")]
     keys = await pg.evaluate("[...document.querySelectorAll('#setTabs ~ .tabpane [data-k]')].map(e => e.dataset.k)")
     ok("settings tabs: Exam / Look / Printing each show their own settings", first == [True, False, False] and look == [False, True, True] and all(prn), (first, look, prn))
-    ok("settings tabs: every setting is in exactly one tab", len(keys) == len(set(keys)) == 29, len(keys))
+    ok("settings tabs: every setting is in exactly one tab", len(keys) == len(set(keys)) == 28, len(keys))   # 28 since #3 moved "Restart numbering" onto the part cards
     await pg.reload(); await pg.wait_for_timeout(1200)
     ok("settings tabs: last tab is remembered", await pg.evaluate("$('#setTabs .on').dataset.tab") == "print")
     await pg.evaluate("localStorage.removeItem('bee.tab')"); await c.close()
