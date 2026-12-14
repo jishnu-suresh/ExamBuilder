@@ -4,6 +4,8 @@
 
 <header class="topbar">
   <h1 class="brand"><span class="brand-top"><span class="bee" aria-hidden="true">🐝</span><span class="bee-name">BEE</span></span><span class="bee-tag">Build&nbsp;•&nbsp;Edit&nbsp;•&nbsp;Evaluate</span></h1>
+  <div class="top-main">
+  <div class="topline">
   <nav class="menubar" id="menuBar" aria-label="Menu">
   <details class="qmenu mb file-menu" id="fileMenu"><summary aria-label="File: new, open, save">File</summary>
     <div class="qmenu-pop mb-pop">
@@ -12,7 +14,7 @@
       <button type="button" class="qm-item mb-item" id="btnSave" data-key="save" title="Save the exam as a project file (.exam.json)">💾 Save as…</button>
       <div class="qm-sep"></div>
       <button type="button" class="qm-item mb-item" id="btnHistory" title="Earlier versions of your exam (kept in this browser)">🕰️ Earlier versions…</button>
-      <button type="button" class="qm-item mb-item lib-only hidden adv" data-libshare="1">📚 Share to library…</button>
+      <button type="button" class="qm-item mb-item lib-only hidden adv" data-libshare="1">📤 To library… <span class="hint">share questions</span></button>
       <button type="button" class="qm-item mb-item hidden" id="btnInstall" title="Install BEE as an app on this computer">⤓ Install BEE as an app</button>
     </div>
   </details>
@@ -48,12 +50,10 @@
       <button type="button" class="qm-item mb-item adv" data-cmd="look">🎨 Look: fonts, colours, border…</button><button type="button" class="qm-item mb-item adv" data-cmd="printset">🖨 Printing settings…</button><button type="button" class="qm-item mb-item adv" data-cmd="rubric">Rubric page on / off</button>
     </div>
   </details>
-  <details class="qmenu mb beta-only"><summary>Students</summary>
+  <details class="qmenu mb beta-only"><summary>Test on computer</summary>
     <div class="qmenu-pop mb-pop">
+      <div class="qm-lbl">Students take it on a laptop or iPad</div>
       <button type="button" class="qm-item mb-item adv" data-cmd="dl-student">💻 Computer version…</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-answers">📥 Student answers…</button>
-      <div class="qm-sep"></div>
-      <a class="qm-item mb-item" href="https://jishnu-suresh.github.io/take-a-test/practice/" target="_blank" rel="noopener">🧪 Practice test for students ↗</a>
-      <a class="qm-item mb-item" href="https://jishnu-suresh.github.io/ExamBuilder/guide/media/BEE-student-guide.pdf" target="_blank" rel="noopener">📘 Student guide (PDF) ↗</a>
     </div>
   </details>
   <details class="qmenu mb"><summary>View</summary>
@@ -69,6 +69,10 @@
     <div class="qmenu-pop mb-pop">
       <a class="qm-item mb-item" href="guide/" target="_blank" rel="noopener" data-guide>📖 Teacher's guide ↗</a>
       <button type="button" class="qm-item mb-item" data-cmd="formathelp">ⓘ Format &amp; maths help</button><button type="button" class="qm-item mb-item" data-cmd="shortcuts">⌨️ Keyboard shortcuts</button><button type="button" class="qm-item mb-item" data-cmd="tour">🧭 1-minute tour</button><button type="button" class="qm-item mb-item" data-cmd="news">✨ What's new</button>
+      <div class="qm-sep"></div>
+      <div class="qm-lbl">For students</div>
+      <a class="qm-item mb-item" href="https://jishnu-suresh.github.io/take-a-test/practice/" target="_blank" rel="noopener">🧪 Practice test ↗</a>
+      <a class="qm-item mb-item" href="https://jishnu-suresh.github.io/ExamBuilder/guide/media/BEE-student-guide.pdf" target="_blank" rel="noopener">📘 Student guide (PDF) ↗</a>
       <div class="qm-sep"></div>
       <a class="qm-item mb-item" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener">💬 Send feedback ↗</a>
     </div>
@@ -100,6 +104,7 @@
     <button class="btn sm lib-acct-btn" id="libAcctBtn" aria-haspopup="menu" title="Sign in to the library"><span class="lib-av">?</span></button>
     <div class="qmenu-pop right lib-menu hidden" id="libMenu" role="menu"></div>
   </span>
+  </div>
   <div class="toolbar" id="toolBar" role="toolbar" aria-label="Everyday tools">
     <span class="tb-group">
       <button class="tb-btn" id="btnUndo" title="Undo (Ctrl/⌘ + Z)" aria-label="Undo" disabled>↶</button>
@@ -108,7 +113,7 @@
     </span>
     <span class="tb-group tb-core" id="drop" title="You can also drag files or photos onto BEE">
       <button class="tb-btn tb-lbl hidden" id="tileLib" title="Add questions other teachers shared (the school's question bank)"><span class="ic">📚</span><b>From library</b></button>
-      <button type="button" class="tb-btn tb-lbl lib-only hidden adv" data-libshare="1" title="Share questions from this exam with other teachers (after the exam)"><span class="ic">📤</span><b>Share</b></button>
+      <button type="button" class="tb-btn tb-lbl lib-only hidden adv" data-libshare="1" title="To library: share questions from this exam with other teachers (after the exam)"><span class="ic">📤</span><b>To library</b></button>
         <button class="tb-btn tb-lbl" id="tilePaste" title="Paste questions from ChatGPT, Claude, Gemini… or any typed questions"><span class="ic">🤖</span><b>From AI</b></button>
         <button class="tb-btn tb-lbl" id="tilePhoto" title="Insert photos as pictures, or read their text (offline)"><span class="ic">📷</span><b>Add photos</b></button>
         <button class="tb-btn" id="tileFile" title="Open a .txt or .md file (or drag files onto this box)"><span class="ic">📄</span><b class="tb-hide">.txt</b></button>
@@ -129,8 +134,9 @@
     </span>
     <span class="sp"></span>
     <span class="tb-group">
-      <button type="button" class="tb-btn" data-cmd="keyview" title="Show the answer key in the preview" aria-label="Show the answer key in the preview">🔑</button><button type="button" class="tb-btn" data-cmd="preview" title="Show / hide the preview" aria-label="Show / hide the preview">◧</button><button type="button" class="tb-btn" data-cmd="formathelp" title="Format &amp; maths help" aria-label="Format &amp; maths help">ⓘ</button>
+      <button type="button" class="tb-btn" data-cmd="preview" title="Show / hide the preview" aria-label="Show / hide the preview">◧</button><button type="button" class="tb-btn" data-cmd="formathelp" title="Format &amp; maths help" aria-label="Format &amp; maths help">ⓘ</button>
     </span>
+  </div>
   </div>
 </header>
 
@@ -258,7 +264,7 @@
       <span class="step">3</span><h2 title="Click any part of the preview to jump to it in the editor">Preview</h2>
       <span class="status" id="status"></span>
       <span class="zoom"><button class="btn icon" id="zoomOut" title="Zoom out">−</button><span id="zoomLbl">Fit</span><button class="btn icon" id="zoomIn" title="Zoom in">+</button></span>
-      <label class="keytog" title="Preview the answer key (teacher copy)"><input type="checkbox" id="pvKey"> Key</label>
+      <label class="keytog" title="Show the answer key (teacher copy) in the preview"><input type="checkbox" id="pvKey"> Answer key</label>
       <button class="btn sm" id="btnOpenTab" title="Open the PDF in a new tab">⤢</button>
       <button class="btn sm" id="btnRefresh" title="Refresh the preview">↻</button>
       <button class="btn sm" id="pvHide" title="Hide the preview (more room for typing)">⇥</button>

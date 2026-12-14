@@ -65,8 +65,10 @@ document.querySelectorAll("#menuBar [data-cmd], #menuBar [data-key]").forEach(b 
   const k = document.createElement("kbd"); k.className = "mb-kbd"; k.textContent = keyLabel(c.key); b.appendChild(k);
 });
 // toolbar tooltips carry the shortcut too
-document.querySelectorAll("#toolBar [data-cmd]").forEach(b => { const c = CMDS[b.dataset.cmd]; if(c && c.key && !c.shown) b.title += " (" + keyLabel(c.key) + ")"; });
-$("#tilePaste").title += " (" + keyLabel("ca+v") + ")"; $("#tilePhoto").title += " (" + keyLabel("ca+i") + ")"; $("#tileLib").title += " (" + keyLabel("ca+l") + ")";
+document.querySelectorAll("#toolBar [data-cmd]").forEach(b => { const c = CMDS[b.dataset.cmd]; if(c && c.key) b.title += " (" + keyLabel(c.key) + ")"; });
+$("#btnUndo").title = "Undo (" + keyLabel("mod+z") + ")"; $("#btnRedo").title = "Redo (" + keyLabel(IS_MAC ? "mod+shift+z" : "mod+y") + ")";
+document.querySelectorAll('#toolBar [data-tbfmt]').forEach(b => { b.title = b.getAttribute("aria-label") + " (" + keyLabel("mod+" + b.dataset.tbfmt) + ")"; });
+$("#tilePaste").title = "From AI: paste questions from ChatGPT, Claude, Gemini… (" + keyLabel("ca+v") + ")"; $("#tilePhoto").title += " (" + keyLabel("ca+i") + ")"; $("#tileLib").title += " (" + keyLabel("ca+l") + ")";
 
 function runCmd(name){ const c = CMDS[name]; if(c && c.run) c.run(); }
 document.addEventListener("click", e => {
@@ -85,7 +87,6 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") MENUS.forEach
 function syncBars(){
   const lib = !$("#tileLib").classList.contains("hidden");
   document.querySelectorAll("#menuBar .lib-only, #toolBar .lib-only").forEach(x => x.classList.toggle("hidden", !lib));
-  const kv = document.querySelector('#toolBar [data-cmd="keyview"]'); if(kv) kv.classList.toggle("on", $("#pvKey").checked);
   const pv = document.querySelector('#toolBar [data-cmd="preview"]'); if(pv) pv.classList.toggle("on", !pvOff());
   const u = document.querySelector('#menuBar [data-cmd="undo"]'), r = document.querySelector('#menuBar [data-cmd="redo"]');
   if(u) u.disabled = $("#btnUndo").disabled; if(r) r.disabled = $("#btnRedo").disabled;
@@ -140,3 +141,29 @@ function showShortcuts(){
   }
   m.classList.add("open");
 }
+
+/* 💬 quick tooltips: point at a toolbar or card button and, almost at once, a small label says what it does and its
+   shortcut ("Add a question  ⌃⌥Q"). The browser's own slow tooltip is turned off for these buttons. */
+const TIP = document.createElement("div"); TIP.className = "qtip"; TIP.setAttribute("role", "tooltip"); document.body.appendChild(TIP);
+let tipT = null, tipEl = null;
+const TIP_SEL = "#toolBar .tb-btn, #toolBar summary, .card .tools .btn, .card .tools .retypebox, .card .row.hdr .btn.sm, .card .row.hdr .ins-wrap > .btn, #btnMode, #saveChip, .ins-gap-plus";
+function tipText(el){
+  if(el.title){ el.dataset.tip = el.title; el.removeAttribute("title"); }
+  return el.dataset.tip || el.getAttribute("aria-label") || "";
+}
+function showTip(el){
+  const t = tipText(el); if(!t) return;
+  const m = t.match(/^(.*?)\s*\(((?:Ctrl|⌘|⌃|⇧)[^)]*)\)\s*$/);          // "Undo (Ctrl/⌘ + Z)" → name + shortcut
+  TIP.innerHTML = m ? `${esc(m[1])}<kbd>${esc(m[2])}</kbd>` : esc(t);
+  TIP.classList.add("on");
+  const r = el.getBoundingClientRect(), w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let y = r.bottom + 7; if(y + h > innerHeight - 4) y = r.top - h - 7;
+  TIP.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + "px"; TIP.style.top = y + "px";
+}
+function hideTip(){ clearTimeout(tipT); TIP.classList.remove("on"); tipEl = null; }
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest && e.target.closest(TIP_SEL);
+  if(el === tipEl) return; hideTip(); if(!el) return;
+  tipEl = el; tipText(el); tipT = setTimeout(() => { if(tipEl === el && !el.closest("details[open]")) showTip(el); }, 280);
+});
+["mousedown", "scroll", "keydown"].forEach(ev => addEventListener(ev, hideTip, true));
