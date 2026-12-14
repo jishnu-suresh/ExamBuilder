@@ -66,7 +66,6 @@ document.querySelectorAll("#menuBar [data-cmd], #menuBar [data-key]").forEach(b 
 });
 // toolbar tooltips carry the shortcut too
 document.querySelectorAll("#toolBar [data-cmd]").forEach(b => { const c = CMDS[b.dataset.cmd]; if(c && c.key) b.title += " (" + keyLabel(c.key) + ")"; });
-$("#btnUndo").title = "Undo (" + keyLabel("mod+z") + ")"; $("#btnRedo").title = "Redo (" + keyLabel(IS_MAC ? "mod+shift+z" : "mod+y") + ")";
 document.querySelectorAll('#toolBar [data-tbfmt]').forEach(b => { b.title = b.getAttribute("aria-label") + " (" + keyLabel("mod+" + b.dataset.tbfmt) + ")"; });
 $("#tilePaste").title = "From AI: paste questions from ChatGPT, Claude, Gemini… (" + keyLabel("ca+v") + ")"; $("#tilePhoto").title += " (" + keyLabel("ca+i") + ")"; $("#tileLib").title += " (" + keyLabel("ca+l") + ")";
 
@@ -87,9 +86,6 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") MENUS.forEach
 function syncBars(){
   const lib = !$("#tileLib").classList.contains("hidden");
   document.querySelectorAll("#menuBar .lib-only, #toolBar .lib-only").forEach(x => x.classList.toggle("hidden", !lib));
-  const pv = document.querySelector('#toolBar [data-cmd="preview"]'); if(pv) pv.classList.toggle("on", !pvOff());
-  const u = document.querySelector('#menuBar [data-cmd="undo"]'), r = document.querySelector('#menuBar [data-cmd="redo"]');
-  if(u) u.disabled = $("#btnUndo").disabled; if(r) r.disabled = $("#btnRedo").disabled;
 }
 $("#pvKey").addEventListener("change", syncBars);
 setTimeout(syncBars, 0); setTimeout(syncBars, 1500);

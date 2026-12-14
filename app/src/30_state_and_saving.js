@@ -252,7 +252,7 @@ function updateChip(){
   else if(st.k === "danger" && st.why === "failed"){ txt = "🔴 Couldn't save to " + proj.name + " — click to try again"; cls = "bad"; }
   else if(proj.handle){ txt = proj.writing ? "Saving to " + proj.name + "…" : proj.dirty ? "🟢 " + proj.name + " · saving within a minute" : "🟢 Saved in " + proj.name + (proj.lastWrite ? " · " + agoText(proj.lastWrite) : ""); cls = proj.dirty ? "" : "ok"; }
   else if(st.k === "file"){ txt = st.empty ? "Nothing to save yet" : "🟢 Copy downloaded " + agoText(st.download) + " · also in this browser"; cls = st.empty ? "" : "ok"; }
-  else { txt = (st.k === "danger" ? "🔴 " : "🟠 ") + "Only in this browser · " + (FS_OK ? "Save" : "Download a copy"); cls = st.k === "danger" ? "bad" : "warn"; }
+  else { txt = (st.k === "danger" ? "🔴 " : "🟠 ") + "Only in this browser"; cls = st.k === "danger" ? "bad" : "warn"; }
   c.textContent = txt; if(cls) c.classList.add(cls);
   c.title = st.k === "browser" || st.k === "danger" && st.why === "nofile" ? "Your latest changes are kept only in this browser's memory. Clearing the browser, another computer or a full disk could lose them. Save to a file to be safe." : "Your project is saved automatically every minute";
   // the browser tab shows • while the latest changes are not in a file (like Word)

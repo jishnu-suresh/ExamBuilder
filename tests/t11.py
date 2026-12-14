@@ -49,7 +49,7 @@ async def main():
         ok("2c Ctrl+Shift+Z redoes", await txt()=="Second draft")
         n=await pg.evaluate("__exam.S().items.length")
         await pg.click(card+' [data-act=del]'); await pg.wait_for_timeout(800)
-        await pg.click('#btnUndo'); await pg.wait_for_timeout(200)
+        await pg.evaluate("$('#btnUndo').click()"); await pg.wait_for_timeout(200)
         ok("2d undo a deleted question (button)", await pg.evaluate("__exam.S().items.length")==n, n)
         await pg.keyboard.press('Meta+z'); await pg.wait_for_timeout(200)
         ok("2e Cmd+Z works too", await pg.evaluate("__exam.S().items.length")<=n)

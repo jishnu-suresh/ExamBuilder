@@ -907,3 +907,19 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
   .tb-group{padding:0 4px}
   .tb-btn{min-width:30px;padding:0 6px}
 }
+
+/* lighter header (14 Dec, evening): smaller logo, smaller save note */
+.topbar{padding-top:6px;padding-bottom:6px}
+.topbar .brand{gap:2px}
+.topbar .brand .bee{font-size:22px}
+.topbar .brand .bee-name{font-size:23px;letter-spacing:3px}
+.topbar .brand .bee-tag{font-size:7.8px;letter-spacing:1.5px}
+.savechip{font-size:12px;padding:3px 6px}
+.top-main{gap:4px}
+.toolbar{min-height:38px;padding:2px 8px}
+.tb-btn{height:32px}
+@media (max-width:1250px) and (min-width:701px){
+  .topbar .brand .bee{font-size:20px}
+  .topbar .brand .bee-name{font-size:20px;letter-spacing:2.4px}
+  .topbar .brand .bee-tag{font-size:7.2px;letter-spacing:1.1px}
+}

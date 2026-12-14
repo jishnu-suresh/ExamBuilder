@@ -110,7 +110,7 @@ async def main():
         await pg.wait_for_timeout(1200)
         await pg.select_option('.card[data-id="u1"] select[data-retype]', "q"); await pg.wait_for_timeout(1200)
         after = await pg.evaluate("S.items.map(x => x.type + ':' + x.text)")
-        await pg.click("#btnUndo"); await pg.wait_for_timeout(600); undone = await pg.evaluate("S.items.map(x => x.type + ':' + x.text)")
+        await pg.evaluate("$('#btnUndo').click()"); await pg.wait_for_timeout(600); undone = await pg.evaluate("S.items.map(x => x.type + ':' + x.text)")
         await pg.evaluate("() => { S.items = JSON.parse(window.__k); render(); }")
         ok("#4 choosing 'Question' in the menu changes the card; ↩ Undo brings the text back", after == ["q:Describe the water cycle."] and undone == ["note:Describe the water cycle."], (after, undone))
         # ---- #19 picture options in the editor and on paper

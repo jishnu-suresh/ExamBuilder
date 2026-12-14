@@ -111,7 +111,7 @@ async def main():
         t2 = await pg.evaluate("__exam.S().items.filter(x=>x.type=='q')[1].text")
         ok("5a find & replace (incl. model answers)", 'match' in info and t2=='Which gas do green plants absorb?', f"{info} | {t2}")
         await pg.click('#frModal [data-close]'); await pg.wait_for_timeout(800)
-        await pg.click('#btnUndo'); await pg.wait_for_timeout(300)
+        await pg.evaluate("$('#btnUndo').click()"); await pg.wait_for_timeout(300)
         ok("5b undo reverts the replace", await pg.evaluate("__exam.S().items.filter(x=>x.type=='q')[1].text")=='Which gas do plants absorb?')
         # ---- 6 save/open keeps the new fields
         snap = json.loads(await pg.evaluate("JSON.stringify(snapshot())"))

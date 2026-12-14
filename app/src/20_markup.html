@@ -20,7 +20,7 @@
   </details>
   <details class="qmenu mb"><summary>Edit</summary>
     <div class="qmenu-pop mb-pop">
-      <button type="button" class="qm-item mb-item" data-cmd="undo">↩️ Undo</button><button type="button" class="qm-item mb-item" data-cmd="redo">↪️ Redo</button>
+      <button type="button" class="qm-item mb-item" id="btnUndo" data-key="undo" aria-label="Undo" disabled>↩️ Undo</button><button type="button" class="qm-item mb-item" id="btnRedo" data-key="redo" aria-label="Redo" disabled>↪️ Redo</button>
       <div class="qm-sep"></div>
       <button type="button" class="qm-item mb-item adv" data-cmd="find">🔎 Find &amp; replace…</button><button type="button" class="qm-item mb-item adv" data-cmd="arrange">⇅ Arrange questions…</button>
       <div class="qm-sep"></div>
@@ -107,8 +107,6 @@
   </div>
   <div class="toolbar" id="toolBar" role="toolbar" aria-label="Everyday tools">
     <span class="tb-group">
-      <button class="tb-btn" id="btnUndo" title="Undo (Ctrl/⌘ + Z)" aria-label="Undo" disabled>↶</button>
-      <button class="tb-btn" id="btnRedo" title="Redo (Ctrl/⌘ + Shift + Z, or Ctrl + Y)" aria-label="Redo" disabled>↷</button>
       <button type="button" class="tb-btn adv" data-cmd="find" title="Find &amp; replace" aria-label="Find &amp; replace">🔎</button>
     </span>
     <span class="tb-group tb-core" id="drop" title="You can also drag files or photos onto BEE">
@@ -132,10 +130,7 @@
       <button type="button" class="tb-btn" data-tbfmt="b" title="Bold (Ctrl/⌘ + B)" aria-label="Bold"><b>B</b></button><button type="button" class="tb-btn" data-tbfmt="i" title="Italic (Ctrl/⌘ + I)" aria-label="Italic"><i>I</i></button><button type="button" class="tb-btn" data-tbfmt="u" title="Underline (Ctrl/⌘ + U)" aria-label="Underline"><u>U</u></button>
       <button type="button" class="tb-btn" data-cmd="eq" title="Equation" aria-label="Equation">∑</button><button type="button" class="tb-btn adv" data-cmd="graph" title="Graph" aria-label="Graph">📈</button>
     </span>
-    <span class="sp"></span>
-    <span class="tb-group">
-      <button type="button" class="tb-btn" data-cmd="preview" title="Show / hide the preview" aria-label="Show / hide the preview">◧</button><button type="button" class="tb-btn" data-cmd="formathelp" title="Format &amp; maths help" aria-label="Format &amp; maths help">ⓘ</button>
-    </span>
+    
   </div>
   </div>
 </header>

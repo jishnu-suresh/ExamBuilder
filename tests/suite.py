@@ -333,7 +333,7 @@ async def save_light(b):
     e1 = await p2.text_content("#saveChip")
     async with p2.expect_download(): await p2.evaluate("downloadProject('x')")
     await p2.wait_for_timeout(300); e2 = await p2.text_content("#saveChip")
-    ok("Safari/Firefox: 🟠 until a copy is downloaded, then 🟢", "Download a copy" in e1 and "Copy downloaded" in e2, [e1, e2])
+    ok("Safari/Firefox: 🟠 until a copy is downloaded, then 🟢", "🟠 Only in this browser" in e1 and "Copy downloaded" in e2, [e1, e2])
     # start screen: says where "continue" comes from
     await p2.evaluate("storedLocal = { d: { title: 'Safari test' }, items: [{ type: 'q' }], savedAt: Date.now() }; storedHandle = null; openStart()")
     ok("start screen: “Continue” says it is only in this browser", "Only in this browser" in await p2.text_content("#stLocalInfo"))
