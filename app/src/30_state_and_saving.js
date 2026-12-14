@@ -446,7 +446,7 @@ async function openExamFile(f){
 }
 function freshState(){
   const keep = S.d, n = defaults();
-  ["school", "teacher", "paper", "fontSize", "lineSpacing", "accent", "instructions", "duration", "year", "title", "showMarks", "nameEveryPage", "sectionNewPage", "endMarker", "scoreTable", "bigInline"].forEach(k => { if(keep[k] !== undefined) n.d[k] = keep[k]; });
+  ["school", "teacher", "paper", "fontSize", "lineSpacing", "accent", "border", "instructions", "duration", "year", "title", "showMarks", "nameEveryPage", "sectionNewPage", "endMarker", "scoreTable", "bigInline"].forEach(k => { if(keep[k] !== undefined) n.d[k] = keep[k]; });
   n.logo = S.logo; n.savedAt = Date.now();
   return n;
 }

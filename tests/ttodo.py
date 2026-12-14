@@ -1,5 +1,5 @@
 """The to-do batch on the library branch (bee-todo-checklist.md): each block checks one numbered item.
-#1 tall half-width pairs break over pages. #3 numbering on each part card. #4 change an item's kind. #19 picture options. #5 read aloud keeps the spaces around bold and italic words. #20 file names start with subject, class, title. Needs the website on 127.0.0.1:8765 (run_all.py does this)."""
+#1 tall half-width pairs. #2 page border break over pages. #3 numbering on each part card. #4 change an item's kind. #19 picture options. #5 read aloud keeps the spaces around bold and italic words. #20 file names start with subject, class, title. Needs the website on 127.0.0.1:8765 (run_all.py does this)."""
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _bee import OUT
@@ -133,6 +133,20 @@ async def main():
                 info.append((len(pgs[-1].images) if pgs else -1, "A hexagon" in (pgs[-1].extract_text() if pgs else "")))
         ok("#19 paper, answer key and answers PDF all draw the picture option with its caption", all(n >= 1 and t for n, t in info), info)
         await pg.evaluate("() => { S.items = JSON.parse(window.__k19); render(); }")
+        # ---- #2 page border: Hive / Double line / Single line / No border
+        await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))")
+        b2 = await pg.evaluate("""() => { const sel = document.querySelector('#detPanel [data-pane=look] select[data-k=border]'); const keep = S.d.border, out = {};
+            for(const v of ["", "double", "line", "none"]){ S.d.border = v; const doc = buildPDF({}); const u = new Uint8Array(doc.output("arraybuffer")); let s = ""; for(let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); out[v || "hive"] = btoa(s); }
+            S.d.border = keep; return { opts: sel ? [...sel.options].map(o => o.value) : null, pdfs: out }; }""")
+        rects = {}
+        for k, b6 in b2["pdfs"].items():
+            fn = os.path.join(OUT, f"todo2_{k}.pdf"); open(fn, "wb").write(base64.b64decode(b6))
+            with pdfplumber.open(fn) as pdf:
+                p1 = pdf.pages[-1]; W, H = p1.width, p1.height
+                big = [r for r in p1.rects if r["width"] > W * .8 and r["height"] > H * .8]
+                rects[k] = (len(big), len([c for c in p1.curves if c["x0"] < 40 and c["top"] < 40]))
+        ok("#2 Look tab has the Page border choice: Hive, Double line, Single line, No border", b2["opts"] == ["", "double", "line", "none"], b2["opts"])
+        ok("#2 Hive: two frame lines + hexagon corners; Double: two lines; Single: one; None: nothing", rects["hive"][0] == 2 and rects["hive"][1] > 0 and rects["double"] == (2, 0) and rects["line"] == (1, 0) and rects["none"] == (0, 0), rects)
         ok("no script errors", not errs and not se, errs + se)
         await b.close()
     print(f"{sum(res)}/{len(res)} passed"); sys.exit(0 if all(res) else 1)

@@ -98,10 +98,15 @@ function buildPDF(opt){
     const d = []; for(let i = 1; i < 6; i++) d.push([p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]]);
     doc.lines(d, p[0][0], p[0][1], [1, 1], style, true);
   }
+  // #2 page border: "" Hive (double line, hexagon corners) · "double" double line · "line" one thin line · "none"
   function frame(){
-    const o = 7.5, i = 9.3;
-    doc.setDrawColor(...ACC); doc.setLineWidth(.75); doc.rect(o, o, PW - 2 * o, PH - 2 * o, "S");
+    const o = 7.5, i = 9.3, B = D.border || "";
+    if(B === "none") return;
+    doc.setDrawColor(...ACC);
+    if(B === "line"){ doc.setLineWidth(.4); doc.rect(o + .9, o + .9, PW - 2 * o - 1.8, PH - 2 * o - 1.8, "S"); return; }
+    doc.setLineWidth(.75); doc.rect(o, o, PW - 2 * o, PH - 2 * o, "S");
     doc.setLineWidth(.2); doc.rect(i, i, PW - 2 * i, PH - 2 * i, "S");
+    if(B === "double") return;
     // corner hexagons
     doc.setFillColor(255, 255, 255); doc.setLineWidth(.45);
     [[o, o], [PW - o, o], [o, PH - o], [PW - o, PH - o]].forEach(([x, y]) => {
