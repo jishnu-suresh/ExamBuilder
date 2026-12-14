@@ -354,8 +354,8 @@ $("#stuGo").onclick = async () => {
     };
     const tpl = await playerTemplate();
     const html = tpl.replace("/*__EXAM" + "__*/null", () => JSON.stringify(EXAM).replace(/<\//g, "<\\/").replace(/<!--/g, "<\\!--"));
-    const name = fileStem(S.d.title || "Exam", ver && "Version " + ver, mode === "read" ? "read-aloud" : "computer version") + ".html";
-    lastExport = { mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
+    const name = fileStem(examStem(S.d), ver && "Version " + ver, mode === "read" ? "read-aloud" : "computer version") + ".html";
+    lastExport = { mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", stem: examStem(S.d), ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
     $("#stuFile").textContent = name; $("#stuShowCode").textContent = code; $("#stuShowTCode").textContent = tcode;
     // show "ready" first, then download: Safari could leave the window blank when both happened at once
     $("#stuForm").classList.add("hidden"); $("#stuDone").classList.remove("hidden"); repaint($("#stuModal .box"));
@@ -426,7 +426,7 @@ $("#stuSheet").onclick = () => {
   }
   doc.setFont("helvetica", "italic"); doc.setFontSize(8.5); doc.setTextColor(118, 110, 98);
   for(let pg = 1; pg <= doc.getNumberOfPages(); pg++){ doc.setPage(pg); doc.text("Keep this sheet away from students: it has the TEACHER CODE. Made with BEE - " + new Date().toLocaleDateString() + (doc.getNumberOfPages() > 1 ? "  -  page " + pg + " of " + doc.getNumberOfPages() : ""), PW / 2, PH - 12, { align: "center" }); }
-  doc.save(fileStem(X.title, X.ver && "Version " + X.ver, X.mode === "read" ? "read-aloud" : "", "invigilator sheet") + ".pdf");
+  doc.save(fileStem(X.stem || X.title, X.ver && "Version " + X.ver, X.mode === "read" ? "read-aloud" : "", "invigilator sheet") + ".pdf");
 };
 
 /* ---- 📥 open student answers ---- */
@@ -532,7 +532,7 @@ async function answerPDF(r){
   S = { d: snap.d, logo: snap.logo, items: withTables(snap, P) };
   const key = keyOn;
   try{ doc = buildPDF({ final: true, resp, key, version: snap.version || undefined }); }finally{ S = saved; }
-  return { doc, name: fileStem(snap.d.title || "Exam", P.name, P.cls, key ? "answers and key" : "answers") + ".pdf" };
+  return { doc, name: fileStem(examStem(snap.d), P.name, String(P.cls || "").trim().toLowerCase() === String(snap.d.className || "").trim().toLowerCase() ? "" : P.cls, key ? "answers and key" : "answers") + ".pdf" };
 }
 $("#ansZip").onclick = async () => {
   const btn = $("#ansZip"), lbl = btn.textContent; btn.disabled = true;
@@ -543,7 +543,7 @@ $("#ansZip").onclick = async () => {
       const x = await answerPDF(r); let n = x.name; if(used[n]){ n = n.replace(/\.pdf$/, "_" + (++used[n]) + ".pdf"); } else used[n] = 1;
       files.push({ name: n, data: new Uint8Array(x.doc.output("arraybuffer")) });
     }
-    const title = (ANS.find(r => r.P) || {}).T.snap.d.title || "Exam";
+    const title = examStem((ANS.find(r => r.P) || {}).T.snap.d);
     const a = document.createElement("a"); a.href = URL.createObjectURL(zipStore(files)); a.download = fileStem(title, "student answers") + ".zip"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }catch(e){ console.error(e); toast("Couldn't make the ZIP: " + e.message); }
   btn.disabled = false; btn.textContent = lbl;

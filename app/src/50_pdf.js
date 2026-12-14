@@ -1114,7 +1114,7 @@ function buildPDF(opt){
 }
 
 function fileName(){
-  return fileStem(S.d.subject, S.d.title, S.d.className) + ".pdf";
+  return fileStem(examStem(S.d)) + ".pdf";
 }
 let lastBytes = null, pvT = null, pvZoom = 1, pvRun = 0, pvShownPages = 0;
 let pvBusy = false, pvAgain = false;

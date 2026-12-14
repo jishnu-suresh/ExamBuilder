@@ -325,6 +325,13 @@ const fileStem = (...parts) => {
   const rest = ps.slice(1).map(x => x.slice(0, 40).replace(/-$/, "")), room = Math.max(24, 110 - rest.reduce((t, x) => t + x.length + 1, 0));
   return [ps[0].slice(0, room).replace(/-$/, ""), ...rest].join("_");
 };
+// #20: every file of one exam starts the same way, subject, class/grade, then title, so they sort together:
+// examStem({ subject: "Mathematics", className: "G8", title: "SemExam1" }) → "Mathematics_G8_SemExam1" (one piece, so a long
+// title keeps fileStem's full room). Empty details are left out, and a subject or class already in the title isn't repeated.
+const examStem = d => {
+  d = d || {}; const title = String(d.title || "Exam").trim(), has = x => x && title.toLowerCase().includes(String(x).trim().toLowerCase());
+  return [has(d.subject) ? "" : d.subject, has(d.className) ? "" : d.className, title].filter(x => String(x || "").trim()).map(x => fileStem(x)).join("_");
+};
 const cleanName = t => String(t || "").replace(/\.exam\.json$|\.json$|\.pdf$/i, "")
   .replace(/\s*[\\/|:]+\s*/g, " - ").replace(/[*?"<>]+/g, "").replace(/(\s-\s*)+(?=-|$)/g, "").replace(/(\s-\s)+/g, " - ")
   .replace(/\s+/g, " ").replace(/^[\s.-]+|[\s.-]+$/g, "").slice(0, 120);
