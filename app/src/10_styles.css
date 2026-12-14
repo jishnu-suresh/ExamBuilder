@@ -923,3 +923,9 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
   .topbar .brand .bee-name{font-size:20px;letter-spacing:2.4px}
   .topbar .brand .bee-tag{font-size:7.2px;letter-spacing:1.1px}
 }
+
+/* the question just clicked in the editor, outlined in the preview for a moment */
+.pv{position:relative}
+.pv-here{position:absolute;pointer-events:none;border:2px solid var(--gold);border-radius:6px;background:rgba(214,170,60,.10);opacity:0;transition:opacity .25s}
+.pv-here.on{animation:pvHere 1.8s ease-out}
+@keyframes pvHere{0%{opacity:0}12%{opacity:1}70%{opacity:1}100%{opacity:0}}

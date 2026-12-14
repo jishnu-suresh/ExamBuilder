@@ -1160,11 +1160,35 @@ function jumpToItem(id){
   const f = card.querySelector("textarea[data-f=text],input[data-f=text]");
   if(f) setTimeout(() => f.focus({ preventScroll: true }), 350);
 }
+// …and the other way: click into a question (or text, part) in the editor → the preview scrolls to it and outlines it
+let pvFromClick = 0, pvLastShown = "";
+function showInPreview(id, smooth){
+  const pv = document.getElementById("pv"); if(!pv || !pv.offsetParent) return;           // preview hidden, or not beside the editor
+  // the question's pieces on its first page, as one box (text, options, answer lines)
+  const g0 = pvMap.regions.find(r => r.id === id); if(!g0) return;
+  const parts = pvMap.regions.filter(r => r.id === id && r.p === g0.p);
+  const g = { p: g0.p, y0: Math.min(...parts.map(r => r.y0)), y1: Math.max(...parts.map(r => r.y1)), x0: Math.min(...parts.map(r => r.x0)), x1: Math.max(...parts.map(r => r.x1)) };
+  if(g.x0 < 8) g.x0 = 14; if(g.x1 > pvMap.size[0] - 8) g.x1 = pvMap.size[0] - 14;          // full-width pieces: stay inside the page frame
+  const c = pv.querySelector(`canvas[data-page="${g.p}"]`); if(!c) return;
+  const [PW, PH] = pvMap.size, k = c.offsetHeight / PH, cr = c.getBoundingClientRect(), pr = pv.getBoundingClientRect();
+  const top = cr.top - pr.top + pv.scrollTop + g.y0 * k, h = Math.min(1e3, g.y1 - g.y0) * k;
+  const want = top - Math.max(24, (pv.clientHeight - Math.min(h, pv.clientHeight)) / 3);
+  pv.scrollTo({ top: Math.max(0, want), behavior: smooth ? "smooth" : "auto" });
+  let box = pv.querySelector(".pv-here"); if(!box){ box = document.createElement("div"); box.className = "pv-here"; pv.appendChild(box); }
+  const left = cr.left - pr.left + pv.scrollLeft + Math.max(0, g.x0 - 3) * k, w = (Math.min(PW, g.x1 + 3) - Math.max(0, g.x0 - 3)) * k;
+  Object.assign(box.style, { top: (top - 3) + "px", left: left + "px", width: w + "px", height: (Math.min(PH - g.y0, g.y1 - g.y0) * k + 6) + "px" });
+  box.classList.remove("on"); void box.offsetWidth; box.classList.add("on");
+}
+document.getElementById("list").addEventListener("focusin", e => {
+  const card = e.target.closest(".card"); if(!card) return;
+  const id = card.dataset.id; if(id === pvLastShown || Date.now() - pvFromClick < 1500) { pvLastShown = id; return; }
+  pvLastShown = id; showInPreview(id, true);
+});
 function flash(el){ el.classList.remove("jumped"); void el.offsetWidth; el.classList.add("jumped"); setTimeout(() => el.classList.remove("jumped"), 1600); }
 document.getElementById("pv").addEventListener("click", ev => {
   const c = ev.target.closest("canvas[data-page]"); if(!c) return;
   const g = pvLocate(c, ev); if(!g) return;
-  jumpToItem(g.id);
+  pvFromClick = Date.now(); jumpToItem(g.id);
 });
 document.getElementById("pv").addEventListener("mousemove", ev => {
   const c = ev.target.closest("canvas[data-page]"); if(!c) return;
