@@ -940,6 +940,7 @@ function buildPDF(opt){
       const groupH = [0].concat(breaks.map((_, k) => k + 1)).map(g => parts.filter(p => p.g === g).reduce((a, p) => a + p.h, 0));
       return { parts, h, groupH, first: parts.slice(0, 3).reduce((a, p) => a + p.h, 0), drawAll(yy){ parts.forEach(p => { p.draw(yy); yy += p.h; }); } };
     }
+    const fullW = new Set();   // half-width questions that had to be laid out full-width (#1)
     for(let idx = 0; idx < items.length; idx++){
       const it = items[idx];
       if(it.type === "section"){
@@ -996,12 +997,15 @@ function buildPDF(opt){
         continue;
       }
       // half-width questions sit side by side, two per row
-      if(it.type === "q" && it.width === "half"){
+      // #1: a pair taller than a page (e.g. long typed answers) can't break across pages side by side, so those two
+      // questions are laid out full-width instead, one after the other, and break between pages like any other question
+      if(it.type === "q" && it.width === "half" && !fullW.has(it.id)){
         const nx = items[idx + 1];
         const pair = nx && nx.type === "q" && nx.width === "half" && !nx.newPage ? [it, nx] : [it];
         const GAP = 8, colW = (CW - GAP) / 2;
         const blocks = pair.map((q, k) => qBlock(q, ML + k * (colW + GAP), colW));
         const h = Math.max(...blocks.map(b => b.h));
+        if(h > pageAvail){ pair.forEach(q => fullW.add(q.id)); idx--; continue; }
         if(y + h > BOTTOM && y > TOP + 1) newPage();
         blocks.forEach((b, k) => { mark(pair[k].id, y, y + h, ML + k * (colW + GAP), ML + k * (colW + GAP) + colW); b.drawAll(y); });
         pair.forEach(q => pageOf[q.id] = doc.getNumberOfPages());
