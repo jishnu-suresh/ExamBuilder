@@ -240,7 +240,8 @@ function codeWarn(){
 // spoken form of maths and text (66_speech.js): language and British/American set when the file is made
 let SAY = { lang: "en", us: false };
 const speakTex = t => " " + SPEECH.tex(t, SAY.lang, SAY) + " ";
-const speakText = t => SPEECH.text(t, SAY.lang);
+// keeps the spaces at the edges of a run: "Choose " + **all** + " the" must not be read as "Chooseallthe"
+const speakText = t => { t = String(t || ""); const w = SPEECH.text(t, SAY.lang); return w ? (/^\s/.test(t) ? " " : "") + w + (/\s$/.test(t) ? " " : "") : (/\s/.test(t) ? " " : ""); };
 // a table cell counts as "to fill in" when it is empty (or only ___ … ?) and is not a header cell
 const blankCell = runs => !runs.length || /^[\s_.…?-]*$/.test(runs.map(r => r.t === "math" ? "x" : r.s).join(""));
 function studentRich(text, q, pics){
