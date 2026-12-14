@@ -783,3 +783,58 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 /* #19 picture options in the editor */
 .opt-row .optthumb{flex:none;width:44px;height:34px;border:1px solid var(--line);border-radius:6px;overflow:hidden;display:grid;place-items:center;background:#fff}
 .opt-row .optthumb img{max-width:100%;max-height:100%;object-fit:contain}
+
+/* ================= 🧭 menu bar + toolbar (Word / Docs style) ================= */
+.topbar{flex-wrap:wrap;row-gap:6px;padding-bottom:8px}
+.menubar{display:flex;align-items:center;gap:0;margin-left:2px}
+.menubar .mb>summary{padding:5px 10px;border-radius:7px;font-size:14px;color:var(--ink,#24211C);cursor:pointer;user-select:none;white-space:nowrap}
+.menubar .mb>summary:hover,.menubar .mb[open]>summary{background:var(--gold-l)}
+.menubar .mb-pop{min-width:290px;top:calc(100% + 4px);padding:6px;gap:1px;max-height:calc(100vh - 90px);overflow:auto}
+.menubar .mb-item{display:flex;align-items:center;gap:8px;border:0;border-radius:7px;padding:7px 10px;text-decoration:none;color:inherit;font-size:14px;background:transparent}
+.menubar .mb-item:hover{background:var(--gold-xl)}
+.menubar .mb-item:disabled{opacity:.4;cursor:default;background:transparent}
+.menubar .mb-item .hint{margin-left:2px}
+.menubar .mb-pop .qm-sep{margin:4px 2px}
+.menubar .mb-pop .qm-lbl{padding:4px 10px 2px}
+.mb-kbd{margin-left:auto;padding-left:18px;font:12px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);background:none;border:0;white-space:nowrap}
+.menubar .mb-item.danger{color:var(--danger)}
+.toolbar{flex-basis:100%;order:10;display:flex;align-items:center;flex-wrap:wrap;gap:2px;background:#F1EBDD;border-radius:999px;padding:4px 10px;min-height:42px}
+.toolbar .sp{flex:1}
+.tb-group{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-right:1px solid #DCCFB3}
+.tb-group:last-child,.toolbar .sp + .tb-group{border-right:0}
+.toolbar .sp{border:0}
+.tb-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:34px;padding:0 8px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:16px;color:var(--ink,#24211C);cursor:pointer;white-space:nowrap}
+.tb-btn:hover{background:#E4DAC4}
+.tb-btn:disabled{opacity:.35;cursor:default;background:transparent}
+.tb-btn.on{background:#DCE6F7}
+.tb-btn .ic{font-size:16px}
+.tb-btn b,.tb-lbl{font-size:13.5px}
+.tb-btn.tb-lbl b{font-weight:600}
+.tb-btn.tb-main{background:#94701F;color:#fff;padding:0 12px}
+.tb-btn.tb-main:hover{background:var(--gold-d)}
+.tb-add b{font-weight:700;color:var(--gold-d)}
+.tb-core.over{outline:2px dashed var(--gold);outline-offset:2px;border-radius:999px}
+.tb-menu{position:relative}
+.tb-menu>summary{list-style:none}
+.tb-menu>summary .caret{font-size:11px}
+.tb-fmt .tb-btn{font-family:Georgia,serif;font-size:17px}
+.kbd-table{width:100%;border-collapse:collapse;font-size:14px}
+.kbd-table td{padding:5px 4px;border-bottom:1px solid var(--line)}
+.kbd-table td:last-child{text-align:right;white-space:nowrap}
+.kbd-table kbd{font:12.5px ui-monospace,Menlo,Consolas,monospace;background:var(--gold-xl);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+@media (max-width:1250px){ .tb-hide{display:none} }
+@media (max-width:1100px){ #tilePhoto b,#tileLib b{display:none} .tb-btn.tb-add{font-size:13px;padding:0 6px} .bee-tag{display:none} }
+@media (max-width:700px){
+  .topbar{position:static}
+  .menubar{order:5;flex-basis:100%;overflow-x:auto;scrollbar-width:none}
+  .menubar .mb>summary{padding:5px 8px;font-size:13.5px}
+  .toolbar{border-radius:12px;padding:4px 6px}
+  .tb-group{padding:0 3px}
+  .tb-fmt{display:none}
+}
+
+/* the ＋ between cards: a small round button, always there; the choices open on hover (or a tap) */
+.ins-gap-plus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--gold-d);font:700 14px/1 system-ui;display:grid;place-items:center;padding:0;cursor:pointer;opacity:.75;z-index:1;transition:opacity .12s}
+.ins-gap:hover .ins-gap-plus,.ins-gap.open .ins-gap-plus{opacity:0;pointer-events:none}
+.ins-gap.open::before{border-color:var(--gold)}
+.ins-gap.open .ins-gap-in{opacity:1;pointer-events:auto}

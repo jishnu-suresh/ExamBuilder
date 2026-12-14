@@ -330,7 +330,8 @@ const TOUR = [
   { el: "#setTabs", t: "Exam details", p: "Title, subject and teacher go in <b>📝 Exam</b>. <b>🎨 Look</b> changes the font, colours and logo; <b>🖨 Printing</b> sets the paper and answer lines." },
   { el: "#drop", t: "Add your questions", p: "Paste what ChatGPT, Claude or Gemini wrote, add photos of a worksheet, or type your own with <b>＋ Question</b>. Each question gets its own card you can edit." },
   { el: ".preview", t: "Check the preview", p: "This is the real PDF, updated as you type. Click any question in it to jump straight to its card." },
-  { el: "#dlMenuBtn", t: "Download", p: "Choose what you need: the student paper, large print, the answer key, versions… Your work saves itself every minute, and <b>🕰️</b> keeps earlier versions in case you want to go back." }
+  { el: "#dlMenuBtn", t: "Download", p: "Choose what you need: the student paper, large print, the answer key, versions… Your work saves itself every minute, and <b>File › 🕰️ Earlier versions</b> keeps the ones before, in case you want to go back." },
+  { el: "#menuBar", t: "Menus and shortcuts", p: "Every command is in these menus, with its keyboard shortcut next to it (<b>Help › Keyboard shortcuts</b> lists them all). The toolbar under them has the everyday ones." }
 ];
 let tourAt = -1;
 function startTour(){ setFold("detPanel", false); tourAt = 0; showTourStep(); }

@@ -18,5 +18,6 @@
 66_speech.js
 67_voice_recorder.js
 68_library.js
+69_menubar.js
 70_events_and_start.js
 99_end.html

@@ -4,20 +4,79 @@
 
 <header class="topbar">
   <h1 class="brand"><span class="bee" aria-hidden="true">🐝</span><span class="bee-name">BEE</span><span class="bee-tag">Build&nbsp;•&nbsp;Edit&nbsp;•&nbsp;Evaluate</span></h1>
-  <button class="savechip" id="saveChip" title="Your project is saved automatically every minute">…</button>
-  <span class="sp"></span>
-  <button class="btn sm hidden" id="btnInstall" title="Install BEE as an app on this computer">⤓ <span class="lbl">Install app</span></button>
-  <button class="btn sm mode-btn" id="btnMode" title="All options are shown. Click for Basic mode (only the everyday buttons)."><span class="bees">🍯🐝</span><span class="lbl"> All options</span></button>
-  <button class="btn sm icon" id="btnUndo" title="Undo (Ctrl/⌘ + Z)" disabled>↩️</button>
-  <button class="btn sm icon" id="btnRedo" title="Redo (Ctrl/⌘ + Shift + Z, or Ctrl + Y)" disabled>↪️</button>
-  <button class="btn sm" id="btnHistory" title="Earlier versions of your exam (kept in this browser)" aria-label="History: earlier versions">🕰️ <span class="lbl lbl-wide">History</span></button>
-  <details class="qmenu file-menu" id="fileMenu"><summary class="btn sm" title="New, open or save an exam" aria-label="File: new, open, save">📁 <span class="lbl">File</span> ▾</summary>
-    <div class="qmenu-pop right">
-      <button type="button" class="qm-item" id="btnNew">＋ New exam</button>
-      <button type="button" class="qm-item" id="btnOpen">📂 Open a saved exam…</button>
-      <button type="button" class="qm-item" id="btnSave">💾 Save as… <span class="hint">a project file (.exam.json)</span></button>
+  <nav class="menubar" id="menuBar" aria-label="Menu">
+  <details class="qmenu mb file-menu" id="fileMenu"><summary title="New, open or save an exam" aria-label="File: new, open, save">File</summary>
+    <div class="qmenu-pop mb-pop">
+      <button type="button" class="qm-item mb-item" id="btnNew" data-key="new">＋ New exam</button>
+      <button type="button" class="qm-item mb-item" id="btnOpen" data-key="open">📂 Open a saved exam…</button>
+      <button type="button" class="qm-item mb-item" id="btnSave" data-key="save">💾 Save as… <span class="hint">a project file (.exam.json)</span></button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" id="btnHistory" title="Earlier versions of your exam (kept in this browser)">🕰️ Earlier versions…</button>
+      <button type="button" class="qm-item mb-item lib-only hidden adv" data-libshare="1">📚 Share to library…</button>
+      <button type="button" class="qm-item mb-item hidden" id="btnInstall" title="Install BEE as an app on this computer">⤓ Install BEE as an app</button>
     </div>
   </details>
+  <details class="qmenu mb"><summary>Edit</summary>
+    <div class="qmenu-pop mb-pop">
+      <button type="button" class="qm-item mb-item" data-cmd="undo">↩️ Undo</button><button type="button" class="qm-item mb-item" data-cmd="redo">↪️ Redo</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item adv" data-cmd="find">🔎 Find &amp; replace…</button><button type="button" class="qm-item mb-item adv" data-cmd="arrange">⇅ Arrange questions…</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" data-cmd="details">📝 Exam details</button><button type="button" class="qm-item mb-item danger adv" data-cmd="clearall">🗑 Delete all questions…</button>
+    </div>
+  </details>
+  <details class="qmenu mb"><summary>Insert</summary>
+    <div class="qmenu-pop mb-pop">
+      <button type="button" class="qm-item mb-item" data-cmd="addq">＋ Question</button><button type="button" class="qm-item mb-item" data-cmd="addmcq">＋ Multiple choice</button><button type="button" class="qm-item mb-item" data-cmd="adds">＋ Part</button><button type="button" class="qm-item mb-item" data-cmd="addn">＋ Text / passage</button><button type="button" class="qm-item mb-item adv" data-cmd="addsub">＋ Sub-heading</button><button type="button" class="qm-item mb-item adv" data-cmd="addbrk">＋ Page break</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" data-cmd="paste">🤖 Paste from AI…</button><button type="button" class="qm-item mb-item lib-only hidden" data-cmd="library">📚 From library…</button><button type="button" class="qm-item mb-item" data-cmd="photos">📷 Add photos…</button><button type="button" class="qm-item mb-item" data-cmd="txt">📄 Open .txt / .md…</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" data-cmd="eq">∑ Equation…</button><button type="button" class="qm-item mb-item adv" data-cmd="graph">📈 Graph…</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" data-cmd="prompt-gen">💬 AI prompt: generic</button><button type="button" class="qm-item mb-item" data-cmd="prompt-ixl">💬 AI prompt: IXL worksheet</button>
+    </div>
+  </details>
+  <details class="qmenu mb"><summary>Print</summary>
+    <div class="qmenu-pop mb-pop">
+      <div class="qm-lbl">Download a PDF</div>
+      <button type="button" class="qm-item mb-item" data-cmd="dl-full">📄 Full exam</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-questions">Questions only</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-cover">Cover page only</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-rubric">Rubric page only</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" data-cmd="dl-large">🔠 Large print</button><button type="button" class="qm-item mb-item" data-cmd="dl-dys">Dyslexia-friendly</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" data-cmd="dl-key">🔑 Answer key</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-versions">🔀 Versions A, B, C…</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item adv" data-cmd="look">🎨 Look: fonts, colours, border…</button><button type="button" class="qm-item mb-item adv" data-cmd="printset">🖨 Printing settings…</button><button type="button" class="qm-item mb-item adv" data-cmd="rubric">Rubric page on / off</button>
+    </div>
+  </details>
+  <details class="qmenu mb beta-only"><summary>Students</summary>
+    <div class="qmenu-pop mb-pop">
+      <button type="button" class="qm-item mb-item adv" data-cmd="dl-student">💻 Computer version…</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-answers">📥 Student answers…</button>
+      <div class="qm-sep"></div>
+      <a class="qm-item mb-item" href="https://jishnu-suresh.github.io/take-a-test/practice/" target="_blank" rel="noopener">🧪 Practice test for students ↗</a>
+      <a class="qm-item mb-item" href="https://jishnu-suresh.github.io/ExamBuilder/guide/media/BEE-student-guide.pdf" target="_blank" rel="noopener">📘 Student guide (PDF) ↗</a>
+    </div>
+  </details>
+  <details class="qmenu mb"><summary>View</summary>
+    <div class="qmenu-pop mb-pop">
+      <button type="button" class="qm-item mb-item" data-cmd="keyview">🔑 Show the answer key in the preview</button><button type="button" class="qm-item mb-item" data-cmd="preview">◧ Show / hide the preview</button><button type="button" class="qm-item mb-item" data-cmd="zoomin">＋ Zoom in</button><button type="button" class="qm-item mb-item" data-cmd="zoomout">− Zoom out</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" data-cmd="foldall">▴ Fold Exam details and Rubric</button><button type="button" class="qm-item mb-item" data-cmd="unfoldall">▾ Open Exam details and Rubric</button>
+      <div class="qm-sep"></div>
+      <button type="button" class="qm-item mb-item" data-cmd="mode">🌱 Basic / 🍯🐝 All options</button>
+    </div>
+  </details>
+  <details class="qmenu mb"><summary>Help</summary>
+    <div class="qmenu-pop mb-pop">
+      <a class="qm-item mb-item" href="guide/" target="_blank" rel="noopener" data-guide>📖 Teacher's guide ↗</a>
+      <button type="button" class="qm-item mb-item" data-cmd="formathelp">ⓘ Format &amp; maths help</button><button type="button" class="qm-item mb-item" data-cmd="shortcuts">⌨️ Keyboard shortcuts</button><button type="button" class="qm-item mb-item" data-cmd="tour">🧭 1-minute tour</button><button type="button" class="qm-item mb-item" data-cmd="news">✨ What's new</button>
+      <div class="qm-sep"></div>
+      <a class="qm-item mb-item" href="https://forms.cloud.microsoft/r/KXXUcfCRvs" target="_blank" rel="noopener">💬 Send feedback ↗</a>
+    </div>
+  </details>
+  </nav>
+  <button class="savechip" id="saveChip" title="Your project is saved automatically every minute">…</button>
+  <span class="sp"></span>
+  <button class="btn sm mode-btn" id="btnMode" title="All options are shown. Click for Basic mode (only the everyday buttons)."><span class="bees">🍯🐝</span><span class="lbl"> All options</span></button>
   <span class="dl-wrap">
     <button class="btn primary" id="dlMenuBtn" title="Choose what to download" aria-haspopup="menu">⬇ <span class="lbl">Download</span> ▾</button>
     <div class="dl-menu hidden" id="dlMenu">
@@ -42,6 +101,37 @@
     <button class="btn sm lib-acct-btn" id="libAcctBtn" aria-haspopup="menu" title="Sign in to the library"><span class="lib-av">?</span></button>
     <div class="qmenu-pop right lib-menu hidden" id="libMenu" role="menu"></div>
   </span>
+  <div class="toolbar" id="toolBar" role="toolbar" aria-label="Everyday tools">
+    <span class="tb-group">
+      <button class="tb-btn" id="btnUndo" title="Undo (Ctrl/⌘ + Z)" aria-label="Undo" disabled>↶</button>
+      <button class="tb-btn" id="btnRedo" title="Redo (Ctrl/⌘ + Shift + Z, or Ctrl + Y)" aria-label="Redo" disabled>↷</button>
+      <button type="button" class="tb-btn adv" data-cmd="find" title="Find &amp; replace" aria-label="Find &amp; replace">🔎</button>
+    </span>
+    <span class="tb-group tb-core" id="drop" title="You can also drag files or photos onto BEE">
+      <button class="tb-btn tb-lbl hidden" id="tileLib" title="Add questions other teachers shared (the school's question bank)"><span class="ic">📚</span><b>From library</b></button>
+        <button class="tb-btn tb-lbl tb-main" id="tilePaste" title="Paste questions from ChatGPT, Claude, Gemini… or any typed questions"><span class="ic">🤖</span><b>Paste from AI</b></button>
+        <button class="tb-btn tb-lbl" id="tilePhoto" title="Insert photos as pictures, or read their text (offline)"><span class="ic">📷</span><b>Add photos</b></button>
+        <button class="tb-btn" id="tileFile" title="Open a .txt or .md file (or drag files onto this box)"><span class="ic">📄</span><b class="tb-hide">.txt</b></button>
+        <details class="qmenu tb-menu" id="qPrompts"><summary class="tb-btn" title="Ready-made prompts for your AI"><span class="ic">💬</span><span class="caret">▾</span></summary>
+          <div class="qmenu-pop">
+            <div class="hint">Handwriting, lots of maths or a PDF? Give it to your AI with one of these prompts, then paste its answer with 🤖 Paste from AI.</div>
+            <button type="button" class="qm-item open-prompt" data-p="gen">🤖 Generic AI prompt <span class="hint">· for everything</span></button>
+            <button type="button" class="qm-item open-prompt" data-p="ixl">🧮 IXL printed worksheet</button>
+          </div>
+        </details>
+    </span>
+    <span class="tb-group">
+      <button type="button" class="tb-btn tb-lbl tb-add" data-cmd="addq" title="Add a question" aria-label="Add a question"><b>＋</b> Question</button><button type="button" class="tb-btn tb-lbl tb-add" data-cmd="addmcq" title="Add a multiple-choice question" aria-label="Add a multiple-choice question"><b>＋</b> MCQ</button><button type="button" class="tb-btn tb-lbl tb-add" data-cmd="adds" title="Add a part" aria-label="Add a part"><b>＋</b> Part</button><button type="button" class="tb-btn tb-lbl tb-add" data-cmd="addn" title="Add text or a reading passage (not numbered)" aria-label="Add text or a reading passage (not numbered)"><b>＋</b> Text</button>
+    </span>
+    <span class="tb-group tb-fmt">
+      <button type="button" class="tb-btn" data-tbfmt="b" title="Bold (Ctrl/⌘ + B)" aria-label="Bold"><b>B</b></button><button type="button" class="tb-btn" data-tbfmt="i" title="Italic (Ctrl/⌘ + I)" aria-label="Italic"><i>I</i></button><button type="button" class="tb-btn" data-tbfmt="u" title="Underline (Ctrl/⌘ + U)" aria-label="Underline"><u>U</u></button>
+      <button type="button" class="tb-btn" data-cmd="eq" title="Equation" aria-label="Equation">∑</button><button type="button" class="tb-btn adv" data-cmd="graph" title="Graph" aria-label="Graph">📈</button>
+    </span>
+    <span class="sp"></span>
+    <span class="tb-group">
+      <button type="button" class="tb-btn" data-cmd="keyview" title="Show the answer key in the preview" aria-label="Show the answer key in the preview">🔑</button><button type="button" class="tb-btn" data-cmd="preview" title="Show / hide the preview" aria-label="Show / hide the preview">◧</button><button type="button" class="tb-btn" data-cmd="formathelp" title="Format &amp; maths help" aria-label="Format &amp; maths help">ⓘ</button>
+    </span>
+  </div>
 </header>
 
 <div class="save-banner tabs-banner hidden" id="tabsBanner" role="alert"><span>⚠️ <b>BEE is open in another tab or window too.</b> Two open copies can overwrite each other's work: save there, then close one of them.</span><button class="btn sm" id="tabsBannerOk">Got it</button></div>
@@ -141,19 +231,6 @@
           </details>
         </span>
       </h2>
-      <div class="drop add-tiles" id="drop" title="You can also drag files or photos onto this box">
-        <button class="tile-add hidden" id="tileLib" title="Add questions other teachers shared (the school's question bank)"><span class="ic">📚</span><b>From library</b></button>
-        <button class="tile-add main" id="tilePaste" title="Paste questions from ChatGPT, Claude, Gemini… or any typed questions"><span class="ic">🤖</span><b>Paste from AI</b></button>
-        <button class="tile-add" id="tilePhoto" title="Insert photos as pictures, or read their text (offline)"><span class="ic">📷</span><b>Add photos</b></button>
-        <button class="tile-add" id="tileFile" title="Open a .txt or .md file (or drag files onto this box)"><span class="ic">📄</span><b>Open .txt / .md</b></button>
-        <details class="qmenu tile-menu" id="qPrompts"><summary class="tile-add" title="Ready-made prompts for your AI"><span class="ic">💬</span><b>AI prompts</b><span class="caret">▾</span></summary>
-          <div class="qmenu-pop right">
-            <div class="hint">Handwriting, lots of maths or a PDF? Give it to your AI with one of these prompts, then paste its answer with 🤖 Paste from AI.</div>
-            <button type="button" class="qm-item open-prompt" data-p="gen">🤖 Generic AI prompt <span class="hint">· for everything</span></button>
-            <button type="button" class="qm-item open-prompt" data-p="ixl">🧮 IXL printed worksheet</button>
-          </div>
-        </details>
-      </div>
       <!-- the add buttons live in the bar under the list; these hidden ones keep their keyboard / menu hooks -->
       <div class="hidden" aria-hidden="true">
         <button id="addQ" tabindex="-1"></button><button id="addS" tabindex="-1"></button><button id="addN" tabindex="-1"></button>

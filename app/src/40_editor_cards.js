@@ -184,18 +184,23 @@ function subsBlock(it){
 }
 // ＋ between two cards: a thin line that opens into "＋ Question · ＋ MCQ · ＋ Text · ＋ Part" under the pointer
 function gapHtml(after){
-  return `<div class="ins-gap" data-after="${after}"><div class="ins-gap-in"><span class="ins-gap-lbl">Add here:</span>`
+  return `<div class="ins-gap" data-after="${after}"><button type="button" class="ins-gap-plus" tabindex="-1" title="Add something here" aria-label="Add something here">＋</button><div class="ins-gap-in"><span class="ins-gap-lbl">Add here:</span>`
     + `<button type="button" tabindex="-1" data-gap="q">＋ Question</button><button type="button" tabindex="-1" data-gap="mcq">＋ MCQ</button>`
-    + `<button type="button" tabindex="-1" data-gap="n">＋ Text</button><button type="button" tabindex="-1" data-gap="s">＋ Part</button></div></div>`;
+    + `<button type="button" tabindex="-1" data-gap="n">＋ Text</button><button type="button" tabindex="-1" data-gap="s">＋ Part</button>`
+    + `<button type="button" tabindex="-1" data-gap="sub" class="adv">＋ Sub-heading</button><button type="button" tabindex="-1" data-gap="brk" class="adv">＋ Page break</button></div></div>`;
 }
 document.getElementById("list").addEventListener("click", e => {
+  const plus = e.target.closest(".ins-gap-plus");          // a tap (touch screens have no hover) opens the choices
+  if(plus){ const g = plus.closest(".ins-gap"), was = g.classList.contains("open"); document.querySelectorAll(".ins-gap.open").forEach(x => x.classList.remove("open")); g.classList.toggle("open", !was); return; }
   const b = e.target.closest("[data-gap]"); if(!b) return;
   const after = b.closest(".ins-gap").dataset.after, at = after ? S.items.findIndex(i => i.id === after) + 1 : 0;
   const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X"];
   const n = { q: () => ({ id: nid(), type: "q", text: "", marks: "", lines: "", img: null }),
               mcq: () => ({ id: nid(), type: "q", text: "", marks: "1", lines: "", img: null, mcq: "single", options: ["", "", "", ""] }),
               n: () => ({ id: nid(), type: "note", text: "", img: null }),
-              s: () => ({ id: nid(), type: "section", text: "Part " + (ROMAN[S.items.slice(0, at).filter(i => i.type === "section").length] || "") + ": ", marks: "" }) }[b.dataset.gap]();
+              s: () => ({ id: nid(), type: "section", text: "Part " + (ROMAN[S.items.slice(0, at).filter(i => i.type === "section").length] || "") + ": ", marks: "" }),
+              sub: () => ({ id: nid(), type: "note", heading: true, text: "", marks: "" }),
+              brk: () => ({ id: nid(), type: "note", pagebreak: true, text: "" }) }[b.dataset.gap]();
   S.items.splice(Math.max(0, at), 0, n); lastEdited = n.id; render(); changed(); focusItem(n.id);
 });
 function autoGrow(t){ t.style.height = "auto"; t.style.height = Math.min(420, t.scrollHeight + 2) + "px"; }
