@@ -35,7 +35,7 @@ $("#bRuler").onclick = () => { ST.prefs.ruler = !ST.prefs.ruler; if(ST.prefs.rul
 
 /* 🖍 highlighter: select words in a question to highlight them; click a highlight to remove it. Kept with the answers. */
 const HL = { on: false };
-$("#bHigh").onclick = () => { HL.on = !HL.on; applySupport(); toast(HL.on ? "Select words in a question to highlight them. Click a highlight to remove it." : "Highlighter off."); };
+$("#bHigh").onclick = () => { HL.on = !HL.on; applySupport(); toast(HL.on ? "Select words in a question, then press 🖍 Highlight (on a touch screen, tap a word). Click a highlight to remove it." : "Highlighter off."); };
 function richOf(n){ const el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest("#paper .rich"); }
 function saveHighlights(){
   ST.hl = {};
@@ -71,12 +71,58 @@ function hlSelection(){
 let hlDown = false, hlT = null;
 document.addEventListener("pointerdown", () => { hlDown = true; }, true);
 document.addEventListener("pointerup", () => { hlDown = false; }, true);
-document.addEventListener("mouseup", hlSelection);
-// an iPad: words are selected with a long press and the handles, which sends no "mouse up" — highlight once the selection rests
+// #18 a selection no longer highlights straight away: the bar above the selected words offers 🔊 Read aloud, 🖍 Highlight
+// and ⧉ Copy (only what the teacher allowed). A computer shows it when the mouse button is let go; an iPad (long press and
+// handles, no "mouse up") once the selection rests. On a touch screen the bar sits below the words, clear of the iPad's own menu.
+const SB = { range: null };
+const sbRead = () => !!(EXAM && EXAM.readAloud) && hasTTS(), sbHigh = () => !!ALLOW().highlight;
+function selOnPaper(){
+  const sel = getSelection(); if(!sel || !sel.rangeCount || sel.isCollapsed || !tidy(sel.toString())) return null;
+  const r = sel.getRangeAt(0); return richOf(r.startContainer) && richOf(r.endContainer) ? r : null;
+}
+function hideSelBar(){ $("#selBar").classList.add("hidden"); SB.range = null; }
+function showSelBar(){
+  if(!ST || ST.endedAt || !PAPER) return hideSelBar();
+  const r = selOnPaper(); if(!r) return hideSelBar();
+  const read = sbRead(), high = sbHigh(), copy = clipOn();
+  if(!read && !high && !copy) return hideSelBar();
+  $("#sbRead").classList.toggle("hidden", !read); $("#sbHigh").classList.toggle("hidden", !high); $("#sbCopy").classList.toggle("hidden", !copy);
+  SB.range = r.cloneRange();
+  const bar = $("#selBar"); bar.classList.remove("hidden", "up", "down");
+  const rs = [...r.getClientRects()].filter(x => x.width || x.height), first = rs[0] || r.getBoundingClientRect(), last = rs[rs.length - 1] || first;
+  const top0 = ($("#scrExam .bar") ? $("#scrExam .bar").getBoundingClientRect().bottom : 0) + 6, h = bar.offsetHeight, w = bar.offsetWidth;
+  if(last.bottom < top0 || first.top > innerHeight){ bar.classList.add("hidden"); return; }      // words scrolled out of sight: back when they return
+  let below = hlTouch || first.top - h - 12 < top0, y = below ? last.bottom + 12 : first.top - h - 12;
+  if(below && y + h > innerHeight - 8){ below = false; y = Math.max(top0, first.top - h - 12); }
+  const cx = below ? (last.left + last.right) / 2 : (first.left + first.right) / 2;
+  bar.style.left = Math.min(innerWidth - w / 2 - 6, Math.max(w / 2 + 6, cx)) + "px"; bar.style.top = y + "px";
+  bar.classList.add(below ? "down" : "up");
+}
+document.addEventListener("mouseup", e => { if(e.target.closest && e.target.closest("#selBar")) return; setTimeout(showSelBar, 0); });
 document.addEventListener("selectionchange", () => {
-  if(!HL.on) return; clearTimeout(hlT);
-  hlT = setTimeout(() => { if(!hlDown) hlSelection(); }, 800);
+  clearTimeout(hlT);
+  if(!selOnPaper()){ if(!$("#selBar").classList.contains("hidden")) hideSelBar(); return; }
+  hlT = setTimeout(() => { if(!hlDown) showSelBar(); }, 600);
 });
+addEventListener("scroll", () => { if(SB.range) showSelBar(); }, { passive: true, capture: true });
+addEventListener("resize", () => { if(SB.range) showSelBar(); });
+// the bar's buttons never take the selection away
+["mousedown", "pointerdown"].forEach(ev => $("#selBar").addEventListener(ev, e => e.preventDefault()));
+$("#sbHigh").onclick = () => {
+  const r = SB.range; if(!r || !sbHigh()) return hideSelBar();
+  if(hlRange(r)) getSelection().removeAllRanges(); hideSelBar();
+};
+$("#sbCopy").onclick = () => { if(clipOn()) clipTake(false); getSelection().removeAllRanges(); hideSelBar(); };
+$("#sbRead").onclick = () => {
+  const r = SB.range; if(!r || !sbRead()) return hideSelBar();
+  // what is on the screen, with maths read from its spoken form (the label each formula carries)
+  const box = document.createElement("div"); box.appendChild(r.cloneContents());
+  box.querySelectorAll(".math[aria-label]").forEach(m => m.replaceWith(" " + m.getAttribute("aria-label") + " "));
+  box.querySelectorAll("button, svg, .drawon").forEach(x => x.remove());
+  const text = tidy(box.textContent.replace(/\s+/g, " ")); if(!text) return hideSelBar();
+  const el = (r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement).closest("[data-u]");
+  readSelection(text, el ? +el.dataset.u : -1);    // the bar stays, so the same words can be highlighted next
+};
 // a touch screen: a tap on a word highlights that word; a tap on a highlight removes it
 function wordAt(x, y){
   let r = null;
@@ -92,10 +138,10 @@ function wordAt(x, y){
 let hlTouch = false;
 document.addEventListener("pointerdown", e => { hlTouch = e.pointerType === "touch" || e.pointerType === "pen"; }, true);
 document.addEventListener("click", e => {
-  if(!HL.on || !ST || ST.endedAt) return;
-  const m = e.target.closest && e.target.closest("mark.hl");
-  if(m){ m.replaceWith(...m.childNodes); saveHighlights(); return; }
-  if(!hlTouch || !getSelection().isCollapsed || !e.target.closest || !e.target.closest("#paper .rich")) return;
+  if(!ST || ST.endedAt) return;
+  const m = ALLOW().highlight && e.target.closest && e.target.closest("mark.hl");
+  if(m && getSelection().isCollapsed){ m.replaceWith(...m.childNodes); saveHighlights(); return; }
+  if(!HL.on || !hlTouch || !getSelection().isCollapsed || !e.target.closest || !e.target.closest("#paper .rich")) return;
   const w = wordAt(e.clientX, e.clientY); if(w) hlRange(w);
 });
 

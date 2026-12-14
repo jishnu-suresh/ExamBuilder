@@ -3631,6 +3631,16 @@ body.pad-open .toast{top:auto;bottom:18px}
 .addown input{width:5.5em;padding:.4em .5em;border:1px solid var(--line);border-radius:8px;font:inherit}
 .wrap-pill{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:60;background:#FFF6DD;border:1px solid #EBD39A;color:#6B5212;padding:8px 16px;border-radius:999px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 
+/* #18 the bar above selected words: read them aloud, highlight them, copy them */
+.selbar{position:fixed;z-index:85;display:flex;gap:2px;padding:4px;border-radius:12px;background:#24211C;box-shadow:0 6px 22px rgba(0,0,0,.28);transform:translateX(-50%);white-space:nowrap}
+.selbar.hidden{display:none}
+.selbar button{border:0;background:transparent;color:#fff;font:600 .88em/1 var(--font);padding:.6em .8em;border-radius:9px;cursor:pointer;min-height:36px}
+.selbar button:hover,.selbar button:focus-visible{background:rgba(255,255,255,.16);outline:none}
+.selbar button.hidden{display:none}
+.selbar::after{content:"";position:absolute;left:50%;margin-left:-6px;border:6px solid transparent}
+.selbar.up::after{top:100%;border-top-color:#24211C}
+.selbar.down::after{bottom:100%;border-bottom-color:#24211C}
+
 </style>
 </head>
 <body>
@@ -3826,6 +3836,7 @@ body.pad-open .toast{top:auto;bottom:18px}
 </div></div>
 
 <div class="accents hidden" id="accBar" aria-label="French accents"></div>
+<div class="selbar hidden" id="selBar" role="toolbar" aria-label="Selected words"><button id="sbRead">🔊 Read aloud</button><button id="sbHigh">🖍 Highlight</button><button id="sbCopy">⧉ Copy</button></div>
 <div class="tts hidden" id="tts" role="region" aria-label="Reading aloud">
   <span class="tts-lab" id="ttsLab">🔊</span>
   <button class="tb" id="ttsPrev" title="Read the part before">⏮</button>
@@ -5094,7 +5105,19 @@ function playRec(){
   const p = VO.play();
   if(p && p.catch) p.catch(e => { if(tok !== TTS.tok) return; if(e && e.name === "NotAllowedError"){ TTS.paused = true; $("#ttsPlay").textContent = "▶"; } else if(!(e && e.name === "AbortError")) fallback(); });
 }
+// #18 read aloud only the words the student selected, in the same player (speed, voice, ⏸, ⏹); it stops at their end
+function readSelection(text, i){
+  if(!hasTTS()) return toast("This computer can't read aloud.");
+  ttsStop(); try{ VO.pause(); }catch(_){}
+  TTS.i = i >= 0 ? i : Math.max(0, TTS.i); TTS.rec = false; TTS.sel = text; TTS.chunks = chunks(text); TTS.k = 0; TTS.paused = false; TTS.tok++;
+  $("#tts").classList.remove("hidden"); document.body.classList.add("tts-up");
+  $("#ttsLab").textContent = "🔊 Selected words"; $("#ttsPlay").textContent = "⏸";
+  $$(".reading").forEach(e => e.classList.remove("reading"));
+  speakChunk();
+  ST.selRead = (ST.selRead || 0) + 1; if(ST.selRead === 1) logEv("read aloud selected words");
+}
 function unitDone(){
+  if(TTS.sel){ TTS.paused = false; $("#ttsPlay").textContent = "▶"; return; }          // selected words: stop at their end
   if($("#ttsGo").checked && TTS.i + 1 < UNITS.length) return readUnit(TTS.i + 1);
   TTS.paused = false; $("#ttsPlay").textContent = "▶";
 }
@@ -5121,7 +5144,7 @@ function readUnit(i){
   if(!rec && !hasTTS()) return toast("This computer can't read aloud.");
   ttsStop();
   try{ VO.pause(); }catch(_){}
-  TTS.i = i; TTS.rec = rec; TTS.chunks = rec ? [{ t: "" }] : chunks(UNITS[i].text); TTS.k = 0; TTS.paused = false; TTS.tok++;
+  TTS.i = i; TTS.sel = ""; TTS.rec = rec; TTS.chunks = rec ? [{ t: "" }] : chunks(UNITS[i].text); TTS.k = 0; TTS.paused = false; TTS.tok++;
   $("#tts").classList.remove("hidden"); document.body.classList.add("tts-up");
   $("#ttsLab").textContent = "🔊 " + UNITS[i].label; $("#ttsPlay").textContent = "⏸";
   mark(); if(rec) playRec(); else speakChunk();
@@ -5159,7 +5182,7 @@ function stopReading(){ TTS.tok++; ttsStop(); try{ VO.pause(); }catch(_){} TTS.r
 function again(){ if(TTS.rec) return readUnit(TTS.i); TTS.tok++; ttsStop(); TTS.paused = false; $("#ttsPlay").textContent = "⏸"; speakChunk(); }   // the same sentence again, with a new speed or voice
 $("#ttsPlay").onclick = () => {
   if(TTS.i < 0) return;
-  if(TTS.k >= TTS.chunks.length) return readUnit(TTS.i);              // finished: read it again
+  if(TTS.k >= TTS.chunks.length) return TTS.sel ? readSelection(TTS.sel, TTS.i) : readUnit(TTS.i);   // finished: read it again
   if(TTS.rec){
     if(TTS.paused){ TTS.paused = false; $("#ttsPlay").textContent = "⏸"; VO.play().catch(() => {}); }
     else { TTS.paused = true; $("#ttsPlay").textContent = "▶"; VO.pause(); }
@@ -5241,7 +5264,7 @@ $("#bRuler").onclick = () => { ST.prefs.ruler = !ST.prefs.ruler; if(ST.prefs.rul
 
 /* 🖍 highlighter: select words in a question to highlight them; click a highlight to remove it. Kept with the answers. */
 const HL = { on: false };
-$("#bHigh").onclick = () => { HL.on = !HL.on; applySupport(); toast(HL.on ? "Select words in a question to highlight them. Click a highlight to remove it." : "Highlighter off."); };
+$("#bHigh").onclick = () => { HL.on = !HL.on; applySupport(); toast(HL.on ? "Select words in a question, then press 🖍 Highlight (on a touch screen, tap a word). Click a highlight to remove it." : "Highlighter off."); };
 function richOf(n){ const el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest("#paper .rich"); }
 function saveHighlights(){
   ST.hl = {};
@@ -5277,12 +5300,58 @@ function hlSelection(){
 let hlDown = false, hlT = null;
 document.addEventListener("pointerdown", () => { hlDown = true; }, true);
 document.addEventListener("pointerup", () => { hlDown = false; }, true);
-document.addEventListener("mouseup", hlSelection);
-// an iPad: words are selected with a long press and the handles, which sends no "mouse up" — highlight once the selection rests
+// #18 a selection no longer highlights straight away: the bar above the selected words offers 🔊 Read aloud, 🖍 Highlight
+// and ⧉ Copy (only what the teacher allowed). A computer shows it when the mouse button is let go; an iPad (long press and
+// handles, no "mouse up") once the selection rests. On a touch screen the bar sits below the words, clear of the iPad's own menu.
+const SB = { range: null };
+const sbRead = () => !!(EXAM && EXAM.readAloud) && hasTTS(), sbHigh = () => !!ALLOW().highlight;
+function selOnPaper(){
+  const sel = getSelection(); if(!sel || !sel.rangeCount || sel.isCollapsed || !tidy(sel.toString())) return null;
+  const r = sel.getRangeAt(0); return richOf(r.startContainer) && richOf(r.endContainer) ? r : null;
+}
+function hideSelBar(){ $("#selBar").classList.add("hidden"); SB.range = null; }
+function showSelBar(){
+  if(!ST || ST.endedAt || !PAPER) return hideSelBar();
+  const r = selOnPaper(); if(!r) return hideSelBar();
+  const read = sbRead(), high = sbHigh(), copy = clipOn();
+  if(!read && !high && !copy) return hideSelBar();
+  $("#sbRead").classList.toggle("hidden", !read); $("#sbHigh").classList.toggle("hidden", !high); $("#sbCopy").classList.toggle("hidden", !copy);
+  SB.range = r.cloneRange();
+  const bar = $("#selBar"); bar.classList.remove("hidden", "up", "down");
+  const rs = [...r.getClientRects()].filter(x => x.width || x.height), first = rs[0] || r.getBoundingClientRect(), last = rs[rs.length - 1] || first;
+  const top0 = ($("#scrExam .bar") ? $("#scrExam .bar").getBoundingClientRect().bottom : 0) + 6, h = bar.offsetHeight, w = bar.offsetWidth;
+  if(last.bottom < top0 || first.top > innerHeight){ bar.classList.add("hidden"); return; }      // words scrolled out of sight: back when they return
+  let below = hlTouch || first.top - h - 12 < top0, y = below ? last.bottom + 12 : first.top - h - 12;
+  if(below && y + h > innerHeight - 8){ below = false; y = Math.max(top0, first.top - h - 12); }
+  const cx = below ? (last.left + last.right) / 2 : (first.left + first.right) / 2;
+  bar.style.left = Math.min(innerWidth - w / 2 - 6, Math.max(w / 2 + 6, cx)) + "px"; bar.style.top = y + "px";
+  bar.classList.add(below ? "down" : "up");
+}
+document.addEventListener("mouseup", e => { if(e.target.closest && e.target.closest("#selBar")) return; setTimeout(showSelBar, 0); });
 document.addEventListener("selectionchange", () => {
-  if(!HL.on) return; clearTimeout(hlT);
-  hlT = setTimeout(() => { if(!hlDown) hlSelection(); }, 800);
+  clearTimeout(hlT);
+  if(!selOnPaper()){ if(!$("#selBar").classList.contains("hidden")) hideSelBar(); return; }
+  hlT = setTimeout(() => { if(!hlDown) showSelBar(); }, 600);
 });
+addEventListener("scroll", () => { if(SB.range) showSelBar(); }, { passive: true, capture: true });
+addEventListener("resize", () => { if(SB.range) showSelBar(); });
+// the bar's buttons never take the selection away
+["mousedown", "pointerdown"].forEach(ev => $("#selBar").addEventListener(ev, e => e.preventDefault()));
+$("#sbHigh").onclick = () => {
+  const r = SB.range; if(!r || !sbHigh()) return hideSelBar();
+  if(hlRange(r)) getSelection().removeAllRanges(); hideSelBar();
+};
+$("#sbCopy").onclick = () => { if(clipOn()) clipTake(false); getSelection().removeAllRanges(); hideSelBar(); };
+$("#sbRead").onclick = () => {
+  const r = SB.range; if(!r || !sbRead()) return hideSelBar();
+  // what is on the screen, with maths read from its spoken form (the label each formula carries)
+  const box = document.createElement("div"); box.appendChild(r.cloneContents());
+  box.querySelectorAll(".math[aria-label]").forEach(m => m.replaceWith(" " + m.getAttribute("aria-label") + " "));
+  box.querySelectorAll("button, svg, .drawon").forEach(x => x.remove());
+  const text = tidy(box.textContent.replace(/\s+/g, " ")); if(!text) return hideSelBar();
+  const el = (r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement).closest("[data-u]");
+  readSelection(text, el ? +el.dataset.u : -1);    // the bar stays, so the same words can be highlighted next
+};
 // a touch screen: a tap on a word highlights that word; a tap on a highlight removes it
 function wordAt(x, y){
   let r = null;
@@ -5298,10 +5367,10 @@ function wordAt(x, y){
 let hlTouch = false;
 document.addEventListener("pointerdown", e => { hlTouch = e.pointerType === "touch" || e.pointerType === "pen"; }, true);
 document.addEventListener("click", e => {
-  if(!HL.on || !ST || ST.endedAt) return;
-  const m = e.target.closest && e.target.closest("mark.hl");
-  if(m){ m.replaceWith(...m.childNodes); saveHighlights(); return; }
-  if(!hlTouch || !getSelection().isCollapsed || !e.target.closest || !e.target.closest("#paper .rich")) return;
+  if(!ST || ST.endedAt) return;
+  const m = ALLOW().highlight && e.target.closest && e.target.closest("mark.hl");
+  if(m && getSelection().isCollapsed){ m.replaceWith(...m.childNodes); saveHighlights(); return; }
+  if(!HL.on || !hlTouch || !getSelection().isCollapsed || !e.target.closest || !e.target.closest("#paper .rich")) return;
   const w = wordAt(e.clientX, e.clientY); if(w) hlRange(w);
 });
 

@@ -498,7 +498,8 @@ async def main():
         await sp8.click("#bHigh")
         q1 = await sp8.evaluate("PAPER.items.filter(i => i.k === 'q')[6].id")
         await sp8.evaluate(f"""() => {{ const el = document.querySelector('#q-{q1} .body .rich div'), t = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.length > 10) || el.firstChild;
-            const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, 9); getSelection().removeAllRanges(); getSelection().addRange(r); document.dispatchEvent(new MouseEvent('mouseup', {{ bubbles: true }})); }}""")
+            el.scrollIntoView({{ block: "center" }}); const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, 9); getSelection().removeAllRanges(); getSelection().addRange(r); document.dispatchEvent(new MouseEvent('mouseup', {{ bubbles: true }})); }}""")
+        await sp8.wait_for_timeout(200); await sp8.click("#sbHigh")   # #18: selected words get a bar; 🖍 highlights them
         hl = await sp8.evaluate(f"[...document.querySelectorAll('#q-{q1} mark.hl')].map(m => m.textContent).join('')")
         ok("highlighter marks the selected words", hl == "Which org", hl)
         await sp8.keyboard.press("Alt+ArrowDown"); await sp8.wait_for_timeout(200)

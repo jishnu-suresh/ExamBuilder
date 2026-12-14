@@ -90,7 +90,19 @@ function playRec(){
   const p = VO.play();
   if(p && p.catch) p.catch(e => { if(tok !== TTS.tok) return; if(e && e.name === "NotAllowedError"){ TTS.paused = true; $("#ttsPlay").textContent = "▶"; } else if(!(e && e.name === "AbortError")) fallback(); });
 }
+// #18 read aloud only the words the student selected, in the same player (speed, voice, ⏸, ⏹); it stops at their end
+function readSelection(text, i){
+  if(!hasTTS()) return toast("This computer can't read aloud.");
+  ttsStop(); try{ VO.pause(); }catch(_){}
+  TTS.i = i >= 0 ? i : Math.max(0, TTS.i); TTS.rec = false; TTS.sel = text; TTS.chunks = chunks(text); TTS.k = 0; TTS.paused = false; TTS.tok++;
+  $("#tts").classList.remove("hidden"); document.body.classList.add("tts-up");
+  $("#ttsLab").textContent = "🔊 Selected words"; $("#ttsPlay").textContent = "⏸";
+  $$(".reading").forEach(e => e.classList.remove("reading"));
+  speakChunk();
+  ST.selRead = (ST.selRead || 0) + 1; if(ST.selRead === 1) logEv("read aloud selected words");
+}
 function unitDone(){
+  if(TTS.sel){ TTS.paused = false; $("#ttsPlay").textContent = "▶"; return; }          // selected words: stop at their end
   if($("#ttsGo").checked && TTS.i + 1 < UNITS.length) return readUnit(TTS.i + 1);
   TTS.paused = false; $("#ttsPlay").textContent = "▶";
 }
@@ -117,7 +129,7 @@ function readUnit(i){
   if(!rec && !hasTTS()) return toast("This computer can't read aloud.");
   ttsStop();
   try{ VO.pause(); }catch(_){}
-  TTS.i = i; TTS.rec = rec; TTS.chunks = rec ? [{ t: "" }] : chunks(UNITS[i].text); TTS.k = 0; TTS.paused = false; TTS.tok++;
+  TTS.i = i; TTS.sel = ""; TTS.rec = rec; TTS.chunks = rec ? [{ t: "" }] : chunks(UNITS[i].text); TTS.k = 0; TTS.paused = false; TTS.tok++;
   $("#tts").classList.remove("hidden"); document.body.classList.add("tts-up");
   $("#ttsLab").textContent = "🔊 " + UNITS[i].label; $("#ttsPlay").textContent = "⏸";
   mark(); if(rec) playRec(); else speakChunk();
@@ -155,7 +167,7 @@ function stopReading(){ TTS.tok++; ttsStop(); try{ VO.pause(); }catch(_){} TTS.r
 function again(){ if(TTS.rec) return readUnit(TTS.i); TTS.tok++; ttsStop(); TTS.paused = false; $("#ttsPlay").textContent = "⏸"; speakChunk(); }   // the same sentence again, with a new speed or voice
 $("#ttsPlay").onclick = () => {
   if(TTS.i < 0) return;
-  if(TTS.k >= TTS.chunks.length) return readUnit(TTS.i);              // finished: read it again
+  if(TTS.k >= TTS.chunks.length) return TTS.sel ? readSelection(TTS.sel, TTS.i) : readUnit(TTS.i);   // finished: read it again
   if(TTS.rec){
     if(TTS.paused){ TTS.paused = false; $("#ttsPlay").textContent = "⏸"; VO.play().catch(() => {}); }
     else { TTS.paused = true; $("#ttsPlay").textContent = "▶"; VO.pause(); }

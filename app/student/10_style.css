@@ -383,3 +383,13 @@ body.pad-open .toast{top:auto;bottom:18px}
 .addown{display:flex;align-items:center;gap:6px;margin-top:6px}
 .addown input{width:5.5em;padding:.4em .5em;border:1px solid var(--line);border-radius:8px;font:inherit}
 .wrap-pill{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:60;background:#FFF6DD;border:1px solid #EBD39A;color:#6B5212;padding:8px 16px;border-radius:999px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+
+/* #18 the bar above selected words: read them aloud, highlight them, copy them */
+.selbar{position:fixed;z-index:85;display:flex;gap:2px;padding:4px;border-radius:12px;background:#24211C;box-shadow:0 6px 22px rgba(0,0,0,.28);transform:translateX(-50%);white-space:nowrap}
+.selbar.hidden{display:none}
+.selbar button{border:0;background:transparent;color:#fff;font:600 .88em/1 var(--font);padding:.6em .8em;border-radius:9px;cursor:pointer;min-height:36px}
+.selbar button:hover,.selbar button:focus-visible{background:rgba(255,255,255,.16);outline:none}
+.selbar button.hidden{display:none}
+.selbar::after{content:"";position:absolute;left:50%;margin-left:-6px;border:6px solid transparent}
+.selbar.up::after{top:100%;border-top-color:#24211C}
+.selbar.down::after{bottom:100%;border-bottom-color:#24211C}
