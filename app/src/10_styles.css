@@ -14,7 +14,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand .bee{font-size:22px;line-height:1;align-self:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .bee-name{font:800 22px/1 Georgia,"Times New Roman",serif;letter-spacing:2.5px;color:var(--ink)}
 .bee-tag{font:600 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold-d)}
-@media (max-width:1180px){.topbar .bee-tag{display:none}}
+
 .start-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 2px}
 .start-brand .bee{font-size:40px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .start-brand .bee-name{font-size:40px;letter-spacing:6px}
@@ -823,7 +823,7 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .kbd-table td:last-child{text-align:right;white-space:nowrap}
 .kbd-table kbd{font:12.5px ui-monospace,Menlo,Consolas,monospace;background:var(--gold-xl);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
 @media (max-width:1250px){ .tb-hide{display:none} }
-@media (max-width:1100px){ #tilePhoto b,#tileLib b{display:none} .tb-btn.tb-add{font-size:13px;padding:0 6px} .bee-tag{display:none} }
+@media (max-width:1100px){ #tilePhoto b,#tileLib b{display:none} .tb-btn.tb-add{font-size:13px;padding:0 6px} }
 @media (max-width:700px){
   .topbar{position:static}
   .menubar{order:5;flex-basis:100%;overflow-x:auto;scrollbar-width:none}
@@ -838,3 +838,39 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .ins-gap:hover .ins-gap-plus,.ins-gap.open .ins-gap-plus{opacity:0;pointer-events:none}
 .ins-gap.open::before{border-color:var(--gold)}
 .ins-gap.open .ins-gap-in{opacity:1;pointer-events:auto}
+
+/* ================= neat & calm (14 Dec): one gold button (⬇ Download), everything else quiet until pointed at ================= */
+/* the brand, stacked: 🐝 BEE over BUILD • EDIT • EVALUATE */
+.topbar .brand{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0}
+.topbar .brand .brand-top{display:flex;align-items:center;gap:6px}
+.topbar .brand .bee-name{font-size:22px}
+.topbar .brand .bee-tag{font-size:8.6px;letter-spacing:1.55px;display:block;white-space:nowrap}
+.savechip{border-color:transparent;background:transparent;padding:4px 6px;font-size:12.5px}
+.savechip:hover{background:var(--gold-xl)}
+.savechip.ok{border-color:transparent;background:transparent}
+.savechip.warn{border-color:transparent;background:transparent}
+.menubar .mb-item{white-space:nowrap}
+.menubar .mb-pop{min-width:270px}
+.mb-kbd{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12.5px;letter-spacing:.04em}
+.toolbar{background:#F5F1E8}
+.tb-btn:hover{background:var(--gold-xl);color:var(--gold-d)}
+.tb-btn.on{background:var(--gold-l)}
+.tb-group{border-right-color:#E2D8C2}
+#btnMode{border-color:transparent;background:transparent}
+#btnMode:hover{background:var(--gold-xl)}
+/* cards: their buttons are quiet ghosts, and only show on the card you're working on (pointer over it, or the cursor in it) */
+.card .row.hdr .btn.sm,.card .row.hdr .ins-wrap>.btn,.card .tools .btn{border-color:transparent;background:transparent;box-shadow:none}
+.card .row.hdr .btn.sm:hover,.card .row.hdr .ins-wrap>.btn:hover,.card .tools .btn:hover{background:var(--gold-xl);border-color:transparent}
+.card .tools .btn.danger:hover{background:#FBEAE6}
+@media (hover:hover){
+  .card .row.hdr .btn.sm,.card .row.hdr .ins-wrap,.card .tools{opacity:0;transition:opacity .12s}
+  .card:hover .row.hdr .btn.sm,.card:hover .row.hdr .ins-wrap,.card:hover .tools,
+  .card:focus-within .row.hdr .btn.sm,.card:focus-within .row.hdr .ins-wrap,.card:focus-within .tools,
+  .card .row.hdr .ins-wrap:has(.open),.card .row.hdr .ins-wrap:focus-within{opacity:1}
+  .card:hover,.card:focus-within{border-color:#E2CF9F}
+}
+/* the end of the list: a quiet line, no longer a bar stuck to the bottom */
+.bottom-bar{position:static;background:none;backdrop-filter:none;border-top:1px dashed var(--line);border-radius:0;margin:14px 0 0;padding:10px 0 0;align-items:center;flex-wrap:wrap}
+.bottom-bar .btn.sm{border-color:transparent;background:transparent;color:var(--gold-d)}
+.bottom-bar .btn.sm:hover{background:var(--gold-xl)}
+.bb-lbl{font-size:12.5px;color:var(--muted);margin-right:2px}

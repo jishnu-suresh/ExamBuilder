@@ -868,7 +868,7 @@ if(LIB) (() => {
   };
   $("#libShKeyAdd").onclick = () => { const k = $("#libShKey").value.trim(); if(!k) return; ME.key = k; saveMe(); drawAcct(); drawShare(); toast("Key saved in this browser. You can share now."); };
   document.querySelectorAll("[data-libshare]").forEach(b => b.onclick = () => { $("#dlMenu").classList.add("hidden"); openShare(); });
-  $("#libDlCol").classList.remove("hidden");
+  // Share to library: toolbar 📤 Share and File › Share to library (no longer in Download)
 
   /* ======================= 📝 Review, ⚠ reports and ⚙️ settings ======================= */
   function needKey(){ if(canSave()) return false; toast("🔑 Saving to the test library needs your GitHub key: Sign out, then sign in again with the key.", 6000); return true; }

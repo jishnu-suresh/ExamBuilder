@@ -3,13 +3,13 @@
 <body>
 
 <header class="topbar">
-  <h1 class="brand"><span class="bee" aria-hidden="true">🐝</span><span class="bee-name">BEE</span><span class="bee-tag">Build&nbsp;•&nbsp;Edit&nbsp;•&nbsp;Evaluate</span></h1>
+  <h1 class="brand"><span class="brand-top"><span class="bee" aria-hidden="true">🐝</span><span class="bee-name">BEE</span></span><span class="bee-tag">Build&nbsp;•&nbsp;Edit&nbsp;•&nbsp;Evaluate</span></h1>
   <nav class="menubar" id="menuBar" aria-label="Menu">
-  <details class="qmenu mb file-menu" id="fileMenu"><summary title="New, open or save an exam" aria-label="File: new, open, save">File</summary>
+  <details class="qmenu mb file-menu" id="fileMenu"><summary aria-label="File: new, open, save">File</summary>
     <div class="qmenu-pop mb-pop">
       <button type="button" class="qm-item mb-item" id="btnNew" data-key="new">＋ New exam</button>
       <button type="button" class="qm-item mb-item" id="btnOpen" data-key="open">📂 Open a saved exam…</button>
-      <button type="button" class="qm-item mb-item" id="btnSave" data-key="save">💾 Save as… <span class="hint">a project file (.exam.json)</span></button>
+      <button type="button" class="qm-item mb-item" id="btnSave" data-key="save" title="Save the exam as a project file (.exam.json)">💾 Save as…</button>
       <div class="qm-sep"></div>
       <button type="button" class="qm-item mb-item" id="btnHistory" title="Earlier versions of your exam (kept in this browser)">🕰️ Earlier versions…</button>
       <button type="button" class="qm-item mb-item lib-only hidden adv" data-libshare="1">📚 Share to library…</button>
@@ -93,8 +93,7 @@
         <button data-dl="key"><b>Answer key</b><span>Correct options ✓ and model answers in red</span></button>
         <button data-dl="versions" class="adv"><b>Versions A, B, C…</b><span>Shuffled copies, each with its key</span></button>
         <button data-dl="answers" class="beta-only adv"><b>📥 Student answers</b><span>Sealed answer files → PDFs to mark</span></button></div>
-      <div class="dl-col lib-dl hidden adv" id="libDlCol"><div class="dl-h">📚 Library <span class="lib-new in">TEST</span></div>
-        <button type="button" data-libshare="1"><b>Share to library</b><span>Give these questions to other teachers, after the exam</span></button></div>
+      <div class="dl-col lib-dl hidden" id="libDlCol"></div>
     </div>
   </span>
   <span class="lib-acct hidden" id="libAcct">
@@ -109,7 +108,8 @@
     </span>
     <span class="tb-group tb-core" id="drop" title="You can also drag files or photos onto BEE">
       <button class="tb-btn tb-lbl hidden" id="tileLib" title="Add questions other teachers shared (the school's question bank)"><span class="ic">📚</span><b>From library</b></button>
-        <button class="tb-btn tb-lbl tb-main" id="tilePaste" title="Paste questions from ChatGPT, Claude, Gemini… or any typed questions"><span class="ic">🤖</span><b>Paste from AI</b></button>
+      <button type="button" class="tb-btn tb-lbl lib-only hidden adv" data-libshare="1" title="Share questions from this exam with other teachers (after the exam)"><span class="ic">📤</span><b>Share</b></button>
+        <button class="tb-btn tb-lbl" id="tilePaste" title="Paste questions from ChatGPT, Claude, Gemini… or any typed questions"><span class="ic">🤖</span><b>From AI</b></button>
         <button class="tb-btn tb-lbl" id="tilePhoto" title="Insert photos as pictures, or read their text (offline)"><span class="ic">📷</span><b>Add photos</b></button>
         <button class="tb-btn" id="tileFile" title="Open a .txt or .md file (or drag files onto this box)"><span class="ic">📄</span><b class="tb-hide">.txt</b></button>
         <details class="qmenu tb-menu" id="qPrompts"><summary class="tb-btn" title="Ready-made prompts for your AI"><span class="ic">💬</span><span class="caret">▾</span></summary>
@@ -240,15 +240,13 @@
       </div>
       <div class="summary" id="summary"></div>
       <div class="list" id="list"></div>
-      <div class="actions bottom-bar" id="bottomBar">
+      <div class="actions bottom-bar" id="bottomBar"><span class="bb-lbl">Add at the end:</span>
         <button class="btn sm" data-add="q">＋ Question</button>
         <button class="btn sm" data-add="mcq">＋ MCQ</button>
         <button class="btn sm" data-add="s">＋ Part</button>
         <button class="btn sm" data-add="n" title="Text or a reading passage (not numbered)">＋ Text</button>
         <button class="btn sm adv" data-add="sub" title="A heading inside a part: A. Definitions, B. Using vocabulary…">＋ Sub-heading</button>
         <button class="btn sm adv" data-add="brk" title="Everything after this starts on a new page">＋ Page break</button>
-        <span style="flex:1"></span>
-        <button class="btn sm adv" data-add="arrange">⇅ Arrange</button>
       </div>
     </section>
   </div>

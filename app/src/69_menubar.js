@@ -84,7 +84,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") MENUS.forEach
 // what the menus and the toolbar show depends on the moment: the library, the install button, the key preview, undo
 function syncBars(){
   const lib = !$("#tileLib").classList.contains("hidden");
-  document.querySelectorAll("#menuBar .lib-only").forEach(x => x.classList.toggle("hidden", !lib));
+  document.querySelectorAll("#menuBar .lib-only, #toolBar .lib-only").forEach(x => x.classList.toggle("hidden", !lib));
   const kv = document.querySelector('#toolBar [data-cmd="keyview"]'); if(kv) kv.classList.toggle("on", $("#pvKey").checked);
   const pv = document.querySelector('#toolBar [data-cmd="preview"]'); if(pv) pv.classList.toggle("on", !pvOff());
   const u = document.querySelector('#menuBar [data-cmd="undo"]'), r = document.querySelector('#menuBar [data-cmd="redo"]');

@@ -222,8 +222,8 @@ async def more_menu(b):
 async def tour_and_demo(b):
     for w, h in [(1400, 1000), (390, 844)]:
         c, pg, errs = await fresh(b, viewport={"width": w, "height": h}, is_mobile=w < 700, has_touch=w < 700)
-        await pg.evaluate("startTour()"); good = 0
-        for k in range(4):
+        await pg.evaluate("startTour()"); good = 0; steps = await pg.evaluate("TOUR.length")   # 5 since the menus step
+        for k in range(steps):
             await pg.wait_for_timeout(250)
             r = await pg.evaluate("""() => { const t = $('#tourTip').getBoundingClientRect(), g = $('#tourRing').getBoundingClientRect();
                 return { inside: t.left >= 0 && t.top >= 0 && t.right <= innerWidth && t.bottom <= innerHeight, ring: !$('#tourRing').classList.contains('hidden') && g.height > 10,
@@ -231,7 +231,7 @@ async def tour_and_demo(b):
             good += r["inside"] and r["ring"]
             if k == 1 and w > 700: await pg.screenshot(path=os.path.join(OUT, "tour_step2.png"))
             await pg.click("#tourNext")
-        ok(f"welcome tour {w}px: all 4 steps on screen and pointing at something", good == 4, f"{good}/4")
+        ok(f"welcome tour {w}px: all {steps} steps on screen and pointing at something", good == steps and steps >= 5, f"{good}/{steps}")
         ok(f"welcome tour {w}px: closes and is remembered", await pg.evaluate("$('#tourTip').classList.contains('hidden') && localStorage.getItem('bee.toured') === '1'"))
         await c.close()
     c, pg, errs = await fresh(b)
