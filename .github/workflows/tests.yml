@@ -1,8 +1,10 @@
-# Runs on every push and pull request. A red ✗ next to a commit on GitHub means BEE may be broken.
+# Runs on pushes to main, pull requests, and on demand. A red ✗ next to a commit on GitHub means BEE may be broken.
+# Work on other branches (e.g. library) is tested locally instead (python3 tests/run_all.py).
 name: BEE tests
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
