@@ -266,7 +266,7 @@
     </div>
     <div id="pv" class="pv" aria-label="PDF preview"><div class="pv-empty">Preparing preview…</div></div>
     <div class="lib-pane hidden" id="libPane" aria-label="Question library">
-      <div class="lib-head"><span class="ic" aria-hidden="true">📚</span><h2>Library</h2><span class="lib-sub">school question bank · test version</span><button type="button" class="btn sm" id="libAiBtn" title="Write new questions with the AI you like, using library questions as examples">✨ Create with AI</button><button type="button" class="btn sm" id="libClose">✕ Back to preview</button></div>
+      <div class="lib-head"><span class="ic" aria-hidden="true">📚</span><h2>Library</h2><span class="lib-sub">school question bank · test version</span><button type="button" class="btn sm" id="libClose">✕ Back to preview</button></div>
       <div class="lib-filters">
         <input type="search" id="libQ" class="lib-in" placeholder="Search words or a standard, e.g. 8.EE" aria-label="Search the library">
         <div class="lib-row"><span class="lib-cap">Grades</span><span id="libGrades" class="lib-chips"></span></div>
@@ -382,24 +382,6 @@
     <div class="lib-sh-key hidden" id="libSetKey">🔑 Saving in the <b>test</b> library needs your GitHub key:
       <input type="password" id="libSetKeyIn" class="lib-in" autocomplete="off" placeholder="github_pat_…" style="width:260px"><button type="button" class="btn sm" id="libSetKeyAdd">Save key</button></div>
     <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libSetSave">Save reviewers</button></div>
-  </div>
-</div>
-<div class="modal" id="libAiModal" data-sticky>
-  <div class="box wide lib-setbox">
-    <div class="lib-sh-top"><h3>✨ Create questions with AI</h3><span class="hint">with the AI you like · free</span><button class="btn sm" data-close aria-label="Close">✕</button></div>
-    <ol class="lib-ai-steps">
-      <li><b>Ask</b> <span class="hint">BEE adds the closest library questions as examples, our units and the format.</span>
-        <textarea id="libAiAsk" class="lib-in" rows="2" placeholder="e.g. 10 difficult questions on fractions, with word problems" aria-label="What should the AI write?"></textarea>
-        <div class="lib-ai-tagsrow" id="libAiTags"></div><div class="hint" id="libAiEx"></div>
-        <div class="lib-ai-go"><button type="button" class="btn primary" id="libAiCopy" disabled>📋 Copy the prompt</button><span class="hint">then open your AI:</span><span id="libAiLinks" class="lib-ai-links"></span></div>
-        <details class="hidden" id="libAiPromptBox"><summary class="hint">See the prompt</summary><textarea id="libAiPrompt" class="lib-in" rows="6" readonly aria-label="The prompt"></textarea></details></li>
-      <li><b>Paste the AI's answer</b> <span class="hint">all of it; BEE finds the questions and checks every tag.</span>
-        <textarea id="libAiPaste" class="lib-in" rows="4" placeholder="Paste here" aria-label="The AI's answer"></textarea>
-        <div class="lib-ai-go"><button type="button" class="btn" id="libAiRead">Read the answer</button></div></li>
-      <li><b>Check</b> <span class="hint">AI-made questions aren't reviewed: read them before using them. Untick any you don't want.</span>
-        <div id="libAiOut" class="lib-ai-out"></div></li>
-    </ol>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="libAiAdd" disabled>Add to the basket</button></div>
   </div>
 </div>
 <div class="modal" id="libImpModal" data-sticky>

@@ -353,9 +353,7 @@ if(LIB) (() => {
     try{ await loading; }catch(e){ loading = null; throw e; }
     return loading;
   }
-  const AIE = {};   // ✨ AI-made questions waiting in the basket (never saved to the library from here)
   async function entry(id){
-    if(AIE[id]) return AIE[id];
     if(!FULL[id]) FULL[id] = BACK.get(id).catch(e => { delete FULL[id]; throw e; });
     return FULL[id];
   }
@@ -557,18 +555,16 @@ if(LIB) (() => {
             it.text = ren(it.text); (it.subs || []).forEach(sb => { sb.text = ren(sb.text); }); if(Array.isArray(it.options)) it.options = it.options.map(ren);
             it.pics = Object.fromEntries(Object.entries(it.pics).map(([k, v]) => [map[k], v]));
           }
-          if(E.ai){ delete it.lib; it.ai = { at: Date.now(), ask: E.ai.ask, by: ME && ME.name, reviewed: false, tags: E.tags }; }
-          else it.lib = { id: E.id, by: E.author && E.author.name, at: Date.now() };
+          it.lib = { id: E.id, by: E.author && E.author.name, at: Date.now() };
           add.push(it);
         });
       });
       const at = where === "end" ? S.items.length : where === "top" ? 0 : +where + 1;
       S.items.splice(at, 0, ...add);
       lastEdited = add.length ? add[0].id : lastEdited;
-      BACK.used(ids.filter(id => !AIE[id])); ids.forEach(id => { delete AIE[id]; });
+      BACK.used(ids);
       BASKET = []; render(); changed();
-      const nAi = add.filter(x => x.ai).length;
-      toast(nAi ? `✨ Added ${add.filter(x => x.type === "q").length} questions (${nAi} AI-made: check them before the exam; they're not reviewed).` : `📚 Added ${add.filter(x => x.type === "q").length} ${add.length === 1 ? "question" : "questions"} from the library. They're copies: edit them freely.`, 6000);
+      toast(`📚 Added ${add.filter(x => x.type === "q").length} ${add.length === 1 ? "question" : "questions"} from the library. They're copies: edit them freely.`, 6000);
       draw();
       if(add[0]) setTimeout(() => { const c = $("#list").querySelector(`.card[data-id="${add[0].id}"]`); if(c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }, 200);
     }catch(e){ toast("⚠️ " + e.message, 6000); }
@@ -702,7 +698,7 @@ if(LIB) (() => {
       if(want){ const c = g.courses.find(c => c.course.toLowerCase() === want) || g.courses.find(c => c.subject.toLowerCase() === want || c.discipline.toLowerCase() === want) || g.courses.find(c => c.course.toLowerCase().includes(want));
         if(c){ t.subject = c.subject; t.discipline = c.discipline; const same = g.courses.filter(x => x.subject === c.subject && x.discipline === c.discipline); t.course = same.length === 1 ? same[0].course : (c.course.toLowerCase() === want ? c.course : ""); } }
     }
-    // tags the teacher's AI wrote for this question ({tags: …} from 🤖 From AI, or ✨ Create with AI): matched to our lists
+    // tags the teacher's AI wrote for this question ({tags: …} from 🤖 From AI): matched to our lists
     const raw = items.map(x => x.tags || (x.ai && x.ai.tags)).find(Boolean);
     if(raw && CUR){ const got = applyRawTags(raw, t); if(got.length){ t._sug = {}; got.forEach(k => { t._sug[k] = "ai"; }); } }
     return t;
@@ -1129,154 +1125,6 @@ if(LIB) (() => {
       await loadQueue(); drawReview(); refreshAcct();
     }catch(err){ toast("⚠️ " + err.message, 6000); card.querySelectorAll("button").forEach(b => { b.disabled = false; }); }
   });
-
-  /* ✨ #24 Create with any AI (copy–paste): BEE does the retrieval (closest library questions of the course),
-     writes a prompt with those examples, the exact JSON keys and our allowed values; the teacher uses the AI
-     they like and pastes the answer back; BEE checks every key, fills missing ones with the mini tagger (#23),
-     and puts the questions in the basket marked "✨ AI-made, not reviewed". */
-  const AI = { examples: [], results: [], T: {} };
-  const AI_LINKS = [["Copilot", "https://copilot.cloud.microsoft/"], ["ChatGPT", "https://chatgpt.com/"], ["Claude", "https://claude.ai/new"], ["Gemini", "https://gemini.google.com/app"], ["Mistral", "https://chat.mistral.ai/"]];
-  const AI_TYPES = { "short answer": "short", "long answer": "long", "multiple choice": "mcq", "true/false": "tf", "fill in the blank": "fill" };
-  function openAi(){
-    if(!ME) return signIn(openAi);
-    const qs = S.items.filter(x => x.type === "q").slice(0, 3); let g = {};
-    if(qs.length) try{ g = guessTags(qs) || {}; }catch(e){ g = {}; }
-    AI.T = { grade: F.grades.size === 1 ? [...F.grades][0] : g.grade || "", subject: F.subject || g.subject || "", course: F.course || g.course || "", unit: F.unit || "", difficulty: F.diff.size === 1 ? [...F.diff][0] : "", n: 5 };
-    AI.results = []; AI.examples = []; $("#libAiAsk").value = ""; $("#libAiPaste").value = ""; drawAi(); openModal("#libAiModal");
-    setTimeout(() => $("#libAiAsk").focus(), 60);
-  }
-  function drawAi(){
-    const T = AI.T, opt = (v, list, ph) => `<option value="">${ph}</option>` + list.map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(val) === String(v) ? " selected" : ""}>${esc(lab)}</option>`; }).join("");
-    const cs = allCourses().filter(c => !T.grade || c.grade === T.grade), subjects = [...new Set(cs.map(c => c.subject))].sort(), courses = [...new Set(cs.filter(c => !T.subject || c.subject === T.subject).map(c => c.course))].sort();
-    $("#libAiTags").innerHTML = `<select class="lib-in" data-a="grade">${opt(T.grade, (CUR.grades || []).map(g => g.grade), "Grade…")}</select><select class="lib-in" data-a="subject">${opt(T.subject, subjects, "Subject…")}</select>
-      <select class="lib-in" data-a="course">${opt(T.course, courses, "Course…")}</select><select class="lib-in" data-a="unit">${opt(T.unit, unitsOf(T.grade, T.course).map(u => u.name), "Unit: any")}</select>
-      <select class="lib-in" data-a="difficulty">${opt(T.difficulty, (CUR.difficulty || ["easy", "medium", "hard"]).map(d => [d, cap(d)]), "Difficulty: any")}</select>
-      <label class="hint">How many <input type="number" class="lib-in" data-a="n" min="1" max="30" value="${+T.n || 5}" style="width:64px"></label>`;
-    $("#libAiEx").textContent = AI.examples.length ? `📚 ${AI.examples.length} library question${AI.examples.length === 1 ? "" : "s"} from ${T.course} go${AI.examples.length === 1 ? "es" : ""} with the prompt as examples.` : T.course ? "No library questions from this course yet: the prompt still lists our units and the format." : "Choose at least a grade and a course.";
-    const R = AI.results, ok = R.filter(r => r.keep);
-    $("#libAiOut").innerHTML = R.length ? R.map((r, i) => `<label class="lib-ai-r${r.keep ? "" : " off"}"><input type="checkbox" data-r="${i}"${r.keep ? " checked" : ""}>
-      <span><b>${esc(plain(r.items[0].text).slice(0, 160) || "(no text)")}</b>${r.items[0].options && r.items[0].options.length ? `<span class="hint"> · ${r.items[0].options.length} options${(r.items[0].correct || []).length ? "" : " · ⚠️ no ✓"}</span>` : ""}
-      <span class="lib-ai-tags">${[r.tags.unit, r.tags.standard, r.tags.difficulty && cap(r.tags.difficulty), r.tags.dok && "DOK " + r.tags.dok].filter(Boolean).map(t => `<span class="lib-tag">${esc(t)}</span>`).join("")}${r.flags.map(f => `<span class="lib-tag r">${esc(f)}</span>`).join("")}</span></span></label>`).join("")
-      : `<div class="hint">The questions appear here after you paste the AI's answer.</div>`;
-    $("#libAiAdd").disabled = !ok.length; $("#libAiAdd").textContent = ok.length ? `Add ${ok.length} to the basket` : "Add to the basket";
-    $("#libAiCopy").disabled = !T.grade || !T.course || !$("#libAiAsk").value.trim();
-  }
-  async function aiExamples(){
-    const T = AI.T; if(!T.course) return [];
-    const pool = (await poolFor(T).catch(() => [])).filter(e => e.course === T.course && e.status === "approved" && (!T.unit || e.unit === T.unit));
-    const q = tgTokens($("#libAiAsk").value + " " + (T.unit || "")), idf = new Map();
-    const docs = pool.map(e => ({ e, toks: tgTokens(e.words || e.preview) })); docs.forEach(d => new Set(d.toks).forEach(w => idf.set(w, (idf.get(w) || 0) + 1)));
-    idf.forEach((n, w) => idf.set(w, Math.log(1 + docs.length / n)));
-    const qv = tgVec(q, idf), rank = d => tgCos(qv, tgVec(d.toks, idf)) + (T.difficulty && d.e.difficulty === T.difficulty ? .15 : 0) + (d.e.usedIn || 0) * .01;
-    const best = docs.sort((a, b) => rank(b) - rank(a)).slice(0, 5);
-    const out = [];
-    for(const d of best){ try{ const E = await entry(d.e.id); if(E && E.items.length === 1 && E.items[0].type === "q") out.push({ E, tags: d.e }); }catch(e){} }
-    return out;
-  }
-  const aiExample = x => { const it = x.E.items[0], o = { text: it.text || "", type: Object.keys(AI_TYPES).find(k => AI_TYPES[k] === x.tags.type) || "short answer" };
-    if(it.options && it.options.length){ o.options = it.options; o.correct = (it.correct || [])[0] ?? null; }
-    o.answer = it.answer || ""; o.marks = +it.marks || 1; o.unit = x.tags.unit || ""; o.standard = x.tags.standard || ""; o.difficulty = x.tags.difficulty || ""; o.dok = x.tags.dok || null; return o; };
-  function aiPrompt(){
-    const T = AI.T, units = unitsOf(T.grade, T.course).map(u => u.name), stds = standardsOf(T.grade, T.course, T.unit).map(s2 => s2.code);
-    return [
-      `You are helping a teacher write exam questions for ${T.grade}, ${T.subject}, course "${T.course}".`,
-      ``, `REQUEST: ${$("#libAiAsk").value.trim()}`,
-      `Write ${+T.n || 5} NEW question${+T.n === 1 ? "" : "s"}${T.unit ? ` for the unit "${T.unit}"` : ""}${T.difficulty ? `, difficulty ${T.difficulty}` : ""}. Do not copy the examples; match their level and style.`,
-      `Every question must be correct and have a full model answer (for maths, a worked solution). Use $...$ for maths (LaTeX).`,
-      ``, `Answer with ONLY a JSON array in one \`\`\`json block. Each object has exactly these keys:`,
-      `- "text": the question`,
-      `- "type": one of ${Object.keys(AI_TYPES).map(t => `"${t}"`).join(", ")}`,
-      `- "options": for multiple choice and true/false only: the options as plain text, no letters (3 to 5 options; ["True","False"] for true/false)`,
-      `- "correct": for multiple choice and true/false only: the position of the correct option, counting from 0`,
-      `- "answer": the model answer`, `- "marks": a number`,
-      `- "unit": one of: ${units.length ? units.map(u => `"${u}"`).join(", ") : `"" (no list)`}`,
-      `- "standard": ${stds.length ? `one of: ${stds.slice(0, 80).join(", ")}${stds.length > 80 ? ", …" : ""} (or "" if none fits)` : `""`}`,
-      `- "difficulty": "easy", "medium" or "hard"`, `- "dok": depth of knowledge, 1 to 4`,
-      ...(AI.examples.length ? [``, `EXAMPLES from our school library (same course, already reviewed):`, "```json", JSON.stringify(AI.examples.map(aiExample), null, 1), "```"] : [])
-    ].join("\n");
-  }
-  function aiJSON(raw){
-    let t = String(raw || ""); const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if(fence) t = fence[1];
-    const a = t.indexOf("["), b = t.lastIndexOf("]"), oa = t.indexOf("{");
-    let body = a >= 0 && b > a && (oa < 0 || a < oa) ? t.slice(a, b + 1) : oa >= 0 ? "[" + t.slice(oa, t.lastIndexOf("}") + 1) + "]" : "";
-    if(!body) return null;
-    const tries = [body, body.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/,\s*([}\]])/g, "$1")];
-    for(const x of tries){ try{ let v = JSON.parse(x); if(v && !Array.isArray(v)) v = v.questions || [v]; if(Array.isArray(v)) return v.filter(o => o && typeof o === "object"); }catch(e){} }
-    return null;
-  }
-  async function aiRead(){
-    const raw = $("#libAiPaste").value; if(!raw.trim()) return toast("Paste the AI's answer first.");
-    const T = AI.T, units = unitsOf(T.grade, T.course).map(u => u.name), out = [];
-    const objs = aiJSON(raw);
-    if(objs && objs.length){
-      for(const o of objs){
-        const it = { id: nid(), type: "q", text: String(o.text || o.question || "").trim(), marks: String(+o.marks || 1), lines: "", img: null, answer: String(o.answer || o.model_answer || "").trim() }, flags = [];
-        let opts = Array.isArray(o.options) ? o.options.map(x => String(x).replace(/^\s*\(?[A-Ha-h][).]\s+/, "").trim()).filter(Boolean) : [];
-        const ty = AI_TYPES[String(o.type || "").toLowerCase()] || (opts.length ? "mcq" : "short");
-        if(ty === "tf" && !opts.length) opts = ["True", "False"];
-        if(opts.length){
-          it.options = opts; it.mcq = "single"; it.optCols = ""; let c = o.correct;
-          if(typeof c === "string"){ const L = c.trim(); c = /^[A-Ha-h]$/.test(L) ? L.toUpperCase().charCodeAt(0) - 65 : /^\d+$/.test(L) ? +L : opts.findIndex(x => x.toLowerCase() === L.toLowerCase()); }
-          if(Array.isArray(c)){ it.correct = c.map(Number).filter(n => n >= 0 && n < opts.length); if(it.correct.length > 1) it.mcq = "multi"; }
-          else if(Number.isInteger(+c) && +c >= 0 && +c < opts.length) it.correct = [+c];
-          if(!(it.correct || []).length) flags.push("no correct option");
-        } else it.lines = ty === "long" ? "8" : "3";
-        if(!it.text) flags.push("no question text");
-        if(!it.answer && !opts.length) flags.push("no model answer");
-        const tags = { grade: T.grade, subject: T.subject, course: T.course, discipline: (allCourses().find(c => c.grade === T.grade && c.course === T.course) || {}).discipline || "", unit: "", standard: "", difficulty: "", dok: "", type: guessType([it]) };
-        const u = String(o.unit || "").trim(), uu = units.find(x => x.toLowerCase() === u.toLowerCase()) || units.find(x => u && x.toLowerCase().includes(u.toLowerCase()));
-        if(uu) tags.unit = uu; else if(u) flags.push(`unit "${u.slice(0, 30)}" isn't ours: check`);
-        const sd = String(o.standard || "").trim();
-        if(sd){ if(standardsOf(T.grade, T.course, tags.unit).some(s2 => s2.code === sd)) tags.standard = sd; else flags.push(`standard ${sd.slice(0, 20)} not in our list`); }
-        const df = String(o.difficulty || "").toLowerCase(); if(["easy", "medium", "hard"].includes(df)) tags.difficulty = df;
-        if(+o.dok >= 1 && +o.dok <= 4) tags.dok = +o.dok;
-        out.push({ items: [it], tags, flags, keep: !flags.some(f => /no question text/.test(f)) });
-      }
-    } else {
-      const items = (typeof parseText === "function" ? parseText(raw) : []).filter(x => x.type === "q");
-      if(!items.length) return toast("BEE couldn't find questions in that answer. Ask the AI to answer in the JSON format again.", 6000);
-      items.forEach(it => out.push({ items: [it], tags: { grade: T.grade, subject: T.subject, course: T.course, discipline: "", unit: "", standard: "", difficulty: "", dok: "", type: guessType([it]) }, flags: ["read as text: tags suggested"], keep: true }));
-    }
-    for(const r of out){   // missing keys → the mini tagger (#23)
-      if(!r.tags.unit || !r.tags.standard){ const g = await suggestTags(r.items, r.tags).catch(() => null);
-        if(g){ if(!r.tags.unit && g.unit && g.unit.conf >= .3) r.tags.unit = g.unit.v;
-          if(!r.tags.standard && g.standard && g.standard.conf >= .3 && standardsOf(r.tags.grade, r.tags.course, r.tags.unit).some(s2 => s2.code === g.standard.v)) r.tags.standard = g.standard.v; } }
-      if(!r.tags.difficulty && AI.T.difficulty) r.tags.difficulty = AI.T.difficulty;
-    }
-    AI.results = out; drawAi();
-    toast(`✨ ${out.length} question${out.length === 1 ? "" : "s"} read${out.some(r => r.flags.length) ? ": check the red notes" : ""}.`, 5000);
-  }
-  $("#libAiModal").addEventListener("change", e => {
-    const k = e.target.dataset.a; if(k){ AI.T[k] = k === "n" ? Math.max(1, Math.min(30, +e.target.value || 5)) : e.target.value;
-      if(k === "grade" && !allCourses().some(c => c.grade === AI.T.grade && c.subject === AI.T.subject)){ AI.T.subject = ""; AI.T.course = ""; }
-      if(k === "subject"){ const only = [...new Set(allCourses().filter(c => (!AI.T.grade || c.grade === AI.T.grade) && c.subject === AI.T.subject).map(c => c.course))]; AI.T.course = only.length === 1 ? only[0] : ""; }
-      if(k !== "n" && k !== "difficulty") AI.examples = [];
-      if(!unitsOf(AI.T.grade, AI.T.course).some(u => u.name === AI.T.unit)) AI.T.unit = "";
-      drawAi(); return; }
-    if(e.target.dataset.r !== undefined){ AI.results[+e.target.dataset.r].keep = e.target.checked; drawAi(); }
-  });
-  $("#list").addEventListener("click", e => { const b = e.target.closest('[data-act="aiok"]'); if(!b) return; e.stopPropagation();
-    const it = S.items.find(x => x.id === b.closest(".card").dataset.id); if(it && it.ai){ it.ai.reviewed = true; render(); changed(); toast("✓ Marked as checked."); } }, true);
-  $("#libAiAsk").oninput = () => { const m = $("#libAiAsk").value.match(/\b(\d{1,2})\s+(?:[\w-]+\s+){0,3}(?:questions?|problems?|items?|exercises?|qs?)\b/i);
-    if(m && +m[1] >= 1 && +m[1] <= 30 && +m[1] !== +AI.T.n){ AI.T.n = +m[1]; const n = $('#libAiTags [data-a="n"]'); if(n) n.value = AI.T.n; } $("#libAiCopy").disabled = !AI.T.grade || !AI.T.course || !$("#libAiAsk").value.trim(); };
-  $("#libAiCopy").onclick = async () => {
-    const b = $("#libAiCopy"); b.disabled = true; b.textContent = "Finding examples…";
-    try{ AI.examples = await aiExamples(); }catch(e){ AI.examples = []; }
-    const p = aiPrompt(); $("#libAiPrompt").value = p; $("#libAiPromptBox").classList.remove("hidden");
-    try{ await navigator.clipboard.writeText(p); toast("📋 Prompt copied. Paste it into your AI, then paste its answer below.", 5000); }
-    catch(e){ $("#libAiPrompt").select(); toast("Select the prompt below and copy it (Ctrl+C), then paste it into your AI.", 6000); }
-    b.textContent = "📋 Copy the prompt again"; drawAi();
-  };
-  $("#libAiRead").onclick = () => aiRead().catch(e => toast("⚠️ " + e.message, 6000));
-  $("#libAiAdd").onclick = () => {
-    const ok = AI.results.filter(r => r.keep); if(!ok.length) return;
-    ok.forEach(r => { const id = "ai-" + nid().replace(/\W/g, ""); AIE[id] = { id, ai: { ask: $("#libAiAsk").value.trim() }, items: r.items, tags: r.tags, author: { name: "AI" } }; BASKET = BASKET.concat(id); });
-    $("#libAiModal").classList.remove("open");
-    if($("#libPane").classList.contains("hidden")) open().then(drawFoot); else drawFoot();
-    toast(`✨ ${ok.length} AI-made question${ok.length === 1 ? "" : "s"} in the basket. Choose where, then Insert.`, 5000);
-  };
-  $("#libAiLinks").innerHTML = AI_LINKS.map(([n, u]) => `<a class="btn sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("");
-  $("#libAiBtn").onclick = openAi;
 
   /* 📥 Import reviewed exams (admin): BEE exam files that already went through the school's exam review.
      Each question keeps its teacher as author, is saved as approved, and is held (no teacher sees it) until
