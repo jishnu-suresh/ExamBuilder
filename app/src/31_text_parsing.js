@@ -249,19 +249,33 @@ function applyExtras(X){
   }
   return said;
 }
+/* {tags: grade=Grade 8; course=Pre-Algebra; unit=…; standard=8.EE.A.1; difficulty=hard; dok=2} after a question:
+   library tags written by the teacher's AI. Kept with the question (never printed) and used by 📤 Share to library. */
+const RE_TAGS = /\{\s*tags?\s*:\s*([^{}]*)\}/i;
+function parseTagLine(t){
+  const o = {}, K = { grade: "grade", class: "grade", year: "grade", subject: "subject", course: "course", unit: "unit", chapter: "unit", topic: "topic", standard: "standard", code: "standard", standards: "standard", difficulty: "difficulty", level: "difficulty", dok: "dok", depth: "dok" };
+  String(t || "").split(/[;|\n]/).forEach(p => { const m = p.match(/^\s*([A-Za-z ]+?)\s*[=:]\s*(.*?)\s*$/); if(!m) return; const k = K[m[1].toLowerCase().trim()]; if(k && m[2] && !/^(n\/?a|none|-+|unknown|\?)$/i.test(m[2])) o[k] = m[2].replace(/^["'“”]+|["'“”]+$/g, "").trim(); });
+  return Object.keys(o).length ? o : null;
+}
 function parseText(txt){
   txt = extractExtras(txt).text;
   txt = txt.replace(/\r\n?/g, "\n").replace(/\t/g, "    ").replace(/^﻿/, "");
   const raw = txt.split("\n").filter(l => !/^\s*```/.test(l));
   const hasNumbered = raw.some(l => RE_Q.test(l) || RE_QONLY.test(l));
   const out = []; let cur = null;
-  const flush = () => { if(cur){ const r = finishBlock(cur); if(r) out.push(r); } cur = null; };
+  const flush = () => { if(cur){ const r = finishBlock(cur); if(r){ if(cur.tags && r.type === "q") r.tags = cur.tags; out.push(r); } } cur = null; };
+  const lastQ = () => { for(let i = out.length - 1; i >= 0; i--) if(out[i].type === "q") return out[i]; return null; };
+  // pulls a {tags: …} out of a line; gives it to the question it belongs to; returns what is left of the line (null = nothing)
+  const takeTags = (l, owner) => { const m = l.match(RE_TAGS); if(!m) return l; const t = parseTagLine(m[1]);
+    if(t){ if(owner && owner.type === "q") owner.tags = Object.assign(owner.tags || {}, t); else { const q = lastQ(); if(q) q.tags = Object.assign(q.tags || {}, t); } }
+    const rest = l.replace(RE_TAGS, " ").replace(/\s+$/, ""); return rest.trim() ? rest : null; };
 
   if(!hasNumbered){
     // paragraph mode
     let para = [];
-    const flushPara = () => { if(para.length){ out.push(finishBlock({ type: "q", lines: para })); para = []; } };
-    for(const l of raw){
+    const flushPara = () => { if(para.length){ const r = finishBlock({ type: "q", lines: para }); if(r && para.tags) r.tags = para.tags; out.push(r); para = []; } };
+    for(let l of raw){
+      if(RE_TAGS.test(l)){ const own = para.length ? { type: "q", tags: null } : null; l = takeTags(l, own); if(own && own.tags) para.tags = Object.assign(para.tags || {}, own.tags); if(l === null) continue; }
       if(RE_BREAK.test(l)){ flushPara(); out.push({ id: nid(), type: "note", pagebreak: true, text: "" }); continue; }
       const spm = l.match(RE_SUBPART);
       if(spm){ flushPara(); out.push({ id: nid(), type: "note", heading: true, text: spm[1].replace(/\*\*/g, "").trim(), marks: "" }); continue; }
@@ -272,7 +286,8 @@ function parseText(txt){
     flushPara();
     return out.filter(Boolean);
   }
-  for(const l of raw){
+  for(let l of raw){
+    if(RE_TAGS.test(l)){ l = takeTags(l, cur); if(l === null) continue; }
     if(RE_BREAK.test(l)){ flush(); out.push({ id: nid(), type: "note", pagebreak: true, text: "" }); continue; }
     const spm = l.match(RE_SUBPART);
     if(spm){ flush(); out.push({ id: nid(), type: "note", heading: true, text: spm[1].replace(/\*\*/g, "").trim(), marks: "" }); continue; }

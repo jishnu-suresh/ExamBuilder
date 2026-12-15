@@ -7,7 +7,7 @@ $("#tilePaste").onclick = () => $("#pasteText").click();
 $("#tilePhoto").onclick = () => { if(PREFS.photoMode === "ask"){ $("#photoRemember").checked = false; openModal("#photoAskModal"); } else pickPhotos(); };
 $("#tileFile").onclick = () => { pendingImgTarget = null; $("#fileIn").accept = ".txt,.text,.md,.markdown,.tex,text/plain,text/markdown"; $("#fileIn").click(); };
 $("#pasteCopyIxl").onclick = e => { e.preventDefault(); copyPrompt("ixl"); };
-$("#pasteCopyPrompt").onclick = async e => { e.preventDefault(); try{ await navigator.clipboard.writeText(USER_AI_PROMPT); toast("Prompt copied — paste it into your AI chat"); }catch(_){ $("#pasteModal").classList.remove("open"); openModal("#promptModal"); } };
+$("#pasteCopyPrompt").onclick = async e => { e.preventDefault(); try{ await navigator.clipboard.writeText(promptFor("gen")); toast("Prompt copied — paste it into your AI chat"); }catch(_){ $("#pasteModal").classList.remove("open"); openModal("#promptModal"); } };
 $("#pasteClip").onclick = async () => { try{ const t = await navigator.clipboard.readText(); if(t){ $("#pasteArea").value = t; pasteCount(); } else toast("The clipboard is empty"); }catch(_){ toast("Click in the box and press Ctrl+V (⌘+V on Mac)"); $("#pasteArea").focus(); } };
 function pasteCount(){
   const it = parseText($("#pasteArea").value || ""), X = extractExtras($("#pasteArea").value || "");

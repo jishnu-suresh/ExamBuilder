@@ -955,3 +955,5 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 #libAiAsk{min-height:0;height:64px}
 #libAiPaste{min-height:0;height:120px}
 #libAiPrompt{min-height:0;height:140px}
+.lib-in.lib-req{outline:2px solid #D9826B;outline-offset:1px;background:#FFF5F2}
+.lib-need{color:#B4452F;font-weight:600}

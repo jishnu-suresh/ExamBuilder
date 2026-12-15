@@ -38,6 +38,9 @@ FORMAT RULES
     b) Everything else (photos, maps, detailed drawings, anything you can't draw well): write  [diagram: page N — short description]  where N is the page of the PDF it is on (leave out "page N —" if there are no pages). Include any caption or credit in the description.
 17. Copy the wording exactly and keep the original numbering. Do NOT add answers or solutions unless I ask for them.
 18. ONLY if I ask for an answer key: put {correct} after each correct MCQ option, and after a question or sub-question add a line starting with "Model answer:" followed by the answer or marking points.
+19. TAGS (always, for the school's question library; students never see them): as the LAST line of every question (after its options, sub-questions and model answer) add one line
+    {tags: grade=…; course=…; unit=…; topic=…; standard=…; difficulty=…; dok=…}
+    grade: e.g. Grade 8 · course: the course name (e.g. Pre-Algebra, Life Science, AP Biology) · unit: the unit or chapter the question belongs to (use the school's unit names if I give them below) · topic: the precise topic, a few words · standard: the US standard code that fits best (Common Core, NGSS, AP CED topic…), or leave it out if none fits · difficulty: easy, medium or hard · dok: Webb's depth of knowledge, 1 (recall) to 4 (extended thinking).
 
 EXAMPLE OUTPUT
 Title: Unit 3 Test
@@ -55,10 +58,12 @@ Rubric: Scoring by Section (for Teacher)
 Part I: Algebra [8]
 Answer all questions. Show your working.
 1. Solve $2x + 5 = 17$. [2] {lines: 3}
+{tags: grade=Grade 8; course=Pre-Algebra; unit=Linear equations; topic=two-step equations; standard=8.EE.C.7; difficulty=easy; dok=1}
 2. Which of these is a factor of $x^2 - 9$? [1] {mcq}
 a) $x - 3$
 b) $x + 9$
 c) $x - 9$
+{tags: grade=Grade 9; course=Algebra 1; unit=Polynomials; topic=difference of two squares; standard=HSA.SSE.A.2; difficulty=medium; dok=2}
 3. Find the length $x$. [2] {lines: 3}
 {svg}
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170"><polygon points="30,140 230,140 30,30" fill="none" stroke="#000" stroke-width="2"/><rect x="30" y="126" width="14" height="14" fill="none" stroke="#000" stroke-width="1.5"/><text x="120" y="162" font-family="Arial" font-size="16">8 cm</text><text x="6" y="90" font-family="Arial" font-size="16">6 cm</text><text x="140" y="78" font-family="Arial" font-size="16" font-style="italic">x</text></svg>
@@ -70,21 +75,21 @@ $$\\int_0^2 (3x^2 + 1)\\,dx$$
 Here is the exam material:
 `;
 const IXL_RULES = `IXL MATERIAL — extra rules (they win over the rules above)
-19. Leave out IXL's page furniture: "© IXL Learning", "Name: ____", "Page 1 of 2 - www.ixl.com", the grey separator lines, skill codes (e.g. "A.3"), "Submit", progress bars and SmartScore.
-20. The large heading at the top is the title:  Title: <that heading>  (even if it is generic, e.g. "TestQuiz" — the teacher will rename it).
-21. IXL prints fractions stacked (numerator above the line, denominator below). Read the picture, not the text order, and write them in LaTeX: $\\frac{13}{500}$. Keep thousands separators inside braces: $\\frac{9{,}639}{10{,}000}$. Mixed numbers: $3\\frac{1}{4}$. The same for exponents, square roots and long division shown as pictures.
-22. IXL gives no marks: put [1] after every question unless I tell you otherwise.
-23. Answer spaces — turn IXL's boxes into BEE answer spaces:
+20. Leave out IXL's page furniture: "© IXL Learning", "Name: ____", "Page 1 of 2 - www.ixl.com", the grey separator lines, skill codes (e.g. "A.3"), "Submit", progress bars and SmartScore.
+21. The large heading at the top is the title:  Title: <that heading>  (even if it is generic, e.g. "TestQuiz" — the teacher will rename it).
+22. IXL prints fractions stacked (numerator above the line, denominator below). Read the picture, not the text order, and write them in LaTeX: $\\frac{13}{500}$. Keep thousands separators inside braces: $\\frac{9{,}639}{10{,}000}$. Mixed numbers: $3\\frac{1}{4}$. The same for exponents, square roots and long division shown as pictures.
+23. IXL gives no marks: put [1] after every question unless I tell you otherwise.
+24. Answer spaces — turn IXL's boxes into BEE answer spaces:
     • one small empty box under or after a question (a number, a word) → {lines: 1}
     • a large box or "show your work" area → {lines: 4} (or more for longer answers)
     • several boxes inside a sentence or an equation → write ______ for each box, keep the sentence, add {lines: 1}
     • a blank coordinate plane → {axes: …} with the plane's range; a blank number line → {numberline: …}; squared paper → {grid: 8}
-24. Choices — IXL's clickable answers:
+25. Choices — IXL's clickable answers:
     • buttons or bubbles with one answer → a) b) c) … with {mcq}; "Select all that apply" / several correct → {mcq: multi}; short options (numbers, words) → add {cols: 4} or {cols: 2}
     • "Is it true or false?" / "yes or no" → a) True b) False with {mcq} and {cols: 2}
     • drag-and-drop, sorting into groups, ordering or matching → rewrite for paper: list the items in the question, say what to do in writing (e.g. "Write each number in the correct group: Prime / Composite."), and give {lines: 3}
-25. Pictures that can't be typed (fraction bars, models, clocks, shapes, graphs, maps, coins, tables shown as images): [diagram: short description, including every number and label you can see] on its own line where it belongs. A table you can read: copy it as a Markdown table instead.
-26. IXL quizzes have no parts. Only add "Part" headings if the material really has sections; keep IXL's question numbers.
+26. Pictures that can't be typed (fraction bars, models, clocks, shapes, graphs, maps, coins, tables shown as images): [diagram: short description, including every number and label you can see] on its own line where it belongs. A table you can read: copy it as a Markdown table instead.
+27. IXL quizzes have no parts. Only add "Part" headings if the material really has sections; keep IXL's question numbers.
 
 EXAMPLE OUTPUT FOR AN IXL QUIZ
 Title: Fractions and decimals
@@ -92,6 +97,7 @@ Instructions:
 - Answer all questions.
 - Write your answers in the boxes.
 1. Write $\\frac{27}{1{,}000}$ as a decimal number. [1] {lines: 1}
+{tags: grade=Grade 6; course=Mathematics; unit=Decimals; topic=fractions as decimals; standard=4.NF.C.6; difficulty=easy; dok=1}
 2. Which fraction is equal to $0.4$? [1] {mcq} {cols: 4}
 a) $\\frac{4}{100}$
 b) $\\frac{2}{5}$
@@ -107,15 +113,20 @@ const IXL_AI_PROMPT = USER_AI_PROMPT
   .replace("Convert the exam material I give you (a photo, a PDF, pasted text, or my description of the exam I want)", "Convert the IXL quiz or worksheet I give you (a PDF or screenshots printed from IXL)")
   .split("EXAMPLE OUTPUT")[0] + IXL_RULES;
 const PROMPTS = { gen: USER_AI_PROMPT, ixl: IXL_AI_PROMPT };
+// the library (when signed in) can add the school's own units for this exam's course, so the AI's tags use our names
+function promptFor(k){
+  let t = PROMPTS[k] || USER_AI_PROMPT; const h = typeof window.beeTagHint === "function" ? window.beeTagHint() : "";
+  return h ? t.replace(/\n(Here is the (?:exam|IXL) material:)/, "\n" + h + "\n\n$1") : t;
+}
 let promptKind = "gen";
 function setPromptKind(k){
   promptKind = PROMPTS[k] ? k : "gen";
-  $("#promptText").value = PROMPTS[promptKind];
+  $("#promptText").value = promptFor(promptKind);
   document.querySelectorAll("#promptKind button").forEach(b => b.classList.toggle("on", b.dataset.k === promptKind));
   $("#promptFor").textContent = promptKind === "ixl" ? "Attach the PDF printed from IXL (or screenshots of the quiz)." : "Attach your photo/PDF of the exam, or paste the questions, or describe the exam you want.";
 }
 async function copyPrompt(k, btn){
-  const t = PROMPTS[k] || USER_AI_PROMPT;
+  const t = promptFor(k);
   try{ await navigator.clipboard.writeText(t); toast((k === "ixl" ? "IXL prompt" : "Prompt") + " copied — paste it into your AI chat"); if(btn){ const o = btn.innerHTML; btn.textContent = "✓ Copied"; setTimeout(() => btn.innerHTML = o, 2200); } return true; }
   catch(e){ document.querySelectorAll(".modal.open").forEach(m => m.classList.remove("open")); openModal("#promptModal"); setPromptKind(k); const ta = $("#promptText"); ta.focus(); ta.select(); toast("Select all and copy the prompt"); return false; }
 }
@@ -123,7 +134,7 @@ setPromptKind("gen");
 document.addEventListener("click", e => { const a = e.target.closest(".open-prompt"); if(a){ e.preventDefault(); document.querySelectorAll(".modal.open").forEach(m => m.classList.remove("open")); setPromptKind(a.dataset.p || "gen"); openModal("#promptModal"); } });
 $("#promptKind").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if(b) setPromptKind(b.dataset.k); });
 $("#promptCopy").onclick = async () => {
-  try{ await navigator.clipboard.writeText(PROMPTS[promptKind]); toast((promptKind === "ixl" ? "IXL prompt" : "Prompt") + " copied — paste it into your AI chat"); }
+  try{ await navigator.clipboard.writeText(promptFor(promptKind)); toast((promptKind === "ixl" ? "IXL prompt" : "Prompt") + " copied — paste it into your AI chat"); }
   catch(e){ const t = $("#promptText"); t.focus(); t.select(); document.execCommand("copy"); toast("Prompt copied"); }
 };
 $("#promptToPaste").onclick = () => { $("#promptModal").classList.remove("open"); $("#pasteText").click(); };

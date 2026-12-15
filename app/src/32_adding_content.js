@@ -64,7 +64,7 @@ function showBlocked(kind, names){
 }
 document.getElementById("pdfCopyIxl").onclick = e => copyPrompt("ixl", e.currentTarget);
 document.getElementById("pdfCopy").onclick = async () => {
-  try{ await navigator.clipboard.writeText(USER_AI_PROMPT); toast("Prompt copied — paste it into your AI chat with the file attached"); $("#pdfCopy").textContent = "✓ Copied"; setTimeout(() => $("#pdfCopy").textContent = "📋 Copy the AI prompt", 2500); }
+  try{ await navigator.clipboard.writeText(promptFor("gen")); toast("Prompt copied — paste it into your AI chat with the file attached"); $("#pdfCopy").textContent = "✓ Copied"; setTimeout(() => $("#pdfCopy").textContent = "📋 Copy the AI prompt", 2500); }
   catch(_){ $("#pdfModal").classList.remove("open"); $("#pasteText").click(); toast("Copy the prompt from the box at the top"); }
 };
 document.getElementById("pdfPaste").onclick = () => { $("#pdfModal").classList.remove("open"); $("#pasteText").click(); };

@@ -702,8 +702,60 @@ if(LIB) (() => {
       if(want){ const c = g.courses.find(c => c.course.toLowerCase() === want) || g.courses.find(c => c.subject.toLowerCase() === want || c.discipline.toLowerCase() === want) || g.courses.find(c => c.course.toLowerCase().includes(want));
         if(c){ t.subject = c.subject; t.discipline = c.discipline; const same = g.courses.filter(x => x.subject === c.subject && x.discipline === c.discipline); t.course = same.length === 1 ? same[0].course : (c.course.toLowerCase() === want ? c.course : ""); } }
     }
+    // tags the teacher's AI wrote for this question ({tags: …} from 🤖 From AI, or ✨ Create with AI): matched to our lists
+    const raw = items.map(x => x.tags || (x.ai && x.ai.tags)).find(Boolean);
+    if(raw && CUR){ const got = applyRawTags(raw, t); if(got.length){ t._sug = {}; got.forEach(k => { t._sug[k] = "ai"; }); } }
     return t;
   }
+  const lc = v => String(v || "").toLowerCase().trim();
+  const wd = v => words(lc(v).replace(/[^a-z0-9 ]+/g, " "));
+  const unitCore = v => lc(v).replace(/^.*?·\s*/, "").replace(/^(?:unit|big idea|chapter|module|topic)\s*\d+[a-z]?\s*[:.\-–]\s*/i, "").trim();
+  // fills EMPTY tags from an AI's tags, only with values from the school's lists; returns the keys it filled
+  function applyRawTags(raw, t){
+    const got = [];
+    if(!t.grade && raw.grade){ const g = (CUR.grades || []).find(x => gradeNum(x.grade) === gradeNum(raw.grade)); if(g){ t.grade = g.grade; got.push("grade"); } }
+    const cs = allCourses().filter(c => !t.grade || c.grade === t.grade);
+    if(!t.course && (raw.course || raw.subject)){
+      const rc = lc(raw.course), rs = lc(raw.subject) || rc;
+      let c = rc && (cs.find(c => lc(c.course) === rc) || cs.find(c => lc(c.course).includes(rc) || rc.includes(lc(c.course))));
+      if(!c && rc){ const W = wd(rc); let bs = 0; cs.forEach(x => { const sc = jaccard(W, wd(x.course)); if(sc > bs){ bs = sc; c = sc >= .5 ? x : c; } }); }
+      if(!c){ const by = cs.filter(x => (!t.subject || x.subject === t.subject) && (lc(x.subject) === rs || lc(x.discipline) === rs)); if(by.length === 1) c = by[0]; }
+      if(c){ t.course = c.course; t.subject = c.subject; t.discipline = c.discipline; if(!t.grade){ t.grade = c.grade; got.push("grade"); } got.push("course"); }
+    }
+    const UL = unitsOf(t.grade, t.course);
+    if(!t.unit && raw.unit && UL.length){
+      const ru = unitCore(raw.unit);
+      let u = UL.find(x => lc(x.name) === lc(raw.unit)) || UL.find(x => unitCore(x.name) === ru) || UL.find(x => ru.length > 3 && (unitCore(x.name).includes(ru) || ru.includes(unitCore(x.name))));
+      if(!u){ const W = wd(ru + " " + (raw.topic || "")); let bs = 0; UL.forEach(x => { const sc = jaccard(W, wd(unitCore(x.name))); if(sc > bs){ bs = sc; if(sc >= .34) u = x; } }); }
+      if(u){ t.unit = u.name; got.push("unit"); }
+    }
+    if(!t.standard && raw.standard){
+      const codes = String(raw.standard).split(/[,;\s]+/).map(x => x.replace(/[.)]+$/, "").trim()).filter(x => x.length > 2);
+      for(const code of codes){
+        const inUnit = standardsOf(t.grade, t.course, t.unit).find(x => lc(x.code) === lc(code));
+        if(inUnit){ t.standard = inUnit.code; got.push("standard"); break; }
+        if(!t.unit){ const u = UL.find(x => (x.standards || []).some(st => lc(stdParse(st).code) === lc(code)));
+          if(u){ t.unit = u.name; t.standard = stdParse(u.standards.find(st => lc(stdParse(st).code) === lc(code))).code; got.push("unit", "standard"); break; } }
+      }
+    }
+    if(!t.difficulty && raw.difficulty){ const d = lc(raw.difficulty), v = /easy|simple|low|basic/.test(d) ? "easy" : /med|moder|inter|average/.test(d) ? "medium" : /hard|diffic|challeng|high|advanced/.test(d) ? "hard" : "";
+      if(v && (CUR.difficulty || ["easy", "medium", "hard"]).includes(v)){ t.difficulty = v; got.push("difficulty"); } }
+    if(!t.dok && raw.dok){ const n = parseInt(String(raw.dok).replace(/\D/g, ""), 10); if(n >= 1 && n <= 4){ t.dok = n; got.push("dok"); } }
+    return [...new Set(got)];
+  }
+  // 🤖 From AI prompt: our units (and codes) for this exam's course, so the AI's tags use the school's names
+  window.beeTagHint = () => {
+    if(!CUR || !CUR.grades) return ""; let t; try{ t = guessTags([{ type: "q", text: "" }]); }catch(e){ return ""; }
+    if(!t.grade) return "";
+    const cs = t.course ? [courseOf(t.grade, t.course)].filter(Boolean) : allCourses().filter(c => c.grade === t.grade && (!t.subject || c.subject === t.subject));
+    if(!cs.length || cs.length > 3) return "";
+    const one = c => { const UL = unitsOf(t.grade, c.course); if(!UL.length) return "";
+      const codes = [...new Set(UL.flatMap(u => (u.standards || []).map(st => stdParse(st).code)))];
+      return `OUR SCHOOL'S UNITS for ${t.grade}, ${c.course}: in the tags, write grade=${t.grade}; course=${c.course}; and unit= exactly as one of these:\n` + UL.map(u => "- " + u.name).join("\n")
+        + (codes.length ? `\nStandard codes we use for this course: ${codes.slice(0, 90).join(", ")}${codes.length > 90 ? ", …" : ""}` : ""); };
+    const parts = cs.map(one).filter(Boolean); if(!parts.length) return "";
+    return (parts.length > 1 ? `This exam is for one of these courses: pick the one that fits.\n` : "") + parts.join("\n\n");
+  };
   function buildUnits(src, d){
     const U = []; let passage = null;
     (src || S.items).forEach(it => {
@@ -763,13 +815,27 @@ if(LIB) (() => {
     const standard = vote("standard", stdHits);
     if(!T.unit && standard && standard.conf >= .3){ const h = stdHits.find(x => (x.d.lib ? x.d.lib.standard : x.d.standard) === standard.v && ours.has(unitOf(x)));
       if(h && (!unit || unit.conf < .3 || unit.v !== unitOf(h))) unit = { v: unitOf(h), conf: Math.max(standard.conf, unit && unit.v === unitOf(h) ? unit.conf : 0), n: 1 }; }
-    return { unit, standard, difficulty: vote("difficulty", libTop), dok: vote("dok", libTop), basis: { library: libTop.length, curriculum: hits.slice(0, 7).filter(h => !h.d.lib).length } };
+    let dok = vote("dok", libTop);
+    if(!dok){   // no look-alikes yet: a rough guess from the question's verbs (Webb), shown as "a guess"
+      const v = plain(tgText(items)).toLowerCase();
+      const d = /\b(design|investigate|plan an|create an? (?:experiment|model|argument)|research)\b/.test(v) ? 4 : /\b(explain|justify|why|analy[sz]e|evaluate|compare and contrast|argue|predict|interpret|prove)\b/.test(v) ? 3
+        : /\b(solve|calculate|find|simplify|compare|classify|estimate|graph|convert|use the|summari[sz]e|describe how)\b/.test(v) ? 2 : /\b(name|identify|define|which|what is|list|label|recall|state)\b/.test(v) ? 1 : 0;
+      if(d) dok = { v: d, conf: .3, n: 0 }; }
+    return { unit, standard, difficulty: vote("difficulty", libTop), dok, basis: { library: libTop.length, curriculum: hits.slice(0, 7).filter(h => !h.d.lib).length } };
   }
   const confWord = c => c >= .6 ? "likely" : c >= .35 ? "possible" : "a guess";
   // fills the empty tags of one question (never overwrites a choice) and remembers which ones were suggested
   async function applySuggestion(u){
-    const T = u.tags, r = await suggestTags(u.items, T); if(!r) return 0;
-    T._sug = T._sug || {}; let n = 0;
+    const T = u.tags; let r = null;
+    if(T.grade && !T.course){   // course not known (e.g. "Grade 8 · Mathematics" = 2 courses): try each and keep the clearest match
+      const cands = allCourses().filter(c => c.grade === T.grade && (!T.subject || c.subject === T.subject));
+      if(cands.length && cands.length <= 12){ let best = null;
+        for(const c of cands){ const x = await suggestTags(u.items, Object.assign({}, T, { subject: c.subject, course: c.course, unit: "", standard: "" })).catch(() => null);
+          const sc = x && x.unit ? x.unit.conf : 0; if(sc > (best ? best.sc : 0)) best = { c, x, sc }; }
+        if(best && best.sc >= .35){ T.course = best.c.course; T.subject = best.c.subject; T.discipline = best.c.discipline; T._sug = T._sug || {}; T._sug.course = best.sc; r = best.x; } }
+    }
+    if(!r) r = await suggestTags(u.items, T); if(!r) return T._sug && T._sug.course ? 1 : 0;
+    T._sug = T._sug || {}; let n = T._sug.course && !T.unit ? 1 : 0;
     [["unit", .3], ["standard", .3], ["difficulty", .25], ["dok", .25]].forEach(([k, min]) => {
       const x = r[k]; if(!x || T[k] || x.conf < min) return;
       if(k === "standard" && !standardsOf(T.grade, T.course, T.unit).some(s => s.code === x.v)) return;
@@ -777,13 +843,16 @@ if(LIB) (() => {
     T._sugBasis = r.basis; return n;
   }
 
+  // every shared question needs these; a standard too when the unit has a list (or "None of these fits")
+  const missingTags = T => ["grade", "subject", "course", "unit", "type", "difficulty", "dok"].filter(k => !T[k])
+    .concat(T.grade && T.course && T.unit && !T.standard && !T._stdNone && standardsOf(T.grade, T.course, T.unit).length ? ["standard"] : []);
   async function checks(u){
     const R = [], T = u.tags, qs = u.items.filter(x => x.type === "q");
     if(qs.some(q => !String(q.text || "").trim() && !q.img && !q.pics)) R.push({ lv: "block", m: "A question has no text." });
     qs.forEach(q => { if(Array.isArray(q.options) && q.options.length){ const n = (q.correct || []).length;
       if(q.mcq === "multi" ? n < 1 : n !== 1) R.push({ lv: "block", m: q.mcq === "multi" ? "Mark at least one correct option." : "Mark exactly one correct option (✓)." }); } });
-    const miss = ["grade", "subject", "course", "type", "difficulty"].filter(k => !T[k]);
-    if(miss.length) R.push({ lv: "block", m: "Choose: " + miss.join(", ") + "." });
+    const miss = missingTags(T);
+    if(miss.length) R.push({ lv: "block", m: "Required: " + miss.map(k => ({ dok: "DOK (depth)", standard: "standard (or “None of these fits”)" }[k] || k)).join(", ") + "." });
     const fp = u.fp = libFingerprint(u.items);
     const dup = await BACK.byFp(fp).catch(() => null);
     if(dup && dup.status !== "removed"){ R.push({ lv: "dup", m: u.items.some(x => x.lib && x.lib.id === dup.id) ? "Already in the library: it came from there and is unchanged." : `Already in the library (shared by ${dup.author && dup.author.name || "someone"}). It won't be shared twice.`, id: dup.id }); return R; }
@@ -811,6 +880,12 @@ if(LIB) (() => {
     const fromIds = [...new Set(S.items.map(x => x.lib && x.lib.id).filter(Boolean))];
     SH.from = {}; (await BACK.summaries(fromIds).catch(() => [])).forEach(e => { SH.from[e.id] = e; });
     SH.units = buildUnits(); SH.sel = 0; SH.ok = false; SH.busy = false; SH.when = "now";
+    // questions of one exam usually share a course: an untagged question takes the course most of the others have
+    const cnt = {}; SH.units.forEach(u => { if(u.tags.grade && u.tags.course){ const k = u.tags.grade + "\u0001" + u.tags.course; cnt[k] = (cnt[k] || 0) + 1; } });
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+    if(top){ const [g, c] = top[0].split("\u0001"), co = courseOf(g, c);
+      SH.units.forEach(u => { const T = u.tags; if(!T.course && co && (!T.grade || T.grade === g) && (!T.subject || T.subject === co.subject)){ T.grade = g; T.course = c; T.subject = co.subject; T.discipline = co.discipline; T._sug = Object.assign(T._sug || {}, { course: .7 }); } }); }
+    for(const u of SH.units) await applySuggestion(u).catch(() => 0);   // ✨ BEE's tagger runs by itself (empty boxes only)
     const d = new Date(S.d.date || ""); SH.date = !isNaN(d) && d > new Date() ? d.toISOString().slice(0, 10) : "";
     if(SH.date) SH.when = "after";
     if(!SH.units.length) return toast("There are no questions in this exam to share yet.");
@@ -830,31 +905,32 @@ if(LIB) (() => {
       return `<button type="button" class="lib-sh-row${i === SH.sel ? " on" : ""}" data-u="${i}"><span class="lib-dot" style="background:${col}">${ic}</span><span><b>${esc(unitTitle(x))}</b> ${esc(lab)}<br><span class="hint">${esc(first || plain(x.items.find(y => y.type === "q").text).slice(0, 70))}</span></span></button>`; }).join("");
     const T = u.tags, cs = allCourses().filter(c => !T.grade || c.grade === T.grade);
     const subjects = [...new Set(cs.map(c => c.subject))].sort(), courses = [...new Set(cs.filter(c => !T.subject || c.subject === T.subject).map(c => c.course))].sort();
-    const UL = unitsOf(T.grade, T.course), SL = standardsOf(T.grade, T.course, T.unit);
+    const UL = unitsOf(T.grade, T.course), SL = standardsOf(T.grade, T.course, T.unit), needs = missingTags(T);
     // a list from the curriculum + "Other…" (type your own); with no list, just a box to type in
     const pickOrOther = (label, k, v, other, list, ph, why) => {
       if(!list.length) return `<label>${label}<input data-t="${k}" class="lib-in" value="${esc(v)}" placeholder="${esc(why || ph)}"${k === "unit" ? ` list="libShUnits"` : ""}>${k === "unit" ? `<datalist id="libShUnits"></datalist>` : ""}</label>`;
       const inList = list.some(x => x[0] === v), isOther = other || (v && !inList);
-      return `<label>${label}<select data-pick="${k}" class="lib-in"><option value="">Choose…</option>${list.map(([val, lab]) => `<option value="${esc(val)}"${val === v && !isOther ? " selected" : ""} title="${esc(lab)}">${esc(lab.length > 60 ? lab.slice(0, 58) + "…" : lab)}</option>`).join("")}<option value="__other"${isOther ? " selected" : ""}>Other…</option></select>`
+      return `<label>${label}<select data-pick="${k}" class="lib-in"><option value="">Choose…</option>${list.map(([val, lab]) => `<option value="${esc(val)}"${val === v && !isOther ? " selected" : ""} title="${esc(lab)}">${esc(lab.length > 60 ? lab.slice(0, 58) + "…" : lab)}</option>`).join("")}${k === "standard" ? `<option value="__none"${T._stdNone && !v ? " selected" : ""}>None of these fits</option>` : ""}<option value="__other"${isOther ? " selected" : ""}>Other…</option></select>`
         + (isOther ? `<input data-t="${k}" class="lib-in lib-other" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${label} (your own)">` : "") + `</label>`;
     };
     const opt = (v, list, ph) => `<option value="">${ph}</option>` + list.map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(val) === String(v) ? " selected" : ""}>${esc(lab)}</option>`; }).join("");
     $("#libShTags").innerHTML = `
       <div class="lib-sh-h"><b>${esc(unitTitle(u))} · tags</b><span class="hint">picked from the school list</span>${U.length > 1 ? `<button type="button" class="lib-link" id="libShAll">Use these tags for all questions</button>` : ""}</div>
       <div class="lib-sug-bar"><button type="button" class="btn sm" id="libShSug" title="Fills the empty unit, standard, difficulty and DOK from similar questions in the library and our unit list">✨ Suggest tags</button>${U.length > 1 ? `<button type="button" class="lib-link" id="libShSugAll">✨ for every question</button>` : ""}
-        <span class="hint">${T._sug && Object.keys(T._sug).length ? "✨ " + Object.entries(T._sug).map(([k, c]) => `${{ unit: "Unit", standard: "Standard", difficulty: "Difficulty", dok: "DOK" }[k]} (${confWord(c)})`).join(", ")
-          + ` suggested from ${T._sugBasis && T._sugBasis.library ? T._sugBasis.library + " similar library question" + (T._sugBasis.library === 1 ? "" : "s") + " and " : ""}our unit list. Check them.` : "Fills empty boxes only; you can change anything."}</span></div>
+        <span class="hint">${T._sug && Object.keys(T._sug).length ? "✨ Filled in: " + Object.entries(T._sug).map(([k, c]) => `${{ grade: "Grade", subject: "Subject", course: "Course", unit: "Unit", standard: "Standard", difficulty: "Difficulty", dok: "DOK" }[k] || k} (${c === "ai" ? "from the AI's tags" : confWord(c)})`).join(", ")
+          + `. Outlined in gold: check them.` : "BEE fills empty boxes by itself when it can; you can change anything."}${needs.length ? ` <b class="lib-need">Still needed: ${needs.map(k => ({ dok: "DOK" }[k] || k)).join(", ")}.</b>` : ""}</span></div>
       <div class="lib-sh-grid">
-        <label>Grade<select data-t="grade" class="lib-in">${opt(T.grade, (CUR.grades || []).map(g => g.grade), "Choose…")}</select></label>
-        <label>Subject<select data-t="subject" class="lib-in">${opt(T.subject, subjects, "Choose…")}</select></label>
-        <label>Course<select data-t="course" class="lib-in">${opt(T.course, courses, "Choose…")}</select></label>
-        ${pickOrOther("Unit", "unit", T.unit, T._unitOther, UL.map(u => [u.name, u.name]), "e.g. Cells", T.course ? "" : "Choose a course first")}
-        ${pickOrOther("US standard", "standard", T.standard, T._stdOther, SL.map(x => [x.code, x.label]), "e.g. 8.EE.A.1", "")}
-        <label>Type<select data-t="type" class="lib-in">${opt(T.type, (CUR.types || []).map(t => [t.id, t.label]), "Choose…")}</select></label>
-        <label>Difficulty<select data-t="difficulty" class="lib-in">${opt(T.difficulty, (CUR.difficulty || []).map(d => [d, cap(d)]), "Choose…")}</select></label>
-        <label>Depth (DOK)<select data-t="dok" class="lib-in">${opt(T.dok, [[1, "1 · Recall"], [2, "2 · Apply"], [3, "3 · Reason"], [4, "4 · Extend"]], "Optional")}</select></label>
+        <label>Grade *<select data-t="grade" class="lib-in">${opt(T.grade, (CUR.grades || []).map(g => g.grade), "Choose…")}</select></label>
+        <label>Subject *<select data-t="subject" class="lib-in">${opt(T.subject, subjects, "Choose…")}</select></label>
+        <label>Course *<select data-t="course" class="lib-in">${opt(T.course, courses, "Choose…")}</select></label>
+        ${pickOrOther("Unit *", "unit", T.unit, T._unitOther, UL.map(u => [u.name, u.name]), "e.g. Cells", T.course ? "" : "Choose a course first")}
+        ${pickOrOther(SL.length ? "US standard *" : "US standard", "standard", T.standard, T._stdOther, SL.map(x => [x.code, x.label]), "e.g. 8.EE.A.1", "")}
+        <label>Type *<select data-t="type" class="lib-in">${opt(T.type, (CUR.types || []).map(t => [t.id, t.label]), "Choose…")}</select></label>
+        <label>Difficulty *<select data-t="difficulty" class="lib-in">${opt(T.difficulty, (CUR.difficulty || []).map(d => [d, cap(d)]), "Choose…")}</select></label>
+        <label>Depth (DOK) *<select data-t="dok" class="lib-in">${opt(T.dok, [[1, "1 · Recall"], [2, "2 · Apply"], [3, "3 · Reason"], [4, "4 · Extend"]], "Choose…")}</select></label>
       </div>`;
     Object.keys(T._sug || {}).forEach(k => { const el = $(`#libShTags [data-t="${k}"], #libShTags [data-pick="${k}"]`); if(el) el.classList.add("lib-sug"); });
+    needs.forEach(k => { const el = $(`#libShTags [data-t="${k}"], #libShTags [data-pick="${k}"]`); if(el) el.classList.add("lib-req"); });
     if(T.course || T.subject) poolFor(T).then(p => { const dl = $("#libShUnits"); if(dl) dl.innerHTML = [...new Set(p.map(e => e.unit).filter(Boolean))].sort().map(x => `<option value="${esc(x)}">`).join(""); });
     const ch = u.checks.filter(c => c.lv !== "skip");
     $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
@@ -878,6 +954,7 @@ if(LIB) (() => {
     if(k === "grade" || k === "subject" || k === "course"){ if(!unitsOf(T.grade, T.course).some(u => u.name === T.unit) && !T._unitOther){ T.unit = ""; T.standard = ""; } }
     if(k === "subject" || k === "course"){ const c = allCourses().find(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject && (!T.course || c.course === T.course)); T.discipline = c ? c.discipline : ""; }
     if(T.subject && !T.course){ const only = [...new Set(allCourses().filter(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject).map(c => c.course))]; if(only.length === 1) T.course = only[0]; }
+    if(["grade", "subject", "course"].includes(k) && T.grade && T.course) await applySuggestion(u).catch(() => 0);
     await recheck(u); drawShare();
   }
   $("#libShareModal").addEventListener("change", e => {
@@ -885,7 +962,9 @@ if(LIB) (() => {
     if(t.dataset.pick){ const u = SH.units[SH.sel], T = u.tags, k = t.dataset.pick; if(T._sug) delete T._sug[k];
       if(t.value === "__other"){ T[k === "unit" ? "_unitOther" : "_stdOther"] = true; T[k] = ""; }
       else{ T[k === "unit" ? "_unitOther" : "_stdOther"] = false; T[k] = t.value; }
-      if(k === "unit" && !standardsOf(T.grade, T.course, T.unit).some(x => x.code === T.standard)){ T.standard = ""; T._stdOther = false; }
+      if(k === "standard"){ T._stdNone = t.value === "__none"; if(T._stdNone){ T.standard = ""; T._stdOther = false; } }
+      if(k === "unit" && !standardsOf(T.grade, T.course, T.unit).some(x => x.code === T.standard)){ T.standard = ""; T._stdOther = false; T._stdNone = false; }
+      if(k === "unit" && T.unit) applySuggestion(u).catch(() => 0).then(() => recheck(u)).then(drawShare); else recheck(u).then(drawShare);
       drawShare(); if(T._unitOther || T._stdOther){ const i = $("#libShTags .lib-other"); if(i) i.focus(); } return; }
     if(t.dataset.t) return setTag(t.dataset.t, t.value);
     if(t.name === "libShWhen"){ SH.when = t.value; drawShare(); }
@@ -898,7 +977,7 @@ if(LIB) (() => {
     const d = e.target.closest("[data-dec]"); if(d){ const u = SH.units[SH.sel]; u.decision = u.decision === d.dataset.dec ? "" : d.dataset.dec; if(u.decision === "variant" && !u.variantOf && u.similar && u.similar[0]) u.variantOf = u.similar[0].e.id; await recheck(u); drawShare(); return; }
     if(e.target.id === "libShSug" || e.target.id === "libShSugAll"){
       const all = e.target.id === "libShSugAll", list = all ? SH.units : [SH.units[SH.sel]];
-      if(!list.some(u => u.tags.grade && u.tags.course)) return toast("Choose the grade and course first: the suggestions come from that course.");
+      if(!list.some(u => u.tags.grade)) return toast("Choose the grade first: the suggestions come from that grade's courses.");
       e.target.disabled = true; let n = 0, q = 0;
       for(const u of list){ const k = await applySuggestion(u).catch(() => 0); if(k){ n += k; q++; await recheck(u); } }
       drawShare(); toast(n ? `✨ ${n} tag${n === 1 ? "" : "s"} suggested${all ? ` for ${q} question${q === 1 ? "" : "s"}` : ""}. They're outlined in gold: check them.` : "✨ Nothing to suggest: the boxes are filled, or nothing in this course is close enough yet.", 5000); return; }
@@ -919,7 +998,7 @@ if(LIB) (() => {
       for(const u of go){
         const items = [];
         for(const src of u.items){
-          const it = JSON.parse(JSON.stringify(src)); delete it.id; delete it.lib; (it.subs || []).forEach(sb => { delete sb.id; });
+          const it = JSON.parse(JSON.stringify(src)); delete it.id; delete it.lib; delete it.tags; delete it.ai; (it.subs || []).forEach(sb => { delete sb.id; });
           if(it.img){ before += it.img.src.length; it.img = await shrink(it.img); after += it.img.src.length; }
           if(it.pics) for(const k of Object.keys(it.pics)){ before += String(it.pics[k].src || "").length; it.pics[k] = await shrink(it.pics[k]); after += String(it.pics[k].src || "").length; }
           items.push(it);
@@ -1292,7 +1371,7 @@ if(LIB) (() => {
         for(const u of x.units.filter(u => u.imp === "ok")){
           const items = [];
           for(const src of u.items){
-            const it = JSON.parse(JSON.stringify(src)); delete it.id; delete it.lib; (it.subs || []).forEach(sb => { delete sb.id; });
+            const it = JSON.parse(JSON.stringify(src)); delete it.id; delete it.lib; delete it.tags; delete it.ai; (it.subs || []).forEach(sb => { delete sb.id; });
             if(it.img) it.img = await shrink(it.img);
             if(it.pics) for(const k of Object.keys(it.pics)) it.pics[k] = await shrink(it.pics[k]);
             items.push(it);
