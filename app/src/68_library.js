@@ -712,6 +712,67 @@ if(LIB) (() => {
   // duplicates and similar questions are looked up in the same course only (a filtered page, never everything)
   const POOL = {};
   async function poolFor(T){ const k = T.course || ("s:" + T.subject); if(!T.course && !T.subject) return []; if(!POOL[k]) POOL[k] = BACK.pool(T.course, T.subject).catch(() => []); return POOL[k]; }
+  /* ✨ BEE's own mini tagger (#23): suggests unit, standard, difficulty and DOK with no AI service.
+     It compares the question's words with (1) questions of the same course already in the library and
+     (2) the course's unit names and standard descriptions, then lets the closest ones vote.
+     Free, offline once the course's questions are loaded, any browser. The teacher always confirms. */
+  const TG_STOP = new Set(("the and for are was were has have had this that these those with from into what which when where who whom whose why how does did doing done "
+    + "will would shall should can could may might must not but all any each every some most more less many much such than then them they their there here "
+    + "its it's you your yours our ours his her him she one two three four five six seven eight nine ten use used using given give show write find answer "
+    + "question questions explain describe state name list choose correct following below above about between using also only both other another same "
+    + "les des une est dans pour que qui sur par avec sont pas plus aux ces son ses leur leurs mais comme tout tous elle ils nous vous").split(" "));
+  const tgStem = w => w.length > 5 ? w.replace(/(ations?|ments?|ings?|ness|ies|ied|ed|es|s)$/, "") : w.length > 4 ? w.replace(/(es|s)$/, "") : w;
+  function tgTokens(t){
+    return plain(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
+      .filter(w => w.length > 2 && !TG_STOP.has(w) && !/^\d+$/.test(w)).map(tgStem);
+  }
+  const tgText = items => items.map(x => [x.text, (x.options || []).join(" "), x.answer].filter(Boolean).join(" ")).join(" ");
+  function tgVec(toks, idf){ const v = new Map(); toks.forEach(w => v.set(w, (v.get(w) || 0) + 1)); let n = 0;
+    v.forEach((c, w) => { const x = (1 + Math.log(c)) * (idf.get(w) || 1); v.set(w, x); n += x * x; }); n = Math.sqrt(n) || 1; v.forEach((x, w) => v.set(w, x / n)); return v; }
+  const tgCos = (a, b) => { let s = 0; const [x, y] = a.size < b.size ? [a, b] : [b, a]; x.forEach((v, w) => { const u = y.get(w); if(u) s += v * u; }); return s; };
+  async function suggestTags(items, T){
+    if(!T.grade || !(T.course || T.subject)) return null;
+    const docs = [], q = tgTokens(tgText(items));
+    if(!q.length) return null;
+    const pool = T.course ? await poolFor(T) : [];
+    pool.forEach(e => { if(e.course === T.course && e.status !== "removed") docs.push({ toks: tgTokens(e.words || e.preview), lib: e, w: 1 }); });
+    unitsOf(T.grade, T.course).forEach(u => {
+      docs.push({ toks: tgTokens(u.name.replace(/^.*?·\s*U\d+:\s*|^(unit|big idea)\s*\d+:\s*/i, "")).concat(tgTokens(u.name)), unit: u.name, w: .9 });
+      (u.standards || []).forEach(st => { const p = stdParse(st); docs.push({ toks: tgTokens(p.label.replace(p.code, "")), unit: u.name, standard: p.code, w: .8 }); });
+    });
+    ((courseOf(T.grade, T.course) || {}).standards || []).forEach(st => { const p = stdParse(st); docs.push({ toks: tgTokens(p.label.replace(p.code, "")), standard: p.code, any: true, w: .8 }); });
+    if(!docs.length) return null;
+    const df = new Map(); docs.forEach(d => new Set(d.toks).forEach(w => df.set(w, (df.get(w) || 0) + 1)));
+    const idf = new Map(); df.forEach((n, w) => idf.set(w, Math.log(1 + docs.length / n)));
+    const qv = tgVec(q, idf);
+    const hits = docs.map(d => ({ d, s: tgCos(qv, tgVec(d.toks, idf)) * d.w })).filter(h => h.s > .05).sort((a, b) => b.s - a.s);
+    const vote = (key, from) => { const tally = new Map(); let tot = 0;
+      from.forEach(h => { const v = h.d.lib ? h.d.lib[key] : h.d[key]; if(v === undefined || v === null || v === "") return; const w = h.s * h.s; tally.set(v, (tally.get(v) || 0) + w); tot += w; });
+      if(!tot) return null; const [v, w] = [...tally].sort((a, b) => b[1] - a[1])[0];
+      const conf = Math.min(1, (w / tot) * Math.min(1, from[0].s / .35)); return { v, conf, n: from.filter(h => (h.d.lib ? h.d.lib[key] : h.d[key]) === v).length }; };
+    const ours = new Set(unitsOf(T.grade, T.course).map(u => u.name)), unitOf = h => h.d.lib ? h.d.lib.unit : h.d.unit;
+    const libTop = hits.filter(h => h.d.lib).slice(0, 5);
+    // unit: only our own units can win; standard: within the chosen unit, and a standard also brings its unit
+    let unit = vote("unit", hits.filter(h => ours.has(unitOf(h))).slice(0, 7));
+    const chosen = T.unit || (unit && unit.conf >= .3 ? unit.v : "");
+    const stdHits = hits.filter(h => (h.d.lib ? h.d.lib.standard : h.d.standard) && (!chosen || h.d.any || unitOf(h) === chosen)).slice(0, 7);
+    const standard = vote("standard", stdHits);
+    if(!T.unit && standard && standard.conf >= .3){ const h = stdHits.find(x => (x.d.lib ? x.d.lib.standard : x.d.standard) === standard.v && ours.has(unitOf(x)));
+      if(h && (!unit || unit.conf < .3 || unit.v !== unitOf(h))) unit = { v: unitOf(h), conf: Math.max(standard.conf, unit && unit.v === unitOf(h) ? unit.conf : 0), n: 1 }; }
+    return { unit, standard, difficulty: vote("difficulty", libTop), dok: vote("dok", libTop), basis: { library: libTop.length, curriculum: hits.slice(0, 7).filter(h => !h.d.lib).length } };
+  }
+  const confWord = c => c >= .6 ? "likely" : c >= .35 ? "possible" : "a guess";
+  // fills the empty tags of one question (never overwrites a choice) and remembers which ones were suggested
+  async function applySuggestion(u){
+    const T = u.tags, r = await suggestTags(u.items, T); if(!r) return 0;
+    T._sug = T._sug || {}; let n = 0;
+    [["unit", .3], ["standard", .3], ["difficulty", .25], ["dok", .25]].forEach(([k, min]) => {
+      const x = r[k]; if(!x || T[k] || x.conf < min) return;
+      if(k === "standard" && !standardsOf(T.grade, T.course, T.unit).some(s => s.code === x.v)) return;
+      T[k] = k === "dok" ? +x.v : x.v; T._sug[k] = x.conf; n++; });
+    T._sugBasis = r.basis; return n;
+  }
+
   async function checks(u){
     const R = [], T = u.tags, qs = u.items.filter(x => x.type === "q");
     if(qs.some(q => !String(q.text || "").trim() && !q.img && !q.pics)) R.push({ lv: "block", m: "A question has no text." });
@@ -776,6 +837,9 @@ if(LIB) (() => {
     const opt = (v, list, ph) => `<option value="">${ph}</option>` + list.map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(val) === String(v) ? " selected" : ""}>${esc(lab)}</option>`; }).join("");
     $("#libShTags").innerHTML = `
       <div class="lib-sh-h"><b>${esc(unitTitle(u))} · tags</b><span class="hint">picked from the school list</span>${U.length > 1 ? `<button type="button" class="lib-link" id="libShAll">Use these tags for all questions</button>` : ""}</div>
+      <div class="lib-sug-bar"><button type="button" class="btn sm" id="libShSug" title="Fills the empty unit, standard, difficulty and DOK from similar questions in the library and our unit list">✨ Suggest tags</button>${U.length > 1 ? `<button type="button" class="lib-link" id="libShSugAll">✨ for every question</button>` : ""}
+        <span class="hint">${T._sug && Object.keys(T._sug).length ? "✨ " + Object.entries(T._sug).map(([k, c]) => `${{ unit: "Unit", standard: "Standard", difficulty: "Difficulty", dok: "DOK" }[k]} (${confWord(c)})`).join(", ")
+          + ` suggested from ${T._sugBasis && T._sugBasis.library ? T._sugBasis.library + " similar library question" + (T._sugBasis.library === 1 ? "" : "s") + " and " : ""}our unit list. Check them.` : "Fills empty boxes only; you can change anything."}</span></div>
       <div class="lib-sh-grid">
         <label>Grade<select data-t="grade" class="lib-in">${opt(T.grade, (CUR.grades || []).map(g => g.grade), "Choose…")}</select></label>
         <label>Subject<select data-t="subject" class="lib-in">${opt(T.subject, subjects, "Choose…")}</select></label>
@@ -786,6 +850,7 @@ if(LIB) (() => {
         <label>Difficulty<select data-t="difficulty" class="lib-in">${opt(T.difficulty, (CUR.difficulty || []).map(d => [d, cap(d)]), "Choose…")}</select></label>
         <label>Depth (DOK)<select data-t="dok" class="lib-in">${opt(T.dok, [[1, "1 · Recall"], [2, "2 · Apply"], [3, "3 · Reason"], [4, "4 · Extend"]], "Optional")}</select></label>
       </div>`;
+    Object.keys(T._sug || {}).forEach(k => { const el = $(`#libShTags [data-t="${k}"], #libShTags [data-pick="${k}"]`); if(el) el.classList.add("lib-sug"); });
     if(T.course || T.subject) poolFor(T).then(p => { const dl = $("#libShUnits"); if(dl) dl.innerHTML = [...new Set(p.map(e => e.unit).filter(Boolean))].sort().map(x => `<option value="${esc(x)}">`).join(""); });
     const ch = u.checks.filter(c => c.lv !== "skip");
     $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
@@ -803,7 +868,7 @@ if(LIB) (() => {
     $("#libShOk").checked = SH.ok;
   }
   async function setTag(k, v){
-    const u = SH.units[SH.sel], T = u.tags; T[k] = k === "dok" ? (v ? +v : "") : v;
+    const u = SH.units[SH.sel], T = u.tags; T[k] = k === "dok" ? (v ? +v : "") : v; if(T._sug) delete T._sug[k];
     if(k === "grade"){ const ok = allCourses().some(c => c.grade === T.grade && c.subject === T.subject); if(!ok){ T.subject = ""; T.course = ""; } else if(!allCourses().some(c => c.grade === T.grade && c.course === T.course)) T.course = ""; }
     if(k === "subject") T.course = "";
     if(k === "grade" || k === "subject" || k === "course"){ if(!unitsOf(T.grade, T.course).some(u => u.name === T.unit) && !T._unitOther){ T.unit = ""; T.standard = ""; } }
@@ -813,7 +878,7 @@ if(LIB) (() => {
   }
   $("#libShareModal").addEventListener("change", e => {
     const t = e.target;
-    if(t.dataset.pick){ const u = SH.units[SH.sel], T = u.tags, k = t.dataset.pick;
+    if(t.dataset.pick){ const u = SH.units[SH.sel], T = u.tags, k = t.dataset.pick; if(T._sug) delete T._sug[k];
       if(t.value === "__other"){ T[k === "unit" ? "_unitOther" : "_stdOther"] = true; T[k] = ""; }
       else{ T[k === "unit" ? "_unitOther" : "_stdOther"] = false; T[k] = t.value; }
       if(k === "unit" && !standardsOf(T.grade, T.course, T.unit).some(x => x.code === T.standard)){ T.standard = ""; T._stdOther = false; }
@@ -827,6 +892,12 @@ if(LIB) (() => {
   $("#libShareModal").addEventListener("click", async e => {
     const r = e.target.closest("[data-u]"); if(r){ SH.sel = +r.dataset.u; drawShare(); return; }
     const d = e.target.closest("[data-dec]"); if(d){ const u = SH.units[SH.sel]; u.decision = u.decision === d.dataset.dec ? "" : d.dataset.dec; if(u.decision === "variant" && !u.variantOf && u.similar && u.similar[0]) u.variantOf = u.similar[0].e.id; await recheck(u); drawShare(); return; }
+    if(e.target.id === "libShSug" || e.target.id === "libShSugAll"){
+      const all = e.target.id === "libShSugAll", list = all ? SH.units : [SH.units[SH.sel]];
+      if(!list.some(u => u.tags.grade && u.tags.course)) return toast("Choose the grade and course first: the suggestions come from that course.");
+      e.target.disabled = true; let n = 0, q = 0;
+      for(const u of list){ const k = await applySuggestion(u).catch(() => 0); if(k){ n += k; q++; await recheck(u); } }
+      drawShare(); toast(n ? `✨ ${n} tag${n === 1 ? "" : "s"} suggested${all ? ` for ${q} question${q === 1 ? "" : "s"}` : ""}. They're outlined in gold: check them.` : "✨ Nothing to suggest: the boxes are filled, or nothing in this course is close enough yet.", 5000); return; }
     if(e.target.id === "libShAll"){ const src = SH.units[SH.sel].tags; SH.units.forEach(u => { ["grade", "subject", "discipline", "course", "unit", "difficulty"].forEach(k => { if(src[k]) u.tags[k] = src[k]; }); });
       await Promise.all(SH.units.map(recheck)); drawShare(); toast("Grade, subject, course, unit and difficulty copied to every question."); return; }
     const o = e.target.closest("[data-open]"); if(o){ e.preventDefault(); $("#libShareModal").classList.remove("open"); F.showIn = true; F.q = ""; open(); }

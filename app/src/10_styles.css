@@ -933,3 +933,8 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 /* the number badge shows that question in the preview */
 .card > .badge{cursor:pointer;transition:filter .12s,transform .12s}
 .card > .badge:hover{filter:brightness(.93);transform:scale(1.08)}
+
+/* ✨ mini tagger suggestions */
+.lib-sug-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px}
+.lib-sug-bar .hint{flex:1 1 220px}
+.lib-in.lib-sug{outline:2px solid #C9A227;outline-offset:1px;background:#FFFBEA}
