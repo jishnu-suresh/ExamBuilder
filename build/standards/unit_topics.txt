@@ -1,0 +1,389 @@
+# BEE Library: topics inside each unit (draft 15 Dec 2026, for checking by Jishnu / heads of department)
+# "## Subject | Course" applies to every grade with that course; "## Subject | Course | Grade 7" to that grade only.
+# One line per unit:  Unit name: topic; topic; topic
+
+## English | English | Grade 6
+Unit 1: Narrative & Character: plot structure; conflict; characterization; character motivation; point of view; making inferences; citing text evidence; narrative writing
+Unit 2: Theme & Figurative Voice: theme; central idea vs theme; figurative language; simile and metaphor; personification; tone and mood; word choice; objective summary
+Unit 3: Keep Pushing: perseverance theme; character development; setting and conflict; author's purpose; comparing texts; argument claims; supporting reasons with evidence
+Unit 4: Express Yourself Through Poetry: poetic structure; stanza and line; rhyme and rhythm; sound devices; imagery; speaker; theme in poetry; writing poetry
+Unit 5: Worth the Fight: informational text structure; central idea; author's claim; evaluating evidence; persuasive techniques; argumentative writing; counterclaims
+Unit 6: The Fact of the Matter: fact vs opinion; reliable sources; informational writing; research skills; paraphrasing and quoting; text features; integrating media
+Unit 7: Finding Common Ground: perspectives; comparing points of view; collaborative discussion; argument evaluation; reasons and evidence; debate
+Unit 8: Telling Your Story: personal narrative; memoir; narrative techniques; dialogue; pacing; descriptive details; revising and editing
+
+## English | English | Grade 7
+Unit 1: Community & Belonging: theme of belonging; characterization; point of view; text evidence; personal narrative; collaborative discussion
+Unit 2: Brown Girl Dreaming: verse memoir; free verse; imagery; identity and family; historical context; author's craft; theme development
+Unit 3: Refugee: multiple narrators; parallel plot structure; historical context; setting and conflict; theme; character comparison; informational texts on refugees
+Unit 4: School Electives: Which Matters More?: argumentative writing; claims and counterclaims; evaluating evidence; source credibility; research; persuasive speech
+Unit 5: The Giver: dystopian fiction; utopia vs dystopia; symbolism; theme; character change; point of view; literary analysis essay
+
+## English | English | Grade 8
+Unit 1: The Art of Suspense: suspense; foreshadowing; dramatic irony; plot structure; pacing; mood; short story analysis
+Unit 2: Conveying Courage: theme of courage; characterization; informational text; author's purpose; comparing fiction and nonfiction; explanatory writing
+Unit 3: Not That Different: point of view; perspective and identity; theme; central idea; argument; text evidence
+Unit 4: Contact Sports: argumentative writing; claims and evidence; evaluating sources; counterarguments; research; data in arguments
+Unit 5: Twelve Angry Men: drama elements; stage directions; dialogue; persuasion and rhetoric; character conflict; justice and bias; theme
+Mini-unit: Second Chances: theme of redemption; short story; poetry; comparing texts; reflective writing
+
+## English | Pre-AP English 1
+Unit 1: Telling Details: close reading; descriptive detail; diction; imagery; characterization; narrative writing
+Unit 2: A Doll's House: drama structure; dialogue and subtext; gender roles; symbolism; character foil; historical context; literary argument
+Unit 3: The Value of Work: argument analysis; rhetorical situation; claims and evidence; informational texts; synthesis; argumentative writing
+Unit 4: Of Mice and Men: novella structure; foreshadowing; setting; characterization; theme of loneliness; American Dream; literary analysis
+Workshop: Mending & Becoming: poetry analysis; personal essay; revision; reflective writing
+
+## English | Pre-AP English 2
+Unit 1: Repairing Perspective: perspective; point of view; narrative techniques; close reading; analytical writing
+Unit 2: The Moral of the Story Is…: theme; allegory and fable; symbolism; author's purpose; literary analysis essay
+Unit 3: Your Voice Matters: rhetoric; speeches; ethos pathos logos; argument; rhetorical analysis; persuasive speaking
+Unit 4: What Is Your Purpose?: theme of purpose; synthesis of texts; research; argumentative essay; reflection
+
+## English | English 10: AP Seminar
+Big Idea 1: Question and Explore: research questions; problem identification; source searching; reading critically; context and purpose
+Big Idea 2: Understand and Analyze: argument structure; claims and evidence; line of reasoning; source credibility; implications and consequences
+Big Idea 3: Evaluate Multiple Perspectives: lenses and perspectives; comparing arguments; bias; counterarguments; strengths and weaknesses of arguments
+Big Idea 4: Synthesize Ideas: synthesis; building an argument; citation and attribution; plagiarism; written argument; individual research report
+Big Idea 5: Team, Transform, and Transmit: collaboration; team project; presentation design; oral defense; reflection
+
+## English | AP English Language and Composition
+Unit 1: Cultural Understanding: Context: rhetorical situation; exigence; audience and purpose; context; claims and evidence
+Unit 2: What Is True? Scrutinizing Propaganda in History: propaganda techniques; bias; source analysis; rhetorical appeals; visual rhetoric
+Unit 3: Is My Utopia Your Dystopia? Convincing Arguments: argument essay; line of reasoning; counterargument and rebuttal; concession; evidence selection
+Unit 4: Who Are You? Memoir & Perspective: memoir; narrative as argument; perspective; tone; style and diction
+Unit 5: Repair & Regeneration: Resolutions: synthesis essay; integrating sources; commentary; thesis development
+Unit 6: Repair & Regeneration: Resilience: rhetorical analysis essay; rhetorical choices; syntax; figurative language; tone shifts
+Unit 7: What Is Love?: comparing arguments; definition argument; style; modes of discourse
+Unit 8: Mad as a March Hare: The Language of Mental Health: language and stigma; diction and connotation; research; synthesis
+Unit 9: Are You Qualified?: argument in context; multiple-choice reading; revision questions; exam practice
+
+## English | British Literature
+Unit 1: Beowulf & Chaucer: Old English epic; epic hero; kennings and alliteration; Anglo-Saxon values; The Canterbury Tales; frame narrative; satire; Middle English
+Unit 2: An Inspector Calls: dramatic irony; social responsibility; class and gender; Edwardian context; characterization; stagecraft
+Unit 3: Macbeth: Shakespearean tragedy; tragic hero; ambition; supernatural; soliloquy; imagery and motifs; blank verse
+Unit 4: Realism to Modernism: Victorian realism; modernism; stream of consciousness; narrative technique; social context
+Unit 5: WWI Literature: war poetry; Owen and Sassoon; disillusionment; imagery; tone; historical context
+Unit 6: Brave New World / 1984: dystopia; totalitarianism; surveillance; language and power; satire; comparing novels
+
+## English | AP English Literature and Composition
+Unit 1: Beowulf & Chaucer: Old English epic; epic hero; kennings and alliteration; Anglo-Saxon values; The Canterbury Tales; frame narrative; satire; Middle English
+Unit 2: An Inspector Calls: dramatic irony; social responsibility; class and gender; characterization; stagecraft; literary argument essay
+Unit 3: Macbeth: Shakespearean tragedy; tragic hero; ambition; supernatural; soliloquy; imagery and motifs; blank verse
+Unit 4: Realism to Modernism: realism; modernism; narration and point of view; stream of consciousness; prose fiction analysis
+Unit 5: WWI Literature: war poetry; poetic structure; imagery and figurative language; tone; poetry analysis essay
+Unit 6: Brave New World / 1984: dystopia; totalitarianism; language and power; satire; literary argument; comparing novels
+
+## French | French
+Beginners (A1) · U1: Bonjour du monde: greetings; introducing yourself; alphabet and spelling; numbers 0-20; French-speaking countries; être and s'appeler
+Beginners (A1) · U2: Comment ça va ?: feelings and moods; asking how someone is; avoir; days and months; numbers to 60; age and birthday
+Beginners (A1) · U3: Photo de classe: physical description; personality adjectives; adjective agreement; classroom objects; articles; colours
+Beginners (A1) · U4: C'est la fête !: celebrations; invitations; time; -er verbs in the present; likes and dislikes; negation
+Beginners (A1) · U5: Drôle de famille: family members; possessive adjectives; pets; describing people; avoir and être
+Beginners (A1) · U6: C'est bon !: food and drink; partitive articles; meals; ordering; quantities; aller and faire
+Lang & Lit G6-7 · U1: Robin des Bois: legend and hero; narrative structure; characterization; past tenses in narration; reading comprehension
+Lang & Lit G6-7 · U2: Les voyages extraordinaires d'Omar: travel narrative; description of places; imagination; vocabulary of travel; written expression
+French A2 · U1: Nous parlons français / Tendance mode: Francophonie; clothes and fashion; colours and adjectives; demonstratives; giving opinions
+French A2 · U2: Amuse-toi bien: leisure and sports; jouer à / faire de; frequency; near future; invitations
+French A2 · U3: Mon tour d'Europe: countries and nationalities; transport; prepositions with places; passé composé with avoir; holidays
+French A2 · U4: Mon collège et moi: school subjects; timetable; reflexive verbs; daily routine; opinions with because
+French A2 · U5: Ma vie d'ado: teenage life; relationships; passé composé with être; imperfect; expressing feelings
+French A2 · U6: Action !: cinema and media; imperative; future plans; describing a film; giving recommendations
+Lang & Lit G8 · U1: Parvana, une enfance en Afghanistan: novel study; historical and cultural context; characterization; theme of courage; literary analysis
+Lang & Lit G8 · U2: Cheval de guerre: war novel; narrator perspective; theme; historical context; character relationships; written analysis
+Lang. Acquisition G9-10 · U1: Repairing Ourselves: Food, Health & Well-being: food and health; healthy lifestyle; advice with il faut and devoir; conditional; giving opinions
+Lang. Acquisition G9-10 · U2: Solidarity, Community & Action: volunteering; community; relative pronouns; future tense; argumentative text
+Lang. Acquisition G9-10 · U3: L'éducation pour tous, l'éducation pour la paix ?: education rights; school systems; subjunctive after il faut que; debate; comparing data
+Lang. Acquisition G9-10 · U4: Comment aider notre planète, la Terre ?: environment; climate change; solutions; si clauses; persuasive writing
+Lang & Lit G10-11 · U1: Acting in Society: Individual & Power: engagement; argumentative texts; rhetoric; theatre; literary commentary
+Lang & Lit G10-11 · U2: Satire: Criticizing Society: satire; irony; fable and conte philosophique; Enlightenment authors; literary commentary
+Lang & Lit G10-11 · U3: Autobiography: Telling One's Story: autobiography; autobiographical pact; memory; first-person narration; self-portrait writing
+Lang & Lit G10-11 · U4: Poetic Visions of the World: poetry; versification; images and figures of speech; poetic movements; poetry commentary
+Lang & Lit G10-11 · U5: Scientific Progress & Dreams: science fiction; utopia; progress debate; argumentative essay
+Lang & Lit G10-11 · U6: Is the Human Being Master of Nature ?: nature writing; humans and nature; argumentation; essay writing; synthesis
+Lang. Acquisition G11-12 · U1: Intouchables (film): film analysis; friendship and difference; disability; social class; film vocabulary; oral presentation
+Lang. Acquisition G11-12 · U2: No et moi (novel): novel study; homelessness; adolescence; narration; characterization; written analysis
+
+## French | AP French
+Unit 1: Famille et communauté: family structures; traditions and values; citizenship; friendship; interpersonal writing (email reply)
+Unit 2: La quête de soi: identity; alienation and assimilation; beliefs and values; language and identity; cultural comparison
+Unit 3: La vie contemporaine: education and careers; leisure and sports; travel; housing; daily life; argumentative essay
+Unit 4: L'esthétique: beauty and aesthetics; fashion and design; literature; visual and performing arts; architecture
+Unit 5: Les défis mondiaux: environment; economic issues; human rights; health; peace and war; presentational speaking
+Unit 6: La science et la technologie: technology and society; ethical questions; health and medicine; social media; scientific discoveries
+AP Project: research; oral presentation; cultural comparison; audio and print sources
+
+## French | AP French Language and Culture
+Unit 1: Famille et communauté: family structures; traditions and values; citizenship; friendship; interpersonal writing (email reply)
+Unit 2: La quête de soi: identity; alienation and assimilation; beliefs and values; language and identity; cultural comparison
+Unit 3: La vie contemporaine: education and careers; leisure and sports; travel; housing; daily life; argumentative essay
+Unit 4: L'esthétique: beauty and aesthetics; fashion and design; literature; visual and performing arts; architecture
+Unit 5: Les défis mondiaux: environment; economic issues; human rights; health; peace and war; presentational speaking
+Unit 6: La science et la technologie: technology and society; ethical questions; health and medicine; social media; scientific discoveries
+AP Project: research; oral presentation; cultural comparison; audio and print sources
+
+## French | French Culture / Art History
+Unit 1: From Prehistory to Antiquity: cave painting (Lascaux); megaliths; Greek art; Roman art and architecture; Gallo-Roman France
+Unit 2: From the Middle Ages to the Renaissance: Romanesque; Gothic cathedrals; illuminated manuscripts; Italian Renaissance; French Renaissance châteaux; perspective
+Unit 3: From the Baroque to the Enlightenment: Baroque; Classicism; Versailles; Rococo; Enlightenment; Neoclassicism
+Unit 4: The Nineteenth Century: Romanticism; Realism; Haussmann's Paris; photography; Impressionism; Post-Impressionism
+Unit 5: The Birth of Modern Art: Fauvism; Cubism; Art Nouveau; Dada; Surrealism; abstraction
+Unit 6: Contemporary Art: pop art; street art; installation; conceptual art; contemporary architecture; museums and heritage
+
+## History | History | Grade 6
+Unit 1: First Civilizations: early humans; Neolithic Revolution; Mesopotamia; Sumer; cuneiform; Hammurabi's Code; river valley civilizations
+Unit 2: Ancient Egypt: the Nile; pharaohs; pyramids; religion and afterlife; hieroglyphics; social hierarchy; Kush
+Unit 3: The Ancient Israelites: Abraham and the covenant; Judaism; Exodus; kingdoms of Israel and Judah; diaspora
+Unit 4: The Ancient Greeks: geography of Greece; city-states; Athens and Sparta; democracy; Persian Wars; Peloponnesian War
+Unit 5: Greek Civilization: Greek mythology; philosophy; drama and literature; art and architecture; Alexander the Great; Hellenistic world
+Unit 6: Early India: Indus Valley; Aryans and caste; Hinduism; Buddhism; Mauryan Empire; Gupta achievements
+Unit 7: Early China: Huang He; Shang and Zhou; Mandate of Heaven; Confucianism; Daoism; Qin unification; Han dynasty; Silk Road
+
+## History | History | Grade 7
+Unit 1: Roman Civilization: Roman Republic; Roman Empire; Pax Romana; Roman law and engineering; Christianity; fall of Rome; Byzantine Empire
+Unit 2: Early Islam: Arabia; Muhammad; Quran and Five Pillars; spread of Islam; caliphates; Islamic achievements
+Unit 3: Medieval Africa: geography of Africa; Ghana; Mali and Mansa Musa; Songhai; trans-Saharan trade; East African trade
+Unit 4: China in the Middle Ages: Sui, Tang and Song; Confucian bureaucracy; inventions; Mongol Empire; Ming dynasty; Zheng He
+Unit 5: Medieval Japan: geography of Japan; Shinto and Buddhism; Heian court; samurai and shoguns; feudal Japan
+Unit 6: Medieval Europe: feudalism; manorialism; the Church; Crusades; Black Death; Magna Carta; Hundred Years' War
+
+## History | History | Grade 8
+Unit 1: Founding the Nation: colonial America; French and Indian War; causes of the Revolution; Declaration of Independence; Revolutionary War
+Unit 2: The Constitution & Citizenship: Articles of Confederation; Constitutional Convention; federalism; separation of powers; Bill of Rights; citizenship
+Unit 3: The New Nation in the World: Washington and Adams; political parties; Jefferson; Louisiana Purchase; War of 1812; Monroe Doctrine
+Unit 4: Regions of a Growing Nation: Industrial Revolution in the North; the South and cotton; westward expansion; Manifest Destiny; Indian Removal; Jacksonian democracy
+Unit 5: Slavery & the Road to War: slavery; abolition; Missouri Compromise; Compromise of 1850; Dred Scott; election of 1860; secession
+Unit 6: The Civil War: Union vs Confederacy; major battles; Emancipation Proclamation; Gettysburg Address; home front; end of the war
+Unit 7: Reconstruction: Reconstruction plans; 13th 14th 15th Amendments; Freedmen's Bureau; Black Codes; end of Reconstruction; Jim Crow
+Unit 8: Industrial America: industrialization; railroads; immigration; urbanization; big business; labor unions; Progressive reforms
+
+## Global Studies | Global Studies
+Unit 1: Medieval Europe to the Renaissance: late Middle Ages; Italian city-states; humanism; Renaissance art; Northern Renaissance
+Unit 2: Reformation & Printing: printing press; Martin Luther; Protestant Reformation; Counter-Reformation; religious wars
+Unit 3: Exploration & Columbian Exchange: motives for exploration; explorers; Columbian Exchange; colonization; Atlantic slave trade
+Unit 4: The Enlightenment & Rights: Scientific Revolution; Enlightenment thinkers; natural rights; social contract; revolutions
+Unit 5: Geography & Human Life: maps and projections; physical geography; climate and biomes; human-environment interaction; resources
+Unit 6: Culture, Migration & Globalization: culture; migration push-pull factors; globalization; trade and interdependence; cultural diffusion
+Unit 7: Global Issues & Research Project: sustainability; human rights; global health; research question; sources and citation; presentation
+
+## History | Pre-AP World History and Geography
+Unit 1: Geography: maps and spatial thinking; physical geography; human geography; environment and society; regions
+Unit 2: Early Modern Period: Ottoman, Safavid and Mughal empires; Ming and Qing China; maritime empires; Columbian Exchange; Atlantic slave trade
+Unit 3: Modern Period: Enlightenment; Atlantic revolutions; Industrial Revolution; nationalism; imperialism; World War I
+Unit 4: Contemporary Period: World War II; Cold War; decolonization; globalization; human rights movements; contemporary conflicts
+
+## History | AP European History
+Unit 1: Renaissance & Exploration: Italian Renaissance; humanism; Northern Renaissance; printing press; New Monarchies; exploration and colonial empires; Columbian Exchange
+Unit 2: The Reformations: Luther and Protestantism; Calvinism; English Reformation; Catholic Reformation; wars of religion; Peace of Westphalia
+Unit 3: Absolutism & Constitutionalism: Louis XIV; English Civil War; Glorious Revolution; Dutch Republic; Russia under Peter the Great; balance of power
+Unit 4: Scientific, Philosophical & Political Developments: Scientific Revolution; Enlightenment; enlightened absolutism; consumer revolution; Romanticism origins
+Unit 5: Conflict, Crisis & Reaction: French Revolution; Napoleon; Congress of Vienna; Romanticism; revolutions of 1848; conservatism and liberalism
+Unit 6: Industrialisation & Its Effects: Industrial Revolution; social effects; Marxism and socialism; reform movements; Italian and German unification
+Unit 7: Imperialism & the Road to War: New Imperialism; Scramble for Africa; nationalism; alliances; causes of World War I; modern thought
+Unit 8: Interwar Period & World War II: World War I; Russian Revolution; Treaty of Versailles; Great Depression; fascism and Nazism; World War II; Holocaust
+Unit 9: Cold War, Decolonisation & Contemporary Europe: Cold War; decolonization; welfare state; European integration; fall of communism; contemporary challenges
+
+## Social Studies | AP Human Geography
+Unit 1: Thinking Geographically: maps and projections; geographic data; spatial concepts; scale; regions; human-environment interaction
+Unit 2: Population & Migration: population distribution; density; population composition; population pyramids; demographic transition model; Malthus; push-pull factors; migration types
+Unit 3: Cultural Patterns & Processes: culture traits; cultural landscapes; diffusion; language; religion; globalization and culture
+Unit 4: Political Patterns & Processes: states and nations; sovereignty; boundaries; federal vs unitary; devolution; supranationalism
+Unit 5: Agriculture & Rural Land Use: agricultural origins; agricultural practices; rural settlement patterns; Green Revolution; von Thünen model; food production
+Unit 6: Cities & Urban Land Use: origins of cities; urbanization; urban models; density and land use; infrastructure; urban sustainability
+Unit 7: Industrial & Economic Development: Industrial Revolution; economic sectors; measures of development; Rostow and Wallerstein; trade and globalization; sustainable development
+
+## Social Studies | AP Comparative Government and Politics
+Unit 1: Political Systems, Regimes & Governments: states, nations and regimes; democracy vs authoritarianism; legitimacy; sources of power; democratization; federal and unitary systems
+Unit 2: Political Institutions: parliamentary vs presidential systems; executives; legislatures; judiciaries; independent courts
+Unit 3: Political Culture & Participation: political culture; socialization; ideologies; civil rights and liberties; political participation; social cleavages
+Unit 4: Party & Electoral Systems and Citizen Organisations: electoral systems; party systems; interest groups; social movements; pluralism vs corporatism
+Unit 5: Political & Economic Changes: globalization; economic liberalization; social policy; natural resources; industrialization; course countries comparison
+
+## Social Studies | AP Psychology
+Unit 0: Science Practices & Research Methods: scientific method; experimental design; variables; correlation; sampling; descriptive and inferential statistics; ethics in research
+Unit 1: Biological Bases of Behavior: neurons and neurotransmitters; nervous system; brain structures; endocrine system; sleep; sensation; heredity and behavior
+Unit 2: Cognition: perception; thinking and problem solving; memory processes; forgetting; intelligence; language
+Unit 3: Development & Learning: physical development; cognitive development (Piaget); social development; classical conditioning; operant conditioning; observational learning
+Unit 4: Social Psychology & Personality: attribution; attitudes; conformity and obedience; group behavior; prejudice; personality theories; motivation and emotion
+Unit 5: Mental & Physical Health: stress and coping; positive psychology; DSM; psychological disorders; treatment of disorders
+
+## Mathematics | Mathematics | Grade 6
+Ratios & Proportions: ratio language; equivalent ratios; ratio tables; unit rates; unit price and speed; percent of a quantity; finding the whole; converting measurement units
+The Number System: dividing fractions; multi-digit division; decimal operations; GCF and LCM; positive and negative numbers; absolute value; ordering rational numbers; coordinate plane
+Expressions & Equations: exponents; order of operations; writing expressions; evaluating expressions; equivalent expressions; distributive property; one-step equations; inequalities; dependent and independent variables
+Geometry: area of triangles; area of quadrilaterals; area of polygons; volume of rectangular prisms; nets; surface area; polygons in the coordinate plane
+Statistics & Probability: statistical questions; distributions; mean, median and mode; range and IQR; mean absolute deviation; dot plots; histograms; box plots
+
+## Mathematics | Mathematics | Grade 7
+Ratios & Proportions: unit rates with fractions; proportional relationships; constant of proportionality; graphs of proportional relationships; percent increase and decrease; tax, tip and discount; simple interest; scale drawings
+The Number System: adding and subtracting integers; multiplying and dividing integers; rational number operations; terminating and repeating decimals; real-world rational number problems
+Expressions & Equations: combining like terms; expanding and factoring expressions; two-step equations; two-step inequalities; word problems with equations
+Geometry: scale drawings; constructing triangles; cross sections; circle circumference and area; angle relationships; area and surface area; volume of prisms
+Statistics & Probability: random sampling; inferences from samples; comparing populations; probability of events; experimental vs theoretical probability; compound events; tree diagrams; simulations
+
+## Mathematics | Pre-Algebra
+The Number System: rational vs irrational numbers; repeating decimals to fractions; square roots; cube roots; approximating irrationals
+Expressions & Equations: integer exponents; scientific notation; square and cube roots equations; slope as unit rate; linear equations in one variable; equations with variables on both sides; systems of equations
+Functions: definition of a function; comparing functions; linear vs nonlinear functions; slope and y-intercept; writing linear functions; describing graphs
+Geometry: rigid transformations; translations, reflections and rotations; dilations; congruence and similarity; angle relationships with parallel lines; Pythagorean theorem; volume of cylinders, cones and spheres
+Statistics & Probability: scatter plots; association; line of best fit; interpreting slope and intercept; two-way tables
+
+## Mathematics | Pre-AP Algebra 1
+Unit 1: Linear Functions & Equations: linear functions; slope as rate of change; forms of linear equations; solving linear equations; linear inequalities; systems of linear equations; linear modeling
+Unit 2: Exponential Functions: exponent rules; geometric sequences; exponential growth and decay; comparing linear and exponential; exponential models
+Unit 3: Quadratic Functions & Equations: polynomial operations; factoring; quadratic graphs; vertex and axis of symmetry; solving quadratics by factoring; completing the square; quadratic formula
+Unit 4: Comparing & Selecting Functions: function notation; domain and range; transformations of functions; choosing a model; piecewise functions; data and residuals
+
+## Mathematics | Pre-AP Algebra 2
+Unit 1: Modeling with Functions: function families; modeling with data; systems of equations; piecewise and absolute value functions
+Unit 2: Algebra of Functions: composition of functions; inverse functions; polynomial operations; polynomial division; rational expressions; radicals and rational exponents
+Unit 3: Function Families: polynomial functions; rational functions; exponential functions; logarithms; logarithmic equations; complex numbers
+Unit 4: Trigonometric Functions: radian measure; unit circle; sine and cosine graphs; periodic modeling; trigonometric identities
+
+## Mathematics | Pre-AP Geometry with Statistics
+Unit 1: Measurement in Data: data distributions; center and spread; standard deviation; normal distribution; two-way tables; scatter plots and regression
+Unit 2: Tools of Geometric Measurement: points, lines and planes; angle relationships; parallel lines and transversals; distance and midpoint; constructions; proofs
+Unit 3: Congruent & Similar Figures: rigid motions; triangle congruence; dilations; similarity; right triangle trigonometry; special right triangles
+Unit 4: Two & Three Dimensions: polygons; circles, arcs and angles; area; volume; surface area; cross sections; coordinate geometry
+
+## Mathematics | Applied Geometry
+Unit 1: Measurement in Data: data distributions; center and spread; standard deviation; normal distribution; two-way tables; scatter plots and regression
+Unit 2: Tools of Geometric Measurement: points, lines and planes; angle relationships; parallel lines and transversals; distance and midpoint; constructions; proofs
+Unit 3: Congruent & Similar Figures: rigid motions; triangle congruence; dilations; similarity; right triangle trigonometry; special right triangles
+Unit 4: Two & Three Dimensions: polygons; circles, arcs and angles; area; volume; surface area; cross sections; coordinate geometry
+
+## Mathematics | AP Precalculus
+Unit 1: Polynomial & Rational Functions: rates of change; polynomial functions; zeros and end behavior; rational functions; asymptotes and holes; transformations; function model selection
+Unit 2: Exponential & Logarithmic Functions: arithmetic and geometric sequences; exponential functions; function composition; inverse functions; logarithms; log equations; semi-log plots
+Unit 3: Trigonometric & Polar Functions: periodic phenomena; sine, cosine and tangent; sinusoidal functions; inverse trig functions; trig equations and identities; polar coordinates; polar graphs
+
+## Mathematics | AP Calculus AB
+Unit 1: Limits & Continuity: limit notation; limits from graphs and tables; algebraic limits; squeeze theorem; continuity; discontinuities; limits at infinity; intermediate value theorem
+Unit 2: Differentiation: Definition & Fundamental Properties: average vs instantaneous rate; definition of the derivative; differentiability; power rule; derivatives of sin, cos, e^x, ln x; product rule; quotient rule
+Unit 3: Differentiation: Composite, Implicit & Inverse Functions: chain rule; implicit differentiation; derivatives of inverse functions; inverse trig derivatives; higher-order derivatives
+Unit 4: Contextual Applications of Differentiation: derivative in context; straight-line motion; related rates; linearization; L'Hôpital's rule
+Unit 5: Analytical Applications of Differentiation: mean value theorem; extreme value theorem; increasing and decreasing; first derivative test; concavity; second derivative test; optimization
+Unit 6: Integration & Accumulation of Change: accumulation; Riemann sums; definite integral; Fundamental Theorem of Calculus; antiderivatives; u-substitution; integral properties
+Unit 7: Differential Equations: modeling with differential equations; verifying solutions; slope fields; separation of variables; exponential growth and decay
+Unit 8: Applications of Integration: average value; motion with integrals; accumulation in context; area between curves; volumes with cross sections; disc and washer method
+
+## Mathematics | AP Statistics
+Unit 1: Exploring One-Variable Data & Collecting Data: categorical vs quantitative; graphs of distributions; center and spread; z-scores; normal distribution; sampling methods; bias; experimental design
+Unit 2: Probability, Random Variables & Distributions: simulation; probability rules; conditional probability; independence; random variables; binomial distribution; geometric distribution; sampling distributions
+Unit 3: Inference for Categorical Data: Proportions: confidence intervals for proportions; significance tests for proportions; errors and power; two-sample proportions; chi-square tests
+Unit 4: Inference for Quantitative Data: Means: t-distributions; confidence intervals for means; t-tests; paired data; two-sample means
+Unit 5: Regression Analysis: scatter plots; correlation; least-squares regression; residuals; influential points; inference for slope
+
+## Mathematics | Statistics
+Unit 1: One-Variable Data: categorical vs quantitative; graphs of distributions; center and spread; z-scores; normal distribution; sampling and bias
+Unit 2: Probability & Distributions: probability rules; conditional probability; random variables; binomial distribution; sampling distributions
+Unit 3: Inference: Proportions: confidence intervals for proportions; significance tests for proportions; errors and power; chi-square tests
+Unit 4: Inference: Means: t-distributions; confidence intervals for means; t-tests; paired data; two-sample means
+Unit 5: Regression Analysis: scatter plots; correlation; least-squares regression; residuals; interpreting slope and intercept
+
+## Mathematics | Applied Mathematics
+Personal Finance: budgeting; percentages; simple and compound interest; loans and credit; taxes; banking; insurance
+Measurement: units and conversions; perimeter and area; volume; scale and maps; precision and estimation
+Graphs & Data: reading graphs and tables; statistics; misleading graphs; probability; spreadsheets
+Everyday Algebra: formulas; linear models; equations in context; ratios and rates; proportional reasoning
+
+## SAT Prep | SAT Prep
+Reading and Writing: Information and Ideas: central ideas and details; command of evidence (textual); command of evidence (quantitative); inferences
+Reading and Writing: Craft and Structure: words in context; text structure and purpose; cross-text connections
+Reading and Writing: Expression of Ideas: rhetorical synthesis; transitions
+Reading and Writing: Standard English Conventions: boundaries (punctuation); form, structure and sense; subject-verb agreement; verb tense; pronouns; modifiers
+Math: Algebra: linear equations in one variable; linear functions; linear equations in two variables; systems of linear equations; linear inequalities
+Math: Advanced Math: equivalent expressions; nonlinear equations; systems with nonlinear equations; nonlinear functions; quadratics; exponential functions
+Math: Problem-Solving and Data Analysis: ratios, rates and proportions; percentages; one-variable data; two-variable data; probability; inference from samples; evaluating statistical claims
+Math: Geometry and Trigonometry: area and volume; lines, angles and triangles; right triangles and trigonometry; circles
+
+## Science | Earth Science
+Unit 1: Earth, Sun & Moon Cycles: Moon phases; eclipses; seasons; gravity in the solar system; scale of the solar system; galaxies
+Unit 2: Earth's Dynamic Systems: rock cycle; plate tectonics; fossils and geologic time; weathering and erosion; water cycle; weather and climate; ocean currents
+Unit 3: Human Impact & Regeneration: natural resources; natural hazards; human impact on the environment; climate change; engineering solutions
+
+## Science | Life Science
+Unit 1: Cells to Organisms: cell theory; plant and animal cells; organelles; cell membrane; body systems; photosynthesis; cellular respiration; microscopes
+Unit 2: Ecosystems & Matter Cycling: food chains and webs; producers, consumers and decomposers; energy flow; matter cycling; population interactions; biodiversity; ecosystem services
+Unit 3: Genetics & Inherited Traits: genes and proteins; mutations; asexual vs sexual reproduction; inheritance; Punnett squares; traits and environment
+Unit 4: Evolution & Natural Selection: fossil record; anatomical similarities; embryology; natural selection; adaptation; artificial selection; genetic engineering
+
+## Science | Physical Science
+Unit 1: Chemistry & Plants: atoms and molecules; pure substances and mixtures; chemical reactions; conservation of mass; states of matter; synthetic materials; photosynthesis chemistry
+Unit 2: Energy & Ecosystems: kinetic and potential energy; energy transfer; heat and temperature; thermal energy; energy in food webs
+Unit 3: Forces & Engineering: forces and motion; Newton's laws; mass and acceleration; collisions; gravity; magnetic and electric forces; engineering design
+Unit 4: Waves & Communication: wave properties; amplitude and frequency; sound waves; light and electromagnetic spectrum; reflection and refraction; digital vs analog signals
+
+## Science | Pre-AP Biology
+Unit 1: Ecosystem Dynamics: ecosystems; energy flow; trophic levels; carbon cycle; population growth; carrying capacity; human impact
+Unit 2: Cell Structure & Function: cell organelles; prokaryotes vs eukaryotes; cell membrane and transport; enzymes; photosynthesis; cellular respiration; homeostasis
+Unit 3: Genetics & Heredity: DNA structure; DNA replication; protein synthesis; mutations; meiosis; Mendelian genetics; non-Mendelian inheritance
+Unit 4: Biological Evolution: evidence for evolution; natural selection; speciation; population genetics; Hardy-Weinberg; phylogenetic trees
+
+## Science | Pre-AP Chemistry
+Unit 1: Matter & Energy: atomic structure; isotopes; electron configuration; periodic trends; ionic and covalent bonding; energy and phase changes
+Unit 2: Water & Molecular Interactions: Lewis structures; molecular shape (VSEPR); polarity; intermolecular forces; properties of water; solutions and solubility
+Unit 3: Quantitative Chemistry: the mole; molar mass; percent composition; empirical formulas; concentration; gas laws
+Unit 4: Chemical Reactions: balancing equations; reaction types; stoichiometry; limiting reactant; percent yield; acids and bases; reaction energy
+
+## Science | AP Biology
+Unit 1: Chemistry of Life: structure of water; hydrogen bonding; elements of life; carbohydrates; lipids; proteins; nucleic acids; monomers and polymers
+Unit 2: Cells: cell structure and function; cell size; membrane structure; membrane transport; facilitated diffusion; osmosis and tonicity; compartmentalization; endosymbiosis
+Unit 3: Cellular Energetics: enzyme structure; enzyme catalysis; environmental effects on enzymes; cellular energy; photosynthesis; cellular respiration; fitness
+Unit 4: Cell Communication & Cell Cycle: cell communication; signal transduction; changes in signal transduction; feedback; cell cycle; regulation of the cell cycle
+Unit 5: Heredity: meiosis; meiosis and genetic diversity; Mendelian genetics; non-Mendelian genetics; environmental effects on phenotype; chromosomal inheritance
+Unit 6: Gene Expression & Regulation: DNA and RNA structure; replication; transcription and RNA processing; translation; regulation of gene expression; gene expression and cell specialization; mutations; biotechnology
+Unit 7: Natural Selection: natural selection; artificial selection; population genetics; Hardy-Weinberg equilibrium; evidence of evolution; phylogeny; speciation; extinction; origins of life
+Unit 8: Ecology: responses to the environment; energy flow through ecosystems; population ecology; effect of density on populations; community ecology; biodiversity; disruptions to ecosystems
+
+## Science | AP Chemistry
+Unit 1: Atomic Structure & Properties: moles and molar mass; mass spectroscopy; elemental composition; mixtures; electron configuration; photoelectron spectroscopy; periodic trends; valence electrons and ionic compounds
+Unit 2: Compound Structure & Properties: types of chemical bonds; intramolecular force and potential energy; ionic solids; metals and alloys; Lewis diagrams; resonance and formal charge; VSEPR and hybridization
+Unit 3: Properties of Substances & Mixtures: intermolecular forces; solids, liquids and gases; ideal gas law; kinetic molecular theory; solutions and mixtures; separation; solubility; spectroscopy and Beer-Lambert law
+Unit 4: Chemical Reactions: physical vs chemical change; net ionic equations; stoichiometry; titration; types of reactions; acid-base reactions; redox reactions
+Unit 5: Kinetics: reaction rates; rate laws; concentration changes over time; elementary reactions; collision model; reaction energy profile; reaction mechanisms; catalysis
+Unit 6: Thermochemistry: endothermic and exothermic processes; heat transfer and thermal equilibrium; heat capacity and calorimetry; energy of phase changes; enthalpy of reaction; bond enthalpies; Hess's law
+Unit 7: Equilibrium: reversible reactions; equilibrium constant; calculating K; reaction quotient; Le Châtelier's principle; solubility equilibria; common-ion effect
+Unit 8: Acids & Bases: pH and pOH; strong acids and bases; weak acid and base equilibria; acid-base titrations; molecular structure of acids; buffers; pH and pKa
+Unit 9: Thermodynamics & Electrochemistry: entropy; Gibbs free energy; thermodynamic favorability; free energy and equilibrium; galvanic cells; cell potential; electrolysis and Faraday's law
+
+## Science | AP Physics 1
+Unit 1: Kinematics: scalars and vectors; displacement, velocity and acceleration; motion graphs; equations of motion; projectile motion; reference frames
+Unit 2: Force & Translational Dynamics: systems and center of mass; free-body diagrams; Newton's three laws; gravitational force; friction; spring forces; circular motion
+Unit 3: Work, Energy & Power: translational kinetic energy; work; potential energy; conservation of energy; power
+Unit 4: Linear Momentum: momentum; impulse; conservation of momentum; elastic and inelastic collisions
+Unit 5: Torque & Rotational Dynamics: rotational kinematics; torque; rotational inertia; rotational equilibrium; Newton's second law in rotational form
+Unit 6: Energy & Momentum of Rotating Systems: rotational kinetic energy; work done by torque; angular momentum; conservation of angular momentum; rolling motion; orbits
+Unit 7: Oscillations: simple harmonic motion; period of springs and pendulums; energy in SHM; frequency and amplitude
+Unit 8: Fluids: density; pressure; buoyancy; fluids and Newton's laws; conservation of energy in fluids (Bernoulli); continuity
+
+## Environmental Science | AP Environmental Science
+Unit 1: The Living World: Ecosystems: ecosystem interactions; terrestrial and aquatic biomes; carbon cycle; nitrogen cycle; phosphorus cycle; hydrologic cycle; primary productivity; trophic levels; food webs
+Unit 2: The Living World: Biodiversity: biodiversity; ecosystem services; island biogeography; ecological tolerance; natural disruptions; adaptations; ecological succession
+Unit 3: Populations: generalists and specialists; K and r strategists; survivorship curves; carrying capacity; population growth; age structure diagrams; fertility rates; demographic transition
+Unit 4: Earth Systems & Resources: plate tectonics; soil formation and erosion; soil composition; atmosphere; global wind patterns; watersheds; solar radiation and seasons; El Niño and La Niña
+Unit 5: Land & Water Use: tragedy of the commons; clearcutting; Green Revolution; agricultural practices; irrigation; pest control; meat production; aquaculture; mining; urban land use; sustainability
+Unit 6: Energy Resources & Consumption: renewable vs nonrenewable; fossil fuels; nuclear power; biomass; solar energy; hydroelectric power; geothermal; wind energy; energy conservation
+Unit 7: Atmospheric Pollution: primary and secondary pollutants; photochemical smog; thermal inversion; atmospheric CO2 and particulates; indoor air pollutants; reducing air pollution; acid rain; noise pollution
+Unit 8: Aquatic & Terrestrial Pollution: point and nonpoint sources; human impacts on ecosystems; eutrophication; thermal pollution; persistent organic pollutants; bioaccumulation; solid waste; sewage treatment; LD50 and dose-response
+Unit 9: Global Change: stratospheric ozone depletion; greenhouse effect; global climate change; ocean warming; ocean acidification; invasive species; endangered species; human impacts on biodiversity
+
+## Computer Science | AP Computer Science Principles
+Big Idea 1: Creative Development: collaboration; program function and purpose; program design and development; identifying and correcting errors
+Big Idea 2: Data: binary numbers; data compression; extracting information from data; using programs with data; metadata
+Big Idea 3: Algorithms & Programming: variables and assignments; data abstraction; mathematical expressions; strings; boolean expressions; conditionals; iteration; lists; developing procedures; libraries; random values; simulations; algorithmic efficiency; undecidable problems
+Big Idea 4: Computer Systems & Networks: the Internet; fault tolerance; parallel and distributed computing
+Big Idea 5: Impact of Computing: beneficial and harmful effects; digital divide; computing bias; crowdsourcing; legal and ethical concerns; safe computing
+
+## Computer Science | AP Cybersecurity
+Unit 1: Introduction to Security: CIA triad; threats and vulnerabilities; risk; attackers and motives; security ethics and law
+Unit 2: Securing Spaces: physical security; social engineering; access control; authentication; security policies
+Unit 3: Securing Networks: network basics; protocols and ports; firewalls; network attacks; wireless security; monitoring and intrusion detection
+Unit 4: Securing Devices: malware; operating system security; patching and updates; endpoint protection; mobile and IoT security
+Unit 5: Securing Applications and Data: cryptography; hashing; encryption; secure coding; web application attacks; data protection and backups; incident response
+
+## Business | AP Business with Personal Finance
+Unit 1: Businesses, Competition & New Ideas: types of business ownership; entrepreneurship; market structures; competition; supply and demand; innovation
+Unit 2: Marketing: market research; target markets; marketing mix (4 Ps); branding; pricing strategies; promotion and digital marketing
+Unit 3: Personal Saving & Borrowing; Business Finance & Accounting: budgeting; saving and investing; credit and debt; interest; financial statements; break-even analysis; sources of business finance
+Unit 4: Management and Strategy: management functions; leadership; human resources; operations; business strategy; ethics and social responsibility
