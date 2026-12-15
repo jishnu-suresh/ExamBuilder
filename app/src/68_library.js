@@ -432,7 +432,7 @@ if(LIB) (() => {
         if(F.dok.size && !F.dok.has(+e.dok)) return false;
         if(F.std && !String(e.standard || "").toLowerCase().startsWith(F.std.toLowerCase())) return false;
         if(F.q){ const hay = [e.preview, e.words, e.standard, e.unit, e.course, e.subject, e.author && e.author.name].join(" ").toLowerCase();
-          if(!F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false; }
+          if(!F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w) || (w.length > 4 && hay.includes(tgStem(w.normalize("NFD").replace(/[\u0300-\u036f]/g, "")))))) return false; }
         if(!F.showIn && inExam().has(e.id)) return false;
         return true;
       }
@@ -577,6 +577,111 @@ if(LIB) (() => {
   $("#libClose").onclick = close;
   const again = () => { F.limit = PAGE; draw(); };
   let qT; $("#libQ").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { F.q = e.target.value.trim(); again(); }, 200); });
+  /* #22 search by sentence (no AI): "hard fraction questions grade 7, multiple choice" → Grade 7 · Hard · Multiple choice
+     + course / unit / topic / standard / DOK when named; what's left stays a word search. Runs on Enter; Undo puts everything back. */
+  const NL_FILL = new Set("question questions qs q item items exercise exercises problem problems some any give find show list want need me get please level levels type types kind on about for with of from in to the a an and or by that all only more".split(" "));
+  const NL_SUBJ = { math: "Mathematics", maths: "Mathematics", mathematics: "Mathematics", science: "Science", english: "English", ela: "English", french: "French", "français": "French", francais: "French",
+    history: "History", "social studies": "Social Studies", "computer science": "Computer Science", cs: "Computer Science", business: "Business", "global studies": "Global Studies", "environmental science": "Environmental Science", sat: "SAT Prep" };
+  const NL_COURSE = { "pre algebra": "Pre-Algebra", prealgebra: "Pre-Algebra", "algebra 1": "Algebra 1", "algebra 2": "Algebra 2", algebra: "Algebra", geometry: "Geometry", precalc: "Precalculus", precalculus: "Precalculus",
+    calc: "Calculus", calculus: "Calculus", stats: "Statistics", statistics: "Statistics", bio: "Biology", biology: "Biology", chem: "Chemistry", chemistry: "Chemistry", physics: "Physics", apes: "Environmental Science",
+    psych: "Psychology", psychology: "Psychology", "human geo": "Human Geography", "human geography": "Human Geography", hug: "Human Geography", euro: "European History", apeuro: "European History", "comp gov": "Comparative Government",
+    csp: "Computer Science Principles", cyber: "Cybersecurity", cybersecurity: "Cybersecurity", "life science": "Life Science", "earth science": "Earth Science", "physical science": "Physical Science", "world history": "World History",
+    "british lit": "British Literature", "brit lit": "British Literature", "ap lang": "AP English Language", "ap lit": "AP English Literature", seminar: "AP Seminar", "art history": "Art History" };
+  const NL_TYPE = [[/\b(multiple[- ]choice|mcqs?|mc)\b/, "mcq"], [/\b(true\s*(?:\/|or)\s*false|t\s*\/\s*f)\b/, "tf"], [/\b(fill[- ]in(?:[- ]the)?[- ]blanks?|gap[- ]?fill|cloze)\b/, "fill"], [/\b(matching|match[- ]up)\b/, "match"],
+    [/\b(essays?|long[- ]answers?|extended[- ]response|long)\b/, "long"], [/\b(short[- ]answers?|short)\b/, "short"], [/\b(passages?|reading comprehension|with (?:a )?(?:text|source)|source[- ]based)\b/, "group"]];
+  function understand(text){
+    let t = " " + lc(text).replace(/[,;!?]+/g, " ").replace(/\s+/g, " ") + " ";
+    const R = { grades: [], subject: "", course: "", unit: "", type: "", diff: [], dok: [], std: "", said: [] };
+    const take = re => { const m = t.match(re); if(m) t = t.replace(m[0], " "); return m; };
+    // standard codes first (8.EE.A.1, MS-LS1-2, HSA.SSE…): they contain digits that look like grades
+    const sm = take(/\b((?:\d{1,2}|k)\.[a-z]{1,4}(?:\.[a-z0-9]{1,3}){0,3}|ms-[a-z]{2,4}\d(?:-\d{1,2})?|hs-[a-z]{2,4}\d(?:-\d{1,2})?|hs[a-z]\.[a-z]{1,4}(?:\.[a-z0-9]{1,3}){0,3})\b/i);
+    if(sm) R.std = sm[1].toUpperCase();
+    // grades: "grade 7", "grades 7 and 8", "7th grade", "g7", "6-8"
+    let gm;
+    while((gm = take(/\b(?:grades?|gr\.?|g)\s*(\d{1,2})(?:\s*(?:-|–|to|and|&|,)\s*(\d{1,2}))?\b/))){ const a = +gm[1], b = gm[2] ? +gm[2] : a; for(let n = Math.min(a, b); n <= Math.max(a, b); n++) R.grades.push(n); }
+    while((gm = take(/\b(\d{1,2})(?:st|nd|rd|th)[- ]?(?:grade|graders?)\b/))) R.grades.push(+gm[1]);
+    R.grades = [...new Set(R.grades)].map(n => (CUR.grades || []).find(g => gradeNum(g.grade) === n)).filter(Boolean).map(g => g.grade);
+    const dm = take(/\b(?:dok|depth(?: of knowledge)?)\s*(?:level\s*)?([1-4])(?:\s*(?:-|–|to|and|or)\s*([1-4]))?\b/);
+    if(dm){ const a = +dm[1], b = dm[2] ? +dm[2] : a; for(let n = Math.min(a, b); n <= Math.max(a, b); n++) R.dok.push(n); }
+    const D = [[/\b(hard(?:er|est)?|difficult|challenging|tough|advanced)\b/g, "hard"], [/\b(medium|moderate|average|intermediate)\b/g, "medium"], [/\b(easy|easier|simple|basic|beginner)\b/g, "easy"]];
+    D.forEach(([re, v]) => { if(re.test(t)){ R.diff.push(v); t = t.replace(re, " "); } });
+    for(const [re, v] of NL_TYPE) if(re.test(t)){ R.type = v; t = t.replace(re, " "); break; }
+    // course: its full name, a short name ("bio", "precalc", "algebra 1"), the name without "AP"/"Pre-AP"
+    const cs = allCourses().filter(c => !R.grades.length || R.grades.includes(c.grade));
+    const hits = [];
+    cs.forEach(c => { const full = lc(c.course), core = full.replace(/^(pre-ap|ap)\s+/, "").replace(/-/g, " ");
+      const keys = [full, full.replace(/-/g, " "), core].filter(k => k.length > 2 && !NL_SUBJ[k]);
+      Object.entries(NL_COURSE).forEach(([k, v]) => { if(lc(c.course).includes(lc(v))) keys.push(k); });
+      keys.forEach(k => { const re = new RegExp("(^|\\s)" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s)"); if(re.test(t)) hits.push({ c, k, ap: /(^|\s)(ap|pre-ap)\s/.test(t) }); }); });
+    if(hits.length){
+      const best = Math.max(...hits.map(h => h.k.length)); let top = hits.filter(h => h.k.length === best);
+      const wantAp = /(^|\s)ap\s/.test(t), wantPre = /(^|\s)pre-?ap\s/.test(t);
+      if(top.length > 1){ const f = top.filter(h => wantPre ? /^pre-ap/i.test(h.c.course) : wantAp ? /^ap /i.test(h.c.course) : true); if(f.length) top = f; }
+      const names = [...new Set(top.map(h => h.c.course))];
+      if(names.length === 1){ R.course = names[0]; R.subject = top[0].c.subject; t = t.replace(new RegExp("(^|\\s)" + top[0].k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s)"), " ").replace(/(^|\s)(pre-?ap|ap)(?=\s)/, " "); }
+      else { const subs = [...new Set(top.map(h => h.c.subject))]; if(subs.length === 1){ R.subject = subs[0]; t = t.replace(top[0].k, " "); } }
+    }
+    if(!R.subject) for(const [k, v] of Object.entries(NL_SUBJ).sort((a, b) => b[0].length - a[0].length)){ const re = new RegExp("(^|\\s)" + k + "(?=\\s)"); if(re.test(t) && cs.some(c => c.subject === v)){ R.subject = v; t = t.replace(re, " "); break; } }
+    if(R.subject && !R.course){ const only = [...new Set(cs.filter(c => c.subject === R.subject).map(c => c.course))]; if(only.length === 1) R.course = only[0]; }
+    // unit or topic: words of the sentence against unit names and their topics (in the chosen course, or the subject's courses)
+    const toks = tgTokens(t).filter(w => !NL_FILL.has(w));
+    if(toks.length){
+      const pool = cs.filter(c => (!R.course || c.course === R.course) && (!R.subject || c.subject === R.subject));
+      { let best = null;
+        pool.forEach(c => unitsOf(c.grade, c.course).forEach(u => {
+          const un = new Set(tgTokens(unitCore(u.name))), tp = (u.topics || []).map(x => new Set(tgTokens(x)));
+          let sc = 0; const used = new Set();
+          toks.forEach(w => { if(un.has(w)){ sc += 1; used.add(w); } else if(tp.some(s => s.has(w))){ sc += .7; used.add(w); } });
+          const whole = tp.find(s => s.size && [...s].every(w => toks.includes(w)));   // a whole topic named ("scientific notation")
+          if(whole){ sc += .6; }
+          if(sc > 0 && (!best || sc > best.sc)) best = { sc, c, u, used, ties: [c] }; else if(best && sc === best.sc){ if(best.u.name !== u.name) best.other = true; else best.ties.push(c); } }));
+        if(best && best.sc >= .7 && !best.other){
+          const courses = [...new Set(best.ties.map(c => c.course))], subs = [...new Set(best.ties.map(c => c.subject))];
+          if(R.course || courses.length === 1){ R.unit = best.u.name; if(!R.course){ R.course = best.c.course; R.subject = best.c.subject; } R.soft = [...best.used]; }
+          else if(subs.length === 1 && !R.subject) R.subject = subs[0]; }
+      }
+    }
+    // what's left: real words only, for the word search
+    const rest = t.replace(/\b\d+\b/g, " ").split(/\s+/).filter(w => w.length > 1 && !NL_FILL.has(w) && !TG_STOP.has(w));
+    R.rest = R.unit ? rest.filter(w => !tgTokens(w).every(x => tgTokens(unitCore(R.unit)).includes(x))) : rest;
+    R.hard = R.rest.filter(w => !tgTokens(w).some(x => (R.soft || []).includes(x)));   // words that didn't point to the unit or topic
+    R.found = R.grades.length || R.subject || R.course || R.unit || R.type || R.diff.length || R.dok.length || R.std;
+    return R;
+  }
+  let NL_UNDO = null;
+  async function applyUnderstood(R, text){
+    NL_UNDO = { F: { grades: new Set(F.grades), subject: F.subject, course: F.course, unit: F.unit, type: F.type, diff: new Set(F.diff), dok: new Set(F.dok), std: F.std, q: F.q }, text };
+    if(R.grades.length) F.grades = new Set(R.grades);
+    if(R.subject || R.course){ F.subject = R.subject; F.course = R.course; F.unit = ""; }
+    if(R.unit){ F.unit = R.unit; if(!R.grades.length){ const g = (CUR.grades || []).filter(x => x.courses.some(c => c.course === F.course)); if(g.length === 1) F.grades = new Set([g[0].grade]); } }
+    if(R.type) F.type = R.type;
+    if(R.diff.length) F.diff = new Set(R.diff);
+    if(R.dok.length){ F.dok = new Set(R.dok); }
+    if(R.std){ F.std = R.std; $("#libStd").value = R.std; }
+    if(R.dok.length || R.std){ $("#libMore").classList.remove("hidden"); $("#libMoreBtn").textContent = "Fewer filters ▴"; }
+    F.q = R.rest.join(" "); $("#libQ").value = F.q;
+    const bits = [...F.grades].map(g => g).concat(R.course ? [R.course] : R.subject ? [R.subject] : [], R.unit ? [R.unit] : [], R.diff.map(cap),
+      R.type ? [typeLabel(R.type)] : [], R.dok.length ? ["DOK " + R.dok.join("–")] : [], R.std ? ["standard " + R.std] : [], F.q ? [`words “${F.q}”`] : []);
+    const say = extra => { $("#libNl").innerHTML = `🔎 <b>Understood:</b> ${bits.map(esc).join(" · ")}${extra || ""} <button type="button" class="lib-link" id="libNlUndo">Undo</button>`; $("#libNl").classList.remove("hidden"); };
+    say(); fillSelects(); chips();
+    F.limit = PAGE; await draw();
+    // the topic words found the unit; if no question in it uses those exact words, show the whole unit instead
+    if(!SHOWN.length && R.unit && F.q && R.hard.length < R.rest.length){
+      const was = F.q; F.q = R.hard.join(" "); $("#libQ").value = F.q;
+      bits.splice(bits.findIndex(b => b.startsWith("words")), 1, ...(F.q ? [`words “${F.q}”`] : []));
+      say(`<br><span class="hint">No question in this unit uses the words “${esc(was)}”, so here is the whole unit.</span>`); F.limit = PAGE; await draw(); }
+  }
+  $("#libQ").addEventListener("keydown", e => {
+    if(e.key !== "Enter" || e.isComposing) return;
+    const text = e.target.value.trim(); if(!text || !CUR) return;
+    const R = understand(text); if(!R.found) return;
+    e.preventDefault(); clearTimeout(qT); applyUnderstood(R, text);
+  });
+  $("#libNl").addEventListener("click", e => {
+    if(e.target.id !== "libNlUndo" || !NL_UNDO) return;
+    Object.assign(F, NL_UNDO.F); $("#libStd").value = F.std; $("#libQ").value = NL_UNDO.text; F.q = ""; NL_UNDO = null;
+    $("#libNl").classList.add("hidden"); fillSelects(); chips(); again(); $("#libQ").focus();
+  });
   let sT; $("#libStd").addEventListener("input", e => { clearTimeout(sT); sT = setTimeout(() => { F.std = e.target.value.trim(); again(); }, 200); });
   $("#libSubj").onchange = e => { F.subject = e.target.value; F.course = ""; F.unit = ""; fillSelects(); again(); };
   $("#libCourse").onchange = e => { F.course = e.target.value; F.unit = ""; fillSelects(); again(); };

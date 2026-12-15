@@ -268,7 +268,8 @@
     <div class="lib-pane hidden" id="libPane" aria-label="Question library">
       <div class="lib-head"><span class="ic" aria-hidden="true">📚</span><h2>Library</h2><span class="lib-sub">school question bank · test version</span><button type="button" class="btn sm" id="libClose">✕ Back to preview</button></div>
       <div class="lib-filters">
-        <input type="search" id="libQ" class="lib-in" placeholder="Search words or a standard, e.g. 8.EE" aria-label="Search the library">
+        <input type="search" id="libQ" class="lib-in" placeholder="Search, or type a sentence and press Enter: hard fraction questions, grade 7, multiple choice" aria-label="Search the library: words, a standard, or a sentence then Enter" enterkeyhint="search">
+        <div class="lib-nl hidden" id="libNl" role="status" aria-live="polite"></div>
         <div class="lib-row"><span class="lib-cap">Grades</span><span id="libGrades" class="lib-chips"></span></div>
         <div class="lib-sels"><select id="libSubj" class="lib-in" aria-label="Subject"></select><select id="libCourse" class="lib-in" aria-label="Course"></select><select id="libUnit" class="lib-in" aria-label="Unit"></select><select id="libType" class="lib-in" aria-label="Question type"></select></div>
         <div class="lib-row"><span class="lib-cap">Difficulty</span><span id="libDiff" class="lib-chips"></span><button type="button" class="lib-link adv" id="libMoreBtn">More filters ▾</button></div>
