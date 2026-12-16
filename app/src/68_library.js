@@ -153,6 +153,7 @@ if(LIB) (() => {
         INDEX = saved["index.json"].items; return saved["q/" + id + ".json"];
       },
       async saveSettings(d, msg){ await commit(async () => ({ "settings.json": d }), msg || `Library settings: reviewers updated by ${ME.name}`); },
+      async saveCurriculum(cur){ await commit(async () => ({ "curriculum.json": cur }), `Library: ${ME.name} updates courses, units and topics (v${cur.v || "?"})`); },
       async release(at){
         let n = 0;
         const saved = await commit(async readAt => {
@@ -213,16 +214,18 @@ if(LIB) (() => {
     }
     // columns of the list; "ix" = indexed (these are the only ones BEE ever filters on)
     const COLS = [["LibId", "text", 1], ["Grade", "text", 1], ["Subject", "text", 1], ["Discipline", "text"], ["Course", "text", 1], ["Unit", "text"], ["Standard", "text"], ["QType", "text"],
-      ["Difficulty", "text"], ["Dok", "number"], ["Status", "text", 1], ["AuthorId", "text", 1], ["AuthorName", "text"], ["ReleaseAt", "dateTime"], ["Fp", "text", 1], ["Words", "note"],
+      ["Difficulty", "text"], ["Dok", "number"], ["Topic", "text"], ["Status", "text", 1], ["AuthorId", "text", 1], ["AuthorName", "text"], ["ReleaseAt", "dateTime"], ["Fp", "text", 1], ["Words", "note"],
       ["Preview", "note"], ["UsedIn", "number"], ["Reports", "number", 1], ["Note", "note"], ["ReviewedBy", "text"], ["ReviewedAt", "dateTime", 1], ["VariantOf", "text"], ["N", "number"],
       ["Pic", "boolean"], ["CreatedIso", "dateTime"]];
-    const SEL = COLS.map(c => c[0]).join(",");
+    const SEL = COLS.map(c => c[0]).join(",");   // (a column the list doesn't have is simply not returned)
     const colDef = ([name, t, ix]) => Object.assign({ name, indexed: !!ix }, t === "note" ? { text: { allowMultipleLines: true } } : { [t]: {} });
-    const toFields = x => ({ Title: x.id, LibId: x.id, Grade: x.grade, Subject: x.subject, Discipline: x.discipline || "", Course: x.course, Unit: x.unit || "", Standard: x.standard || "", QType: x.type,
+    let HAS = null;   // columns the list really has (older lists were made before Topic existed)
+    const keep = o => { if(HAS) Object.keys(o).forEach(k => { if(k !== "Title" && !HAS.has(k)) delete o[k]; }); return o; };
+    const toFields = x => keep({ Title: x.id, Topic: x.topic || "", LibId: x.id, Grade: x.grade, Subject: x.subject, Discipline: x.discipline || "", Course: x.course, Unit: x.unit || "", Standard: x.standard || "", QType: x.type,
       Difficulty: x.difficulty, Dok: x.dok ? +x.dok : null, Status: x.status, AuthorId: x.author.id, AuthorName: x.author.name, ReleaseAt: x.releaseAt || null, Fp: x.fp, Words: x.words, Preview: x.preview,
       UsedIn: x.usedIn || 0, Reports: x.reports || 0, Note: x.note || "", ReviewedBy: x.reviewedBy || "", ReviewedAt: x.reviewedAt || null, VariantOf: x.variantOf || "", N: x.n, Pic: !!x.pic, CreatedIso: x.createdAt });
     const fromRow = r => { const f = r.fields || {}; ITEM[f.LibId] = r.id;
-      return { id: f.LibId, grade: f.Grade, subject: f.Subject, discipline: f.Discipline || "", course: f.Course, unit: f.Unit || "", standard: f.Standard || "", type: f.QType, difficulty: f.Difficulty,
+      return { id: f.LibId, grade: f.Grade, subject: f.Subject, discipline: f.Discipline || "", course: f.Course, unit: f.Unit || "", topic: f.Topic || "", standard: f.Standard || "", type: f.QType, difficulty: f.Difficulty,
         dok: f.Dok || "", status: f.Status, author: { id: f.AuthorId, name: f.AuthorName }, releaseAt: f.ReleaseAt || null, fp: f.Fp, words: f.Words || "", preview: f.Preview || "", usedIn: f.UsedIn || 0,
         reports: f.Reports || 0, note: f.Note || "", reviewedBy: f.ReviewedBy || "", reviewedAt: f.ReviewedAt || "", variantOf: f.VariantOf || null, n: f.N || 1, pic: !!f.Pic, createdAt: f.CreatedIso || r.createdDateTime }; };
     const q = v => "'" + String(v).replace(/'/g, "''") + "'";
@@ -281,7 +284,15 @@ if(LIB) (() => {
       async meta(){
         await ids();
         if(!list) return { setupNeeded: true };
-        const [c, st] = await Promise.all([getJSON("curriculum.json"), getJSON("settings.json")]); return { curriculum: c, settings: st };
+        const [c, st, cols] = await Promise.all([getJSON("curriculum.json"), getJSON("settings.json"), g(`/sites/${site}/lists/${list}/columns?$select=name&$top=200`).catch(() => null)]);
+        if(cols && cols.value) HAS = new Set(cols.value.map(x => x.name));
+        return { curriculum: c, settings: st, missingCols: HAS ? COLS.filter(x => !HAS.has(x[0])).map(x => x[0]) : [] };
+      },
+      // admin: new courses / units / topics, and any column the list is missing (e.g. Topic)
+      async saveCurriculum(cur){
+        await ids(); const have = new Set(((await g(`/sites/${site}/lists/${list}/columns?$select=name&$top=200`)).value || []).map(x => x.name));
+        for(const c of COLS.filter(x => !have.has(x[0]))) await g(`/sites/${site}/lists/${list}/columns`, { method: "POST", body: colDef(c) });
+        HAS = null; await putJSON("curriculum.json", cur);
       },
       // first use (admin): the list with its indexed columns, the folder, the subject list and the settings
       async setup(curriculum, settings){
@@ -337,14 +348,15 @@ if(LIB) (() => {
   window.__beeLib = { BACK, MS, mode: MODE };   // for the tests
 
   /* ======================= data shared by the screens ======================= */
-  let CUR = null, SET = null, loading = null, SETUP = false;
+  let CUR = null, SET = null, loading = null, SETUP = false, MISSING = [];
+  const LATEST_CUR = "https://raw.githubusercontent.com/jishnu-suresh/ExamBuilder/library-data/curriculum.json";
   const FULL = {};   // id → the whole entry, fetched when needed
   async function loadAll(force){
     if(loading && !force) return loading;
     loading = (async () => {
       const m = await BACK.meta();
       SETUP = !!m.setupNeeded;
-      CUR = m.curriculum || { grades: [], types: [], difficulty: [] };
+      CUR = m.curriculum || { grades: [], types: [], difficulty: [] }; MISSING = m.missingCols || [];
       SET = m.settings || { admins: MODE === "github" ? ["jsuresh"] : [], people: MODE === "github" ? TEST_USERS.map(u => ({ id: u.id, name: u.name })) : [], reviewers: {} };
       if(MODE === "sharepoint" && ME && !(SET.people || []).some(p => p.id === ME.id) && !SETUP){   // people who signed in can be picked as reviewers
         SET.people = (SET.people || []).concat({ id: ME.id, name: ME.name }); BACK.saveSettings(SET).catch(() => {});
@@ -379,10 +391,11 @@ if(LIB) (() => {
     // a unit from the list → its standards; "Other…" or no unit → every standard of the course
     const list = u && u.standards && u.standards.length ? u.standards : (c.standards || unitsOf(grade, course).flatMap(x => x.standards || []));
     return [...new Set(list)].map(stdParse); };
+  const topicsOf = (grade, course, unit) => { const u = unitsOf(grade, course).find(x => x.name === unit); return (u && u.topics) || []; };
   const allCourses = () => { const o = []; (CUR.grades || []).forEach(g => g.courses.forEach(c => o.push(Object.assign({ grade: g.grade }, c)))); return o; };
 
   /* ======================= the drawer ======================= */
-  const F = { q: "", grades: new Set(), subject: "", course: "", unit: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: PAGE, ans: true, seeded: false };
+  const F = { q: "", grades: new Set(), subject: "", course: "", unit: "", topic: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: PAGE, ans: true, seeded: false };
   let BASKET = [];
   function coursesFor(){
     const out = [];
@@ -402,6 +415,10 @@ if(LIB) (() => {
     if(F.unit && !units.includes(F.unit)) units.push(F.unit);
     $("#libUnit").disabled = !F.course;
     $("#libUnit").innerHTML = F.course ? `<option value="">All units</option>` + units.map(u => `<option${u === F.unit ? " selected" : ""}>${esc(u)}</option>`).join("") : `<option value="">Unit: choose a course first</option>`;
+    const tops = F.course && F.unit ? [...new Set((CUR.grades || []).filter(g => !F.grades.size || F.grades.has(g.grade)).flatMap(g => topicsOf(g.grade, F.course, F.unit)))] : [];
+    if(F.topic && !tops.includes(F.topic)) F.topic = "";
+    $("#libTopic").disabled = !tops.length;
+    $("#libTopic").innerHTML = tops.length ? `<option value="">All topics</option>` + tops.map(t => `<option${t === F.topic ? " selected" : ""}>${esc(t)}</option>`).join("") : `<option value="">Topic: choose a unit first</option>`;
     $("#libType").innerHTML = `<option value="">All types</option>` + (CUR.types || []).map(t => `<option value="${t.id}"${t.id === F.type ? " selected" : ""}>${esc(t.label)}</option>`).join("");
   }
   function chips(){
@@ -427,11 +444,12 @@ if(LIB) (() => {
       extra: e => {
         if(e.releaseAt && new Date(e.releaseAt) > now && !(e.author && e.author.id === me) && !isAdmin(me)) return false;
         if(F.unit && e.unit !== F.unit) return false;
+        if(F.topic && e.topic !== F.topic) return false;
         if(F.type && e.type !== F.type) return false;
         if(F.diff.size && !F.diff.has(e.difficulty)) return false;
         if(F.dok.size && !F.dok.has(+e.dok)) return false;
         if(F.std && !String(e.standard || "").toLowerCase().startsWith(F.std.toLowerCase())) return false;
-        if(F.q){ const hay = [e.preview, e.words, e.standard, e.unit, e.course, e.subject, e.author && e.author.name].join(" ").toLowerCase();
+        if(F.q){ const hay = [e.preview, e.words, e.standard, e.unit, e.topic, e.course, e.subject, e.author && e.author.name].join(" ").toLowerCase();
           if(!F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w) || (w.length > 4 && hay.includes(tgStem(w.normalize("NFD").replace(/[\u0300-\u036f]/g, "")))))) return false; }
         if(!F.showIn && inExam().has(e.id)) return false;
         return true;
@@ -524,7 +542,7 @@ if(LIB) (() => {
       <div class="lib-tags">${tags}</div>
       ${e.status === "returned" && e.note ? `<div class="lib-ck block">✍️ ${esc(e.reviewedBy || "The reviewer")}: “${esc(e.note)}” Fix it in your exam and share it again.</div>` : ""}
       <div class="lib-body"><div class="lib-pv">${esc(e.preview)}</div></div>
-      <div class="lib-meta"><span>By ${esc(e.author && e.author.name || "?")}${e.unit ? " · " + esc(e.unit) : ""}</span>${e.usedIn ? `<span>Used in ${e.usedIn} exam${e.usedIn === 1 ? "" : "s"}</span>` : ""}
+      <div class="lib-meta"><span>By ${esc(e.author && e.author.name || "?")}${e.unit ? " · " + esc(e.unit) : ""}${e.topic ? " › " + esc(e.topic) : ""}</span>${e.usedIn ? `<span>Used in ${e.usedIn} exam${e.usedIn === 1 ? "" : "s"}</span>` : ""}
         <a href="#" class="lib-report" data-rep="${e.id}">Report a mistake</a>
         <button type="button" class="btn sm ${inB ? "lib-inb" : "primary"}" data-add="${e.id}">${inB ? "✓ In basket" : "+ Add"}</button></div>
     </article>`;
@@ -610,7 +628,7 @@ if(LIB) (() => {
     const cs = allCourses().filter(c => !R.grades.length || R.grades.includes(c.grade));
     const hits = [];
     cs.forEach(c => { const full = lc(c.course), core = full.replace(/^(pre-ap|ap)\s+/, "").replace(/-/g, " ");
-      const keys = [full, full.replace(/-/g, " "), core].filter(k => k.length > 2 && !NL_SUBJ[k]);
+      const keys = [full, full.replace(/-/g, " "), core, ...(c.was || []).map(w => lc(w)).filter(w => w !== "history" && w !== "french" && w !== "english" && w !== "mathematics")].filter(k => k.length > 2 && !NL_SUBJ[k]);
       Object.entries(NL_COURSE).forEach(([k, v]) => { if(lc(c.course).includes(lc(v))) keys.push(k); });
       keys.forEach(k => { const re = new RegExp("(^|\\s)" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s)"); if(re.test(t)) hits.push({ c, k, ap: /(^|\s)(ap|pre-ap)\s/.test(t) }); }); });
     if(hits.length){
@@ -623,6 +641,10 @@ if(LIB) (() => {
     }
     if(!R.subject) for(const [k, v] of Object.entries(NL_SUBJ).sort((a, b) => b[0].length - a[0].length)){ const re = new RegExp("(^|\\s)" + k + "(?=\\s)"); if(re.test(t) && cs.some(c => c.subject === v)){ R.subject = v; t = t.replace(re, " "); break; } }
     if(R.subject && !R.course){ const only = [...new Set(cs.filter(c => c.subject === R.subject).map(c => c.course))]; if(only.length === 1) R.course = only[0]; }
+    // an old roadmap unit name ("Keep Pushing", "The Giver") → its new unit
+    if(!R.unit){ const cands = cs.filter(c => (!R.course || c.course === R.course) && (!R.subject || c.subject === R.subject)); let hit = null;
+      cands.forEach(c => unitsOf(c.grade, c.course).forEach(u => (u.was || []).forEach(w => { const k = unitCore(w); if(k.length > 4 && t.includes(" " + k + " ") && (!hit || k.length > hit.k.length)) hit = { c, u, k }; })));
+      if(hit){ R.unit = hit.u.name; R.course = hit.c.course; R.subject = hit.c.subject; t = t.replace(" " + hit.k + " ", " "); } }
     // unit or topic: words of the sentence against unit names and their topics (in the chosen course, or the subject's courses)
     const toks = tgTokens(t).filter(w => !NL_FILL.has(w));
     if(toks.length){
@@ -633,11 +655,11 @@ if(LIB) (() => {
           let sc = 0; const used = new Set();
           toks.forEach(w => { if(un.has(w)){ sc += 1; used.add(w); } else if(tp.some(s => s.has(w))){ sc += .7; used.add(w); } });
           const whole = tp.find(s => s.size && [...s].every(w => toks.includes(w)));   // a whole topic named ("scientific notation")
-          if(whole){ sc += .6; }
-          if(sc > 0 && (!best || sc > best.sc)) best = { sc, c, u, used, ties: [c] }; else if(best && sc === best.sc){ if(best.u.name !== u.name) best.other = true; else best.ties.push(c); } }));
+          if(whole) sc += .6;
+          if(sc > 0 && (!best || sc > best.sc)) best = { sc, c, u, used, ties: [c], topic: whole ? (u.topics || []).find(x => { const k = tgTokens(x); return k.length && k.every(w => toks.includes(w)); }) : "" }; else if(best && sc === best.sc){ if(best.u.name !== u.name) best.other = true; else best.ties.push(c); } }));
         if(best && best.sc >= .7 && !best.other){
           const courses = [...new Set(best.ties.map(c => c.course))], subs = [...new Set(best.ties.map(c => c.subject))];
-          if(R.course || courses.length === 1){ R.unit = best.u.name; if(!R.course){ R.course = best.c.course; R.subject = best.c.subject; } R.soft = [...best.used]; }
+          if(R.course || courses.length === 1){ R.unit = best.u.name; R.topic = best.topic || ""; if(!R.course){ R.course = best.c.course; R.subject = best.c.subject; } R.soft = [...best.used]; }
           else if(subs.length === 1 && !R.subject) R.subject = subs[0]; }
       }
     }
@@ -650,26 +672,27 @@ if(LIB) (() => {
   }
   let NL_UNDO = null;
   async function applyUnderstood(R, text){
-    NL_UNDO = { F: { grades: new Set(F.grades), subject: F.subject, course: F.course, unit: F.unit, type: F.type, diff: new Set(F.diff), dok: new Set(F.dok), std: F.std, q: F.q }, text };
+    NL_UNDO = { F: { grades: new Set(F.grades), subject: F.subject, course: F.course, unit: F.unit, topic: F.topic, type: F.type, diff: new Set(F.diff), dok: new Set(F.dok), std: F.std, q: F.q }, text };
     if(R.grades.length) F.grades = new Set(R.grades);
     if(R.subject || R.course){ F.subject = R.subject; F.course = R.course; F.unit = ""; }
-    if(R.unit){ F.unit = R.unit; if(!R.grades.length){ const g = (CUR.grades || []).filter(x => x.courses.some(c => c.course === F.course)); if(g.length === 1) F.grades = new Set([g[0].grade]); } }
+    if(R.unit){ F.unit = R.unit; F.topic = R.topic || ""; if(!R.grades.length){ const g = (CUR.grades || []).filter(x => x.courses.some(c => c.course === F.course)); if(g.length === 1) F.grades = new Set([g[0].grade]); } }
     if(R.type) F.type = R.type;
     if(R.diff.length) F.diff = new Set(R.diff);
     if(R.dok.length){ F.dok = new Set(R.dok); }
     if(R.std){ F.std = R.std; $("#libStd").value = R.std; }
     if(R.dok.length || R.std){ $("#libMore").classList.remove("hidden"); $("#libMoreBtn").textContent = "Fewer filters ▴"; }
     F.q = R.rest.join(" "); $("#libQ").value = F.q;
-    const bits = [...F.grades].map(g => g).concat(R.course ? [R.course] : R.subject ? [R.subject] : [], R.unit ? [R.unit] : [], R.diff.map(cap),
+    const bits = [...F.grades].map(g => g).concat(R.course ? [R.course] : R.subject ? [R.subject] : [], R.unit ? [R.unit] : [], R.topic ? ["topic: " + R.topic] : [], R.diff.map(cap),
       R.type ? [typeLabel(R.type)] : [], R.dok.length ? ["DOK " + R.dok.join("–")] : [], R.std ? ["standard " + R.std] : [], F.q ? [`words “${F.q}”`] : []);
     const say = extra => { $("#libNl").innerHTML = `🔎 <b>Understood:</b> ${bits.map(esc).join(" · ")}${extra || ""} <button type="button" class="lib-link" id="libNlUndo">Undo</button>`; $("#libNl").classList.remove("hidden"); };
     say(); fillSelects(); chips();
     F.limit = PAGE; await draw();
     // the topic words found the unit; if no question in it uses those exact words, show the whole unit instead
-    if(!SHOWN.length && R.unit && F.q && R.hard.length < R.rest.length){
-      const was = F.q; F.q = R.hard.join(" "); $("#libQ").value = F.q;
-      bits.splice(bits.findIndex(b => b.startsWith("words")), 1, ...(F.q ? [`words “${F.q}”`] : []));
-      say(`<br><span class="hint">No question in this unit uses the words “${esc(was)}”, so here is the whole unit.</span>`); F.limit = PAGE; await draw(); }
+    if(!SHOWN.length && R.unit && ((F.q && R.hard.length < R.rest.length) || F.topic)){
+      const was = F.topic || F.q; F.q = R.hard.join(" "); $("#libQ").value = F.q; F.topic = ""; fillSelects();
+      const wi = bits.findIndex(b => b.startsWith("words")); if(wi >= 0) bits.splice(wi, 1, ...(F.q ? [`words “${F.q}”`] : []));
+      const ti = bits.findIndex(b => b.startsWith("topic:")); if(ti >= 0) bits.splice(ti, 1);
+      say(`<br><span class="hint">No question in this unit is about “${esc(was)}” yet, so here is the whole unit.</span>`); F.limit = PAGE; await draw(); }
   }
   $("#libQ").addEventListener("keydown", e => {
     if(e.key !== "Enter" || e.isComposing) return;
@@ -684,8 +707,9 @@ if(LIB) (() => {
   });
   let sT; $("#libStd").addEventListener("input", e => { clearTimeout(sT); sT = setTimeout(() => { F.std = e.target.value.trim(); again(); }, 200); });
   $("#libSubj").onchange = e => { F.subject = e.target.value; F.course = ""; F.unit = ""; fillSelects(); again(); };
-  $("#libCourse").onchange = e => { F.course = e.target.value; F.unit = ""; fillSelects(); again(); };
-  $("#libUnit").onchange = e => { F.unit = e.target.value; again(); };
+  $("#libCourse").onchange = e => { F.course = e.target.value; F.unit = ""; F.topic = ""; fillSelects(); again(); };
+  $("#libUnit").onchange = e => { F.unit = e.target.value; F.topic = ""; fillSelects(); again(); };
+  $("#libTopic").onchange = e => { F.topic = e.target.value; again(); };
   $("#libType").onchange = e => { F.type = e.target.value; again(); };
   $("#libPane").addEventListener("click", e => {
     const g = e.target.closest("[data-g]"), d = e.target.closest("[data-d]"), k = e.target.closest("[data-k]");
@@ -775,7 +799,7 @@ if(LIB) (() => {
     if(!confirm("Set up the BEE Library on the school's SharePoint site now? This creates the question list with its indexed columns, and makes you the library admin.")) return;
     const b = $("#libSetupGo"); if(b){ b.disabled = true; b.textContent = "Setting up…"; }
     try{
-      const cur = LIB.curriculum || await (await fetch("https://raw.githubusercontent.com/jishnu-suresh/ExamBuilder/library-data/curriculum.json")).json();
+      const cur = LIB.curriculum || await (await fetch(LATEST_CUR, { cache: "no-store" })).json();
       await BACK.setup(cur, { bee: "library-settings", v: 1, admins: [ME.id], people: [{ id: ME.id, name: ME.name }], reviewers: {}, updatedAt: new Date().toISOString(), updatedBy: ME.id });
       loading = null; toast("📚 The library is ready. Next: ⚙️ Library settings to choose reviewers.", 6000); open(); refreshAcct();
     }catch(e){ toast("⚠️ Setup stopped: " + e.message, 8000); if(b){ b.disabled = false; b.textContent = "Set up the library"; } }
@@ -794,9 +818,9 @@ if(LIB) (() => {
   }
   function guessTags(items, d){
     d = d || S.d;
-    const t = { grade: "", subject: "", discipline: "", course: "", unit: "", standard: "", type: guessType(items), difficulty: "", dok: "" };
+    const t = { grade: "", subject: "", discipline: "", course: "", unit: "", topic: "", standard: "", type: guessType(items), difficulty: "", dok: "" };
     const lib = items.map(x => x.lib && x.lib.id).find(Boolean), e = lib && SH.from[lib];
-    if(e){ ["grade", "subject", "discipline", "course", "unit", "standard", "difficulty", "dok"].forEach(k => { t[k] = e[k] || ""; }); return t; }
+    if(e){ ["grade", "subject", "discipline", "course", "unit", "topic", "standard", "difficulty", "dok"].forEach(k => { t[k] = e[k] || ""; }); return t; }
     const m = String(d.className || "").match(/(?:^|[^\d])(\d{1,2})(?!\d)/) || String(d.title || "").match(/\b(?:G|Grade\s*)(\d{1,2})\b/i); const g = m && (CUR.grades || []).find(x => gradeNum(x.grade) === +m[1]);
     if(g){ t.grade = g.grade;
       const want = String(d.subject || "").toLowerCase().trim();
@@ -818,7 +842,7 @@ if(LIB) (() => {
     const cs = allCourses().filter(c => !t.grade || c.grade === t.grade);
     if(!t.course && (raw.course || raw.subject)){
       const rc = lc(raw.course), rs = lc(raw.subject) || rc;
-      let c = rc && (cs.find(c => lc(c.course) === rc) || cs.find(c => lc(c.course).includes(rc) || rc.includes(lc(c.course))));
+      let c = rc && (cs.find(c => lc(c.course) === rc) || cs.find(c => (c.was || []).some(w => lc(w) === rc)) || cs.find(c => lc(c.course).includes(rc) || rc.includes(lc(c.course))));
       if(!c && rc){ const W = wd(rc); let bs = 0; cs.forEach(x => { const sc = jaccard(W, wd(x.course)); if(sc > bs){ bs = sc; c = sc >= .5 ? x : c; } }); }
       if(!c){ const by = cs.filter(x => (!t.subject || x.subject === t.subject) && (lc(x.subject) === rs || lc(x.discipline) === rs)); if(by.length === 1) c = by[0]; }
       if(c){ t.course = c.course; t.subject = c.subject; t.discipline = c.discipline; if(!t.grade){ t.grade = c.grade; got.push("grade"); } got.push("course"); }
@@ -826,9 +850,14 @@ if(LIB) (() => {
     const UL = unitsOf(t.grade, t.course);
     if(!t.unit && raw.unit && UL.length){
       const ru = unitCore(raw.unit);
-      let u = UL.find(x => lc(x.name) === lc(raw.unit)) || UL.find(x => unitCore(x.name) === ru) || UL.find(x => ru.length > 3 && (unitCore(x.name).includes(ru) || ru.includes(unitCore(x.name))));
+      let u = UL.find(x => lc(x.name) === lc(raw.unit)) || UL.find(x => unitCore(x.name) === ru) || UL.find(x => (x.was || []).some(w => lc(w) === lc(raw.unit) || unitCore(w) === ru)) || UL.find(x => ru.length > 3 && (unitCore(x.name).includes(ru) || ru.includes(unitCore(x.name))));
       if(!u){ const W = wd(ru + " " + (raw.topic || "")); let bs = 0; UL.forEach(x => { const sc = jaccard(W, wd(unitCore(x.name))); if(sc > bs){ bs = sc; if(sc >= .34) u = x; } }); }
       if(u){ t.unit = u.name; got.push("unit"); }
+    }
+    if(raw.topic && !t.topic){   // the topic: one of the unit's topics; a named topic can also tell the unit
+      const rt = lc(raw.topic), W = wd(raw.topic), pick = list => list.find(x => lc(x) === rt) || list.find(x => lc(x).includes(rt) || rt.includes(lc(x))) || (() => { let b = null, bs = 0; list.forEach(x => { const sc = jaccard(W, wd(x)); if(sc > bs){ bs = sc; b = sc >= .5 ? x : b; } }); return b; })();
+      if(t.unit){ const tp = pick(topicsOf(t.grade, t.course, t.unit)); if(tp){ t.topic = tp; got.push("topic"); } }
+      else { for(const u of UL){ const tp = pick(u.topics || []); if(tp && lc(tp) === rt){ t.unit = u.name; t.topic = tp; got.push("unit", "topic"); break; } } }
     }
     if(!t.standard && raw.standard){
       const codes = String(raw.standard).split(/[,;\s]+/).map(x => x.replace(/[.)]+$/, "").trim()).filter(x => x.length > 2);
@@ -852,7 +881,7 @@ if(LIB) (() => {
     if(!cs.length || cs.length > 3) return "";
     const one = c => { const UL = unitsOf(t.grade, c.course); if(!UL.length) return "";
       const codes = [...new Set(UL.flatMap(u => (u.standards || []).map(st => stdParse(st).code)))];
-      return `OUR SCHOOL'S UNITS for ${t.grade}, ${c.course}: in the tags, write grade=${t.grade}; course=${c.course}; and unit= exactly as one of these:\n` + UL.map(u => "- " + u.name).join("\n")
+      return `OUR SCHOOL'S UNITS for ${t.grade}, ${c.course}: in the tags, write grade=${t.grade}; course=${c.course}; unit= exactly as one of these, and topic= one of its topics (in brackets):\n` + UL.map(u => "- " + u.name + ((u.topics || []).length ? " (" + u.topics.join("; ") + ")" : "")).join("\n")
         + (codes.length ? `\nStandard codes we use for this course: ${codes.slice(0, 90).join(", ")}${codes.length > 90 ? ", …" : ""}` : ""); };
     const parts = cs.map(one).filter(Boolean); if(!parts.length) return "";
     return (parts.length > 1 ? `This exam is for one of these courses: pick the one that fits.\n` : "") + parts.join("\n\n");
@@ -896,6 +925,7 @@ if(LIB) (() => {
     unitsOf(T.grade, T.course).forEach(u => {
       docs.push({ toks: tgTokens(u.name.replace(/^.*?·\s*U\d+:\s*|^(unit|big idea)\s*\d+:\s*/i, "")).concat(tgTokens(u.name)), unit: u.name, w: .9 });
       (u.standards || []).forEach(st => { const p = stdParse(st); docs.push({ toks: tgTokens(p.label.replace(p.code, "")), unit: u.name, standard: p.code, w: .8 }); });
+      (u.topics || []).forEach(tp => { const k = tgTokens(tp); docs.push({ toks: k.concat(k), unit: u.name, topic: tp, w: .85 }); });
     });
     ((courseOf(T.grade, T.course) || {}).standards || []).forEach(st => { const p = stdParse(st); docs.push({ toks: tgTokens(p.label.replace(p.code, "")), standard: p.code, any: true, w: .8 }); });
     if(!docs.length) return null;
@@ -922,7 +952,9 @@ if(LIB) (() => {
       const d = /\b(design|investigate|plan an|create an? (?:experiment|model|argument)|research)\b/.test(v) ? 4 : /\b(explain|justify|why|analy[sz]e|evaluate|compare and contrast|argue|predict|interpret|prove)\b/.test(v) ? 3
         : /\b(solve|calculate|find|simplify|compare|classify|estimate|graph|convert|use the|summari[sz]e|describe how)\b/.test(v) ? 2 : /\b(name|identify|define|which|what is|list|label|recall|state)\b/.test(v) ? 1 : 0;
       if(d) dok = { v: d, conf: .3, n: 0 }; }
-    return { unit, standard, difficulty: vote("difficulty", libTop), dok, basis: { library: libTop.length, curriculum: hits.slice(0, 7).filter(h => !h.d.lib).length } };
+    const inUnit = T.unit || (unit && unit.conf >= .3 ? unit.v : "");
+    const topic = inUnit ? vote("topic", hits.filter(h => (h.d.lib ? h.d.lib.topic : h.d.topic) && unitOf(h) === inUnit).slice(0, 7)) : null;
+    return { unit, topic, standard, difficulty: vote("difficulty", libTop), dok, basis: { library: libTop.length, curriculum: hits.slice(0, 7).filter(h => !h.d.lib).length } };
   }
   const confWord = c => c >= .6 ? "likely" : c >= .35 ? "possible" : "a guess";
   // fills the empty tags of one question (never overwrites a choice) and remembers which ones were suggested
@@ -937,15 +969,17 @@ if(LIB) (() => {
     }
     if(!r) r = await suggestTags(u.items, T); if(!r) return T._sug && T._sug.course ? 1 : 0;
     T._sug = T._sug || {}; let n = T._sug.course && !T.unit ? 1 : 0;
-    [["unit", .3], ["standard", .3], ["difficulty", .25], ["dok", .25]].forEach(([k, min]) => {
+    [["unit", .3], ["topic", .3], ["standard", .3], ["difficulty", .25], ["dok", .25]].forEach(([k, min]) => {
       const x = r[k]; if(!x || T[k] || x.conf < min) return;
       if(k === "standard" && !standardsOf(T.grade, T.course, T.unit).some(s => s.code === x.v)) return;
+      if(k === "topic" && !topicsOf(T.grade, T.course, T.unit).includes(x.v)) return;
       T[k] = k === "dok" ? +x.v : x.v; T._sug[k] = x.conf; n++; });
     T._sugBasis = r.basis; return n;
   }
 
   // every shared question needs these; a standard too when the unit has a list (or "None of these fits")
   const missingTags = T => ["grade", "subject", "course", "unit", "type", "difficulty", "dok"].filter(k => !T[k])
+    .concat(T.unit && !T.topic && topicsOf(T.grade, T.course, T.unit).length ? ["topic"] : [])
     .concat(T.grade && T.course && T.unit && !T.standard && !T._stdNone && standardsOf(T.grade, T.course, T.unit).length ? ["standard"] : []);
   async function checks(u){
     const R = [], T = u.tags, qs = u.items.filter(x => x.type === "q");
@@ -1006,7 +1040,7 @@ if(LIB) (() => {
       return `<button type="button" class="lib-sh-row${i === SH.sel ? " on" : ""}" data-u="${i}"><span class="lib-dot" style="background:${col}">${ic}</span><span><b>${esc(unitTitle(x))}</b> ${esc(lab)}<br><span class="hint">${esc(first || plain(x.items.find(y => y.type === "q").text).slice(0, 70))}</span></span></button>`; }).join("");
     const T = u.tags, cs = allCourses().filter(c => !T.grade || c.grade === T.grade);
     const subjects = [...new Set(cs.map(c => c.subject))].sort(), courses = [...new Set(cs.filter(c => !T.subject || c.subject === T.subject).map(c => c.course))].sort();
-    const UL = unitsOf(T.grade, T.course), SL = standardsOf(T.grade, T.course, T.unit), needs = missingTags(T);
+    const UL = unitsOf(T.grade, T.course), SL = standardsOf(T.grade, T.course, T.unit), TL = topicsOf(T.grade, T.course, T.unit), needs = missingTags(T);
     // a list from the curriculum + "Other…" (type your own); with no list, just a box to type in
     const pickOrOther = (label, k, v, other, list, ph, why) => {
       if(!list.length) return `<label>${label}<input data-t="${k}" class="lib-in" value="${esc(v)}" placeholder="${esc(why || ph)}"${k === "unit" ? ` list="libShUnits"` : ""}>${k === "unit" ? `<datalist id="libShUnits"></datalist>` : ""}</label>`;
@@ -1018,13 +1052,14 @@ if(LIB) (() => {
     $("#libShTags").innerHTML = `
       <div class="lib-sh-h"><b>${esc(unitTitle(u))} · tags</b><span class="hint">picked from the school list</span>${U.length > 1 ? `<button type="button" class="lib-link" id="libShAll">Use these tags for all questions</button>` : ""}</div>
       <div class="lib-sug-bar"><button type="button" class="btn sm" id="libShSug" title="Fills the empty unit, standard, difficulty and DOK from similar questions in the library and our unit list">✨ Suggest tags</button>${U.length > 1 ? `<button type="button" class="lib-link" id="libShSugAll">✨ for every question</button>` : ""}
-        <span class="hint">${T._sug && Object.keys(T._sug).length ? "✨ Filled in: " + Object.entries(T._sug).map(([k, c]) => `${{ grade: "Grade", subject: "Subject", course: "Course", unit: "Unit", standard: "Standard", difficulty: "Difficulty", dok: "DOK" }[k] || k} (${c === "ai" ? "from the AI's tags" : confWord(c)})`).join(", ")
+        <span class="hint">${T._sug && Object.keys(T._sug).length ? "✨ Filled in: " + Object.entries(T._sug).map(([k, c]) => `${{ grade: "Grade", subject: "Subject", course: "Course", unit: "Unit", topic: "Topic", standard: "Standard", difficulty: "Difficulty", dok: "DOK" }[k] || k} (${c === "ai" ? "from the AI's tags" : confWord(c)})`).join(", ")
           + `. Outlined in gold: check them.` : "BEE fills empty boxes by itself when it can; you can change anything."}${needs.length ? ` <b class="lib-need">Still needed: ${needs.map(k => ({ dok: "DOK" }[k] || k)).join(", ")}.</b>` : ""}</span></div>
       <div class="lib-sh-grid">
         <label>Grade *<select data-t="grade" class="lib-in">${opt(T.grade, (CUR.grades || []).map(g => g.grade), "Choose…")}</select></label>
         <label>Subject *<select data-t="subject" class="lib-in">${opt(T.subject, subjects, "Choose…")}</select></label>
         <label>Course *<select data-t="course" class="lib-in">${opt(T.course, courses, "Choose…")}</select></label>
         ${pickOrOther("Unit *", "unit", T.unit, T._unitOther, UL.map(u => [u.name, u.name]), "e.g. Cells", T.course ? "" : "Choose a course first")}
+        ${pickOrOther(TL.length ? "Topic *" : "Topic", "topic", T.topic, T._topicOther, TL.map(x => [x, x]), "e.g. scientific notation", T.unit ? "" : "Choose a unit first")}
         ${pickOrOther(SL.length ? "US standard *" : "US standard", "standard", T.standard, T._stdOther, SL.map(x => [x.code, x.label]), "e.g. 8.EE.A.1", "")}
         <label>Type *<select data-t="type" class="lib-in">${opt(T.type, (CUR.types || []).map(t => [t.id, t.label]), "Choose…")}</select></label>
         <label>Difficulty *<select data-t="difficulty" class="lib-in">${opt(T.difficulty, (CUR.difficulty || []).map(d => [d, cap(d)]), "Choose…")}</select></label>
@@ -1052,7 +1087,7 @@ if(LIB) (() => {
     const u = SH.units[SH.sel], T = u.tags; T[k] = k === "dok" ? (v ? +v : "") : v; if(T._sug) delete T._sug[k];
     if(k === "grade"){ const ok = allCourses().some(c => c.grade === T.grade && c.subject === T.subject); if(!ok){ T.subject = ""; T.course = ""; } else if(!allCourses().some(c => c.grade === T.grade && c.course === T.course)) T.course = ""; }
     if(k === "subject") T.course = "";
-    if(k === "grade" || k === "subject" || k === "course"){ if(!unitsOf(T.grade, T.course).some(u => u.name === T.unit) && !T._unitOther){ T.unit = ""; T.standard = ""; } }
+    if(k === "grade" || k === "subject" || k === "course"){ if(!unitsOf(T.grade, T.course).some(u => u.name === T.unit) && !T._unitOther){ T.unit = ""; T.standard = ""; T.topic = ""; } }
     if(k === "subject" || k === "course"){ const c = allCourses().find(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject && (!T.course || c.course === T.course)); T.discipline = c ? c.discipline : ""; }
     if(T.subject && !T.course){ const only = [...new Set(allCourses().filter(c => (!T.grade || c.grade === T.grade) && c.subject === T.subject).map(c => c.course))]; if(only.length === 1) T.course = only[0]; }
     if(["grade", "subject", "course"].includes(k) && T.grade && T.course) await applySuggestion(u).catch(() => 0);
@@ -1061,8 +1096,10 @@ if(LIB) (() => {
   $("#libShareModal").addEventListener("change", e => {
     const t = e.target;
     if(t.dataset.pick){ const u = SH.units[SH.sel], T = u.tags, k = t.dataset.pick; if(T._sug) delete T._sug[k];
-      if(t.value === "__other"){ T[k === "unit" ? "_unitOther" : "_stdOther"] = true; T[k] = ""; }
-      else{ T[k === "unit" ? "_unitOther" : "_stdOther"] = false; T[k] = t.value; }
+      const ok = { unit: "_unitOther", standard: "_stdOther", topic: "_topicOther" }[k];
+      if(t.value === "__other"){ T[ok] = true; T[k] = ""; }
+      else{ T[ok] = false; T[k] = t.value; }
+      if(k === "unit" && !topicsOf(T.grade, T.course, T.unit).includes(T.topic) && !T._topicOther) T.topic = "";
       if(k === "standard"){ T._stdNone = t.value === "__none"; if(T._stdNone){ T.standard = ""; T._stdOther = false; } }
       if(k === "unit" && !standardsOf(T.grade, T.course, T.unit).some(x => x.code === T.standard)){ T.standard = ""; T._stdOther = false; T._stdNone = false; }
       if(k === "unit" && T.unit) applySuggestion(u).catch(() => 0).then(() => recheck(u)).then(drawShare); else recheck(u).then(drawShare);
@@ -1072,7 +1109,7 @@ if(LIB) (() => {
     if(t.id === "libShDate"){ SH.date = t.value; drawShare(); }
     if(t.id === "libShOk"){ SH.ok = t.checked; drawShare(); }
   });
-  $("#libShareModal").addEventListener("input", e => { const t = e.target; if(t.dataset.t === "unit" || t.dataset.t === "standard"){ SH.units[SH.sel].tags[t.dataset.t] = t.value.trim(); } });
+  $("#libShareModal").addEventListener("input", e => { const t = e.target; if(t.dataset.t === "unit" || t.dataset.t === "standard" || t.dataset.t === "topic"){ SH.units[SH.sel].tags[t.dataset.t] = t.value.trim(); } });
   $("#libShareModal").addEventListener("click", async e => {
     const r = e.target.closest("[data-u]"); if(r){ SH.sel = +r.dataset.u; drawShare(); return; }
     const d = e.target.closest("[data-dec]"); if(d){ const u = SH.units[SH.sel]; u.decision = u.decision === d.dataset.dec ? "" : d.dataset.dec; if(u.decision === "variant" && !u.variantOf && u.similar && u.similar[0]) u.variantOf = u.similar[0].e.id; await recheck(u); drawShare(); return; }
@@ -1105,11 +1142,11 @@ if(LIB) (() => {
           items.push(it);
         }
         const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        const tags = Object.assign({}, u.tags); delete tags._unitOther; delete tags._stdOther;
+        const tags = Object.assign({}, u.tags); Object.keys(tags).filter(k => k[0] === "_").forEach(k => delete tags[k]);
         const E = { bee: "library-item", v: 1, id, tags, author: { id: ME.id, name: ME.name }, status: "pending", releaseAt: release, createdAt: now, updatedAt: now,
           fp: libFingerprint(items), variantOf: u.decision === "variant" ? (u.variantOf || null) : null, usedIn: 0, reports: [], items };
         const first = items.find(x => x.type === "q") || items[0];
-        made.push({ u, E, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, standard: tags.standard, type: tags.type,
+        made.push({ u, E, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, topic: tags.topic || "", standard: tags.standard, type: tags.type,
           difficulty: tags.difficulty, dok: tags.dok, author: E.author, status: "pending", releaseAt: release, createdAt: now, fp: E.fp, usedIn: 0, variantOf: E.variantOf,
           n: items.filter(x => x.type === "q").length, pic: items.some(x => x.img || x.pics), preview: String((tags.type === "group" ? items[0] : first).text || "").replace(/\s+/g, " ").slice(0, 220), words: libFpText(items).slice(0, 400) } });
       }
@@ -1330,20 +1367,21 @@ if(LIB) (() => {
             items.push(it);
           }
           const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-          const tags = { grade: x.grade, subject: x.subject, discipline: x.discipline || "", course: x.course, unit: x.unit || "", standard: "", type: guessType(items), difficulty: x.difficulty, dok: "" };
+          const tags = { grade: x.grade, subject: x.subject, discipline: x.discipline || "", course: x.course, unit: x.unit || "", topic: "", standard: "", type: guessType(items), difficulty: x.difficulty, dok: "" };
           let sugd = [];
           if($("#libImpSug").checked){   // ✨ #23: a unit and standard for each question, when the exam gives none
             const r = await suggestTags(items, Object.assign({}, tags)).catch(() => null);
             if(r){ if(!tags.unit && r.unit && r.unit.conf >= .3){ tags.unit = r.unit.v; sugd.push("unit"); }
               if(r.standard && r.standard.conf >= .3 && standardsOf(tags.grade, tags.course, tags.unit).some(s2 => s2.code === r.standard.v)){ tags.standard = r.standard.v; sugd.push("standard"); }
-              if(r.dok && r.dok.conf >= .4){ tags.dok = +r.dok.v; sugd.push("dok"); } }
+              if(r.dok && r.dok.conf >= .4){ tags.dok = +r.dok.v; sugd.push("dok"); }
+              if(tags.unit && r.topic && r.topic.conf >= .3 && topicsOf(tags.grade, tags.course, tags.unit).includes(r.topic.v)){ tags.topic = r.topic.v; sugd.push("topic"); } }
             if(sugd.length) IMP.sugN = (IMP.sugN || 0) + 1;
           }
           const reviewedBy = "School exam review", note = "Imported from " + (x.d.title || x.file);
           const E = { bee: "library-item", v: 1, id, tags, author, status: "approved", releaseAt: HOLD, createdAt: at, updatedAt: at, reviewedBy, reviewedAt: at, note,
             fp: libFingerprint(items), variantOf: null, usedIn: 0, reports: [], items, import: { at, label, file: x.file, exam: x.d.title || "", suggested: sugd } };
           const first = items.find(y => y.type === "q") || items[0];
-          made.push({ E, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, standard: tags.standard, type: tags.type,
+          made.push({ E, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, topic: tags.topic || "", standard: tags.standard, type: tags.type,
             difficulty: tags.difficulty, dok: tags.dok, author, status: "approved", releaseAt: HOLD, createdAt: at, fp: E.fp, usedIn: 0, variantOf: null, reviewedBy, reviewedAt: at, note,
             n: items.filter(y => y.type === "q").length, pic: items.some(y => y.img || y.pics), preview: String((tags.type === "group" ? items[0] : first).text || "").replace(/\s+/g, " ").slice(0, 220), words: libFpText(items).slice(0, 400) } });
         }
@@ -1370,7 +1408,27 @@ if(LIB) (() => {
     WAIT = {}; (await BACK.pending().catch(() => [])).filter(e => e.status === "pending").forEach(e => { WAIT[e.subject] = (WAIT[e.subject] || 0) + 1; });
     openModal("#libSetModal"); drawSettings();
   }
+  // 🔄 admin: bring in the latest courses, units and topics (BEE's standard catalogue); adds missing list columns too
+  let LATEST = null;
+  async function drawCurCard(){
+    const nU = new Set(allCourses().flatMap(c => (c.units || []).map(u => c.course + "\u0001" + u.name))).size;
+    const nC = new Set(allCourses().map(c => c.course)).size;
+    $("#libSetCurInfo").innerHTML = `Now: ${nC} courses, ${nU} units${CUR.v ? ` (version ${esc(CUR.v)})` : ""}.` + (MISSING.length ? ` <b>The question list needs ${MISSING.length === 1 ? "a column" : "columns"}: ${esc(MISSING.join(", "))}.</b>` : "");
+    try{ LATEST = LATEST || await (await fetch(LATEST_CUR, { cache: "no-store" })).json(); }catch(e){ LATEST = null; }
+    const newer = LATEST && (+LATEST.v || 0) > (+CUR.v || 0);
+    $("#libSetCurGo").disabled = !newer && !MISSING.length;
+    $("#libSetCurGo").textContent = newer || MISSING.length ? `Update units and topics${newer ? ` to version ${LATEST.v}` : ""}` : "✓ Up to date";
+  }
+  $("#libSetCurGo").onclick = async () => {
+    const b = $("#libSetCurGo"); if(needKey()) return;
+    try{ LATEST = LATEST || await (await fetch(LATEST_CUR, { cache: "no-store" })).json(); }catch(e){ return toast("⚠️ Couldn't fetch the latest units: " + e.message, 7000); }
+    if(!confirm("Update the library's courses, units and topics now? Questions already in the library keep their tags; teachers see the new lists the next time they open the library.")) return;
+    b.disabled = true; b.textContent = "Updating…";
+    try{ await BACK.saveCurriculum(+LATEST.v > +CUR.v ? LATEST : CUR); loading = null; await loadAll(true); drawCurCard(); toast("🔄 Courses, units and topics updated.", 5000); }
+    catch(e){ toast("⚠️ Update stopped: " + e.message, 8000); b.disabled = false; b.textContent = "Update units and topics"; }
+  };
   function drawSettings(){
+    drawCurCard();
     const subj = {}; (CUR.grades || []).forEach(g => g.courses.forEach(c => { (subj[c.subject] = subj[c.subject] || new Set()).add(gradeNum(g.grade)); }));
     const names = Object.keys(subj).sort(), people = (DRAFT.people || []).slice().sort((a, b) => a.name.localeCompare(b.name));
     const span = set => { const a = [...set].sort((x, y) => x - y); return a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? a[0] + "–" + a[a.length - 1] : a.join(", "); };

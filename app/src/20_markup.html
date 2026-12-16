@@ -271,7 +271,7 @@
         <input type="search" id="libQ" class="lib-in" placeholder="Search, or type a sentence and press Enter: hard fraction questions, grade 7, multiple choice" aria-label="Search the library: words, a standard, or a sentence then Enter" enterkeyhint="search">
         <div class="lib-nl hidden" id="libNl" role="status" aria-live="polite"></div>
         <div class="lib-row"><span class="lib-cap">Grades</span><span id="libGrades" class="lib-chips"></span></div>
-        <div class="lib-sels"><select id="libSubj" class="lib-in" aria-label="Subject"></select><select id="libCourse" class="lib-in" aria-label="Course"></select><select id="libUnit" class="lib-in" aria-label="Unit"></select><select id="libType" class="lib-in" aria-label="Question type"></select></div>
+        <div class="lib-sels"><select id="libSubj" class="lib-in" aria-label="Subject"></select><select id="libCourse" class="lib-in" aria-label="Course"></select><select id="libUnit" class="lib-in" aria-label="Unit"></select><select id="libTopic" class="lib-in" aria-label="Topic" disabled><option value="">Topic: choose a unit first</option></select><select id="libType" class="lib-in" aria-label="Question type"></select></div>
         <div class="lib-row"><span class="lib-cap">Difficulty</span><span id="libDiff" class="lib-chips"></span><button type="button" class="lib-link adv" id="libMoreBtn">More filters ▾</button></div>
         <div class="lib-morebox hidden adv" id="libMore">
           <div class="lib-row"><span class="lib-cap">Standard</span><input id="libStd" class="lib-in lib-std" placeholder="e.g. 8.EE or MS-LS1" aria-label="Standard starts with"></div>
@@ -376,6 +376,7 @@
         <div class="lib-card hidden" id="libSetPeople"><b>Add a teacher</b><span class="hint">Teachers appear here once they sign in. To choose someone before that, add them by school email:</span>
           <input id="libSetEmail" class="lib-in" placeholder="name@school.org" aria-label="Teacher's school email"><input id="libSetName" class="lib-in" placeholder="Name (optional)" aria-label="Teacher's name">
           <button type="button" class="btn sm" id="libSetAddPerson">Add</button></div>
+        <div class="lib-card" id="libSetCur"><b>🔄 Courses, units and topics</b><span class="hint" id="libSetCurInfo"></span><button type="button" class="btn sm" id="libSetCurGo">Update units and topics</button></div>
         <div class="lib-card hidden" id="libSetImports"><b>📥 Imported exams</b><span class="hint">Held until you release them: until then only the admin sees these questions.</span><div id="libSetImpList"></div></div>
         <div class="lib-card lib-rules"><b>Rules that always apply</b><span class="hint">Nobody reviews their own questions: they go to the other reviewer, the backup or the admin.</span><span class="hint">Admins can see and approve every subject.</span></div>
       </div>
