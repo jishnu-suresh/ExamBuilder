@@ -3672,6 +3672,10 @@ html.redraw body{opacity:.999}
 .gracebar .g-txt{flex:1 1 320px;font-size:1.08em}.gracebar .g-n{font-size:1.5em;font-variant-numeric:tabular-nums}
 .gracebar .g-track{flex:1 1 100%;order:3;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}.gracebar .g-fill{height:100%;background:#fff;width:100%;transition:width 1s linear}
 .gracebar .btn{background:#fff;color:#B4452F;border-color:#fff}
+/* ⏱ hidden clock · 📄 reference sheet */
+.timer{cursor:pointer;user-select:none}.timer.folded{opacity:.75;font-weight:500;border-style:dashed}
+.refpanel{width:min(520px,94vw);height:min(640px,82vh);left:auto;right:18px;top:90px;bottom:auto}
+.refbody{flex:1;overflow:auto;padding:8px;background:#EEE9DD;--rz:1}.refbody img{display:block;width:calc(100% * var(--rz));max-width:none;margin:0 auto 8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 
 </style>
 </head>
@@ -3727,6 +3731,7 @@ html.redraw body{opacity:.999}
       <button class="btn" id="bAccents" title="French accents: é è ê à ç …" aria-label="Accents">é<span class="t"> Accents</span></button>
       <button class="btn" id="bView" title="Text size, spacing, colours, easy-read fonts" aria-label="Text and colours">Aa</button>
       <button class="btn hidden" id="bCalc" title="Calculator" aria-label="Calculator">🧮<span class="t"> Calculator</span></button>
+      <button class="btn hidden" id="bRef" title="Reference sheet" aria-label="Reference sheet">📄<span class="t"> Reference</span></button>
       <button class="btn hidden" id="bRuler" title="Reading ruler: a band that follows the line you are reading" aria-label="Reading ruler">📏<span class="t"> Ruler</span></button>
       <button class="btn hidden" id="bHigh" title="Highlighter: select words in a question to highlight them" aria-label="Highlighter">🖍<span class="t"> Highlight</span></button>
       <button class="btn hidden" id="bCut" title="Cut the selected words of your answer" aria-label="Cut">✂<span class="t"> Cut</span></button>
@@ -3735,7 +3740,7 @@ html.redraw body{opacity:.999}
       <button class="btn hidden" id="bReadAll" title="Read the paper aloud from the beginning">▶ Read from the start</button>
     </div>
     <div class="endbox">
-      <span class="timer hidden" id="bTimer" title="Time left"></span>
+      <span class="timer hidden" id="bTimer" title="Time left · tap to hide or show the clock" role="button" tabindex="0"></span>
       <button class="btn" id="bTeacher" title="For the teacher" aria-label="For the teacher">👩‍🏫</button>
       <button class="btn danger" id="bEnd">End the test</button>
       <button class="btn danger hidden" id="bFinish">Finish</button>
@@ -3834,6 +3839,10 @@ html.redraw body{opacity:.999}
 <div class="calcpanel hidden" id="calcPanel" role="dialog" aria-label="Calculator">
   <div class="calchead" id="calcHead"><b>🧮 Calculator</b><span class="muted" id="calcKind"></span><button class="btn sm" type="button" id="calcClose" aria-label="Close the calculator">✕</button></div>
   <div id="calcBox"></div><div class="calcmsg hidden" id="calcMsg"></div>
+</div>
+<div class="calcpanel refpanel hidden" id="refPanel" role="dialog" aria-label="Reference sheet">
+  <div class="calchead" id="refHead"><b>📄 Reference sheet</b><span class="muted" id="refName"></span><span style="flex:1"></span><button class="btn sm" type="button" id="refOut" aria-label="Smaller">−</button><button class="btn sm" type="button" id="refIn" aria-label="Bigger">＋</button><button class="btn sm" type="button" id="refClose" aria-label="Close the reference sheet">✕</button></div>
+  <div class="refbody" id="refBody" tabindex="0"></div>
 </div>
 <div class="ruler hidden" id="rulerTop" aria-hidden="true"></div><div class="ruler hidden" id="rulerBot" aria-hidden="true"></div>
 
@@ -5058,7 +5067,10 @@ function tick(){
   if(!ST || ST.endedAt || !EXAM.timeMin || ELSEWHERE) return;
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");
-  t.textContent = ST.breakAt ? "☕ paused" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
+  // ⏱ the student may hide the clock (like Bluebook): it comes back by itself for the last 5 minutes
+  const hid = !!ST.clockHidden && ms > 5 * 60000 && !ST.breakAt;
+  t.classList.toggle("folded", hid); t.setAttribute("aria-label", hid ? "Clock hidden: tap to show the time left" : "Time left: " + dur(ms) + ". Tap to hide the clock");
+  t.textContent = ST.breakAt ? "☕ paused" : hid ? "⏱ Show time" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
   t.classList.toggle("ending", !ST.breakAt && ms > 0 && ms <= 2 * 60000);          // the last 2 minutes: only the clock pulses, gently
   const wp = $("#wrapPill"); wp.classList.toggle("hidden", !(ST.wrapUp && ms > 0)); if(ST.wrapUp && ms > 0) wp.textContent = "⏱ Finish your last sentence: the test ends in " + dur(ms);
   if(ST.breakAt) return;
@@ -5154,6 +5166,10 @@ $("#tAddN").addEventListener("keydown", e => { if(e.key === "Enter") addTimeT($(
 $("#tSave").onclick = async () => { if(await chooseFolder()){ logEv("teacher chose where to save", { folder: saveDir.name }); teacherInfo(); saveNow(); toast("Answers and backups now go to " + saveDir.name + "."); } goFull(); };
 $("#mTeacher").addEventListener("click", e => { if(e.target.closest("[data-close]") && running && ST && !ST.endedAt) goFull(); });
 $("#tEnd").onclick = () => { closeM("#mTeacher"); endTest("teacher"); };
+
+const clockFlip = () => { if(!ST || ST.endedAt || leftMs() <= 5 * 60000) return; ST.clockHidden = !ST.clockHidden; changed(); tick(); };
+$("#bTimer").addEventListener("click", clockFlip);
+$("#bTimer").addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); clockFlip(); } });
 
 /* ---- the student's own choices: how it looks, keyboards, reading aloud ---- */
 function applyPrefs(){
@@ -5606,6 +5622,7 @@ $("#calcClose").onclick = closeCalc;
 function setupCalc(){
   const k = calcKind(), on = !!CALC_NAMES[k];   // the read-aloud version too: students write on paper and can still use it
   $("#bCalc").classList.toggle("hidden", !on);
+  $("#bRef").classList.toggle("hidden", !(EXAM.ref && (EXAM.ref.pages || []).length));
   $("#bCalc").title = on ? CALC_NAMES[k] : "Calculator";
   if(!on) closeCalc();
 }
@@ -5617,6 +5634,25 @@ $("#tCalc").addEventListener("change", e => {
   changed(); saveNow(); closeCalc(); CALC.kind = null; setupCalc();
   toast(v ? CALC_NAMES[v] + " is on for this student." : "The calculator is off for this student.");
 });
+
+/* 📄 reference sheet: what the teacher attached (formula or data sheet), as pictures; it moves and resizes like the calculator */
+let refZoom = 1;
+function openRef(){
+  const P = $("#refPanel"), B = $("#refBody");
+  if(!B.dataset.done){ B.dataset.done = 1; $("#refName").textContent = EXAM.ref.name || "";
+    B.innerHTML = EXAM.ref.pages.map((src, i) => `<img src="${src}" alt="Reference sheet, page ${i + 1}" draggable="false">`).join(""); }
+  P.classList.remove("hidden"); B.focus();
+  if(!ST.refN){ logEv("opened the reference sheet"); } ST.refN = (ST.refN || 0) + 1; changed();
+}
+function refSize(f){ refZoom = Math.max(.6, Math.min(3, refZoom * f)); $("#refBody").style.setProperty("--rz", refZoom); }
+$("#bRef").onclick = () => { if($("#refPanel").classList.contains("hidden")) openRef(); else $("#refPanel").classList.add("hidden"); };
+$("#refClose").onclick = () => $("#refPanel").classList.add("hidden");
+$("#refIn").onclick = () => refSize(1.25); $("#refOut").onclick = () => refSize(.8);
+(() => { const P = $("#refPanel"), H = $("#refHead"); let d = null;
+  H.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; const r = P.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; H.setPointerCapture(e.pointerId); });
+  H.addEventListener("pointermove", e => { if(!d) return; P.style.left = Math.max(0, Math.min(innerWidth - 120, e.clientX - d.x)) + "px"; P.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - d.y)) + "px"; P.style.right = "auto"; P.style.bottom = "auto"; });
+  H.addEventListener("pointerup", () => { d = null; });
+})();
 
 /* ---------------- 🧮 BEEcalc: an offline calculator inside the student file ----------------
    One small maths engine (tokenise → parse → a tree of plain JavaScript closures; nothing typed is ever run

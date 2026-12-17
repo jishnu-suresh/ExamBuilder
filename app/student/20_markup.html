@@ -52,6 +52,7 @@
       <button class="btn" id="bAccents" title="French accents: é è ê à ç …" aria-label="Accents">é<span class="t"> Accents</span></button>
       <button class="btn" id="bView" title="Text size, spacing, colours, easy-read fonts" aria-label="Text and colours">Aa</button>
       <button class="btn hidden" id="bCalc" title="Calculator" aria-label="Calculator">🧮<span class="t"> Calculator</span></button>
+      <button class="btn hidden" id="bRef" title="Reference sheet" aria-label="Reference sheet">📄<span class="t"> Reference</span></button>
       <button class="btn hidden" id="bRuler" title="Reading ruler: a band that follows the line you are reading" aria-label="Reading ruler">📏<span class="t"> Ruler</span></button>
       <button class="btn hidden" id="bHigh" title="Highlighter: select words in a question to highlight them" aria-label="Highlighter">🖍<span class="t"> Highlight</span></button>
       <button class="btn hidden" id="bCut" title="Cut the selected words of your answer" aria-label="Cut">✂<span class="t"> Cut</span></button>
@@ -60,7 +61,7 @@
       <button class="btn hidden" id="bReadAll" title="Read the paper aloud from the beginning">▶ Read from the start</button>
     </div>
     <div class="endbox">
-      <span class="timer hidden" id="bTimer" title="Time left"></span>
+      <span class="timer hidden" id="bTimer" title="Time left · tap to hide or show the clock" role="button" tabindex="0"></span>
       <button class="btn" id="bTeacher" title="For the teacher" aria-label="For the teacher">👩‍🏫</button>
       <button class="btn danger" id="bEnd">End the test</button>
       <button class="btn danger hidden" id="bFinish">Finish</button>
@@ -159,6 +160,10 @@
 <div class="calcpanel hidden" id="calcPanel" role="dialog" aria-label="Calculator">
   <div class="calchead" id="calcHead"><b>🧮 Calculator</b><span class="muted" id="calcKind"></span><button class="btn sm" type="button" id="calcClose" aria-label="Close the calculator">✕</button></div>
   <div id="calcBox"></div><div class="calcmsg hidden" id="calcMsg"></div>
+</div>
+<div class="calcpanel refpanel hidden" id="refPanel" role="dialog" aria-label="Reference sheet">
+  <div class="calchead" id="refHead"><b>📄 Reference sheet</b><span class="muted" id="refName"></span><span style="flex:1"></span><button class="btn sm" type="button" id="refOut" aria-label="Smaller">−</button><button class="btn sm" type="button" id="refIn" aria-label="Bigger">＋</button><button class="btn sm" type="button" id="refClose" aria-label="Close the reference sheet">✕</button></div>
+  <div class="refbody" id="refBody" tabindex="0"></div>
 </div>
 <div class="ruler hidden" id="rulerTop" aria-hidden="true"></div><div class="ruler hidden" id="rulerBot" aria-hidden="true"></div>
 

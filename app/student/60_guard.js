@@ -236,7 +236,10 @@ function tick(){
   if(!ST || ST.endedAt || !EXAM.timeMin || ELSEWHERE) return;
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");
-  t.textContent = ST.breakAt ? "☕ paused" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
+  // ⏱ the student may hide the clock (like Bluebook): it comes back by itself for the last 5 minutes
+  const hid = !!ST.clockHidden && ms > 5 * 60000 && !ST.breakAt;
+  t.classList.toggle("folded", hid); t.setAttribute("aria-label", hid ? "Clock hidden: tap to show the time left" : "Time left: " + dur(ms) + ". Tap to hide the clock");
+  t.textContent = ST.breakAt ? "☕ paused" : hid ? "⏱ Show time" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
   t.classList.toggle("ending", !ST.breakAt && ms > 0 && ms <= 2 * 60000);          // the last 2 minutes: only the clock pulses, gently
   const wp = $("#wrapPill"); wp.classList.toggle("hidden", !(ST.wrapUp && ms > 0)); if(ST.wrapUp && ms > 0) wp.textContent = "⏱ Finish your last sentence: the test ends in " + dur(ms);
   if(ST.breakAt) return;
@@ -332,3 +335,7 @@ $("#tAddN").addEventListener("keydown", e => { if(e.key === "Enter") addTimeT($(
 $("#tSave").onclick = async () => { if(await chooseFolder()){ logEv("teacher chose where to save", { folder: saveDir.name }); teacherInfo(); saveNow(); toast("Answers and backups now go to " + saveDir.name + "."); } goFull(); };
 $("#mTeacher").addEventListener("click", e => { if(e.target.closest("[data-close]") && running && ST && !ST.endedAt) goFull(); });
 $("#tEnd").onclick = () => { closeM("#mTeacher"); endTest("teacher"); };
+
+const clockFlip = () => { if(!ST || ST.endedAt || leftMs() <= 5 * 60000) return; ST.clockHidden = !ST.clockHidden; changed(); tick(); };
+$("#bTimer").addEventListener("click", clockFlip);
+$("#bTimer").addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); clockFlip(); } });

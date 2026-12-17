@@ -209,7 +209,8 @@ async function openStudentDialog(){
   if(!S.items.some(it => it.type === "q")){ toast("Add some questions first."); return; }
   if(!(window.crypto && crypto.subtle)){ toast("This browser can't make sealed files. Please use Chrome, Edge, Firefox or Safari."); return; }
   $("#stuForm").classList.remove("hidden"); $("#stuDone").classList.add("hidden");
-  $("#stuOpen").value = S.d.stuOpen && new Date(S.d.stuOpen) > new Date() ? S.d.stuOpen : "";   // an opening time already past is cleared
+  $("#stuOpen").value = S.d.stuOpen && new Date(S.d.stuOpen) > new Date() ? S.d.stuOpen : "";
+  drawRefInfo();   // an opening time already past is cleared
   $("#stuMin").value = parseDur(S.d.duration) || 60; $("#stuExtra").value = "0"; $("#stuNoTime").checked = false; $("#stuVer").value = ""; $("#stuCalc").value = "";   // the calculator starts at None each time: the teacher chooses it for this exam
   setCodeMode(dayCodes() ? "day" : "new");      // today's agreed codes, if there are any, else new ones
   stuTotal(); keyRow(); stuModeUI(); openModal("#stuModal");
@@ -353,7 +354,8 @@ $("#stuGo").onclick = async () => {
     const EXAM = {
       bee: "student-exam", v: 1, examId: BC.b64e(BC.rnd(12)).replace(/[+/=]/g, "x"), title: S.d.title || "Exam", subject: S.d.subject || "", version: ver,
       nq, total: total ? fmt(total) : "", timeMin: noTime ? 0 : Math.round(base * (1 + extraPct / 100)), baseMin: base, extraPct,
-      opensAt: $("#stuOpen").value ? +new Date($("#stuOpen").value) : 0,   // ⏰ can't start before this (the teacher code can)
+      opensAt: $("#stuOpen").value ? +new Date($("#stuOpen").value) : 0,
+      ref: S.d.ref && (S.d.ref.pages || []).length ? { name: S.d.ref.name || "", pages: S.d.ref.pages } : null,   // 📄 reference sheet   // ⏰ can't start before this (the teacher code can)
       acc: { overlay: $("#accOverlay").checked, ruler: $("#accRuler").checked, spacing: $("#accSpacing").checked, highlight: $("#accHigh").checked, breaks: $("#accBreaks").checked, clock: $("#accClock").value },
       mode, accent, readAloud: mode === "read" || $("#stuRead").checked, drawing: mode !== "read" && $("#stuDraw").checked, clip: mode !== "read" && $("#stuClip").checked, calc: $("#stuCalc").value || "", lang: S.d.lang || "en",
       kid: key.kid, pub: key.pub, salt, iter, paper: await BC.lock(await BC.codeKey(code, salt, iter), paper),
@@ -650,3 +652,33 @@ function respRecord(doc, R, h){
   font(SANS, "italic", 8.5, MUTED);
   doc.text("The student's typing and choices are in blue; empty answer spaces were left blank.", ML, PH - 14);
 }
+
+/* 📄 reference sheet for the computer version: a PDF (each page becomes a picture) or pictures, kept with the exam */
+function drawRefInfo(){
+  const r = S.d.ref, n = r && (r.pages || []).length;
+  $("#stuRefInfo").textContent = n ? `${r.name} · ${n} page${n === 1 ? "" : "s"}` : "";
+  $("#stuRefDel").classList.toggle("hidden", !n);
+}
+async function refPages(files){
+  const out = [], fit = async (src) => { const im = new Image(); im.src = src; await im.decode(); const k = Math.min(1, 1400 / im.naturalWidth), c = document.createElement("canvas");
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .85); };
+  for(const f of files){
+    if(/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
+      for(let i = 1; i <= Math.min(pdf.numPages, 8); i++){ const pg = await pdf.getPage(i), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1400 / v.width }), c = document.createElement("canvas");
+        c.width = vp.width; c.height = vp.height; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise; out.push(c.toDataURL("image/jpeg", .85)); }
+      pdf.destroy();
+    } else if(/^image\//.test(f.type)) out.push(await fit(await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); })));
+    if(out.length >= 8) break;
+  }
+  return out.slice(0, 8);
+}
+$("#stuRefIn").addEventListener("change", async e => {
+  const files = [...e.target.files]; e.target.value = ""; if(!files.length) return;
+  $("#stuRefInfo").textContent = "Reading…";
+  try{ const pages = await refPages(files); if(!pages.length) throw new Error("No page or picture found.");
+    S.d.ref = { name: files.length === 1 ? files[0].name.replace(/\.[^.]+$/, "") : files.length + " files", pages }; changed(); drawRefInfo();
+    toast(`📄 Reference sheet added (${pages.length} page${pages.length === 1 ? "" : "s"}${pages.length === 8 ? ", the first 8" : ""}).`, 4000); }
+  catch(err){ drawRefInfo(); toast("⚠️ " + err.message, 6000); }
+});
+$("#stuRefDel").onclick = () => { delete S.d.ref; changed(); drawRefInfo(); toast("Reference sheet removed."); };

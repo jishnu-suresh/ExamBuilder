@@ -801,6 +801,9 @@ x = 3
         <div id="stuRecRow" class="rec-row"><span>🎙️ <b>Your own voice</b> <span class="hint" id="stuRecInfo">Record the questions yourself: students hear you instead of the computer voice.</span></span><button class="btn sm" type="button" id="stuRecBtn">🎙️ Record…</button></div>
         <label id="stuDrawRow"><input type="checkbox" id="stuDraw" checked> ✏️ Drawing pad (sketches, graphs, labelling pictures)</label>
         <label id="stuClipRow"><input type="checkbox" id="stuClip" checked> ✂ Cut, copy and paste buttons <span class="hint">(inside the test only: nothing comes in from, or goes out to, the computer)</span></label>
+        <div id="stuRefRow" class="stu-ref">📄 Reference sheet <span class="hint">· optional: a formula or data sheet students can open during the test</span>
+          <label class="btn sm">Add a PDF or pictures…<input type="file" id="stuRefIn" accept="application/pdf,image/*" multiple hidden></label>
+          <span id="stuRefInfo" class="hint"></span><button type="button" class="btn sm hidden" id="stuRefDel">Remove</button></div>
         <label id="stuCalcRow">🧮 Calculator <select id="stuCalc" autocomplete="off"><option value="">None</option><option value="basic">BEEcalc Basic</option><option value="scientific">BEEcalc Scientific</option><option value="graphing">BEEcalc Graphing</option><option value="desmos">Desmos Graphing (needs internet)</option></select>
           <span class="hint">BEEcalc works offline. Desmos needs the internet during the exam. You can change it during the exam (👩‍🏫 with your teacher code).</span></label>
       </div>

@@ -58,6 +58,7 @@ $("#calcClose").onclick = closeCalc;
 function setupCalc(){
   const k = calcKind(), on = !!CALC_NAMES[k];   // the read-aloud version too: students write on paper and can still use it
   $("#bCalc").classList.toggle("hidden", !on);
+  $("#bRef").classList.toggle("hidden", !(EXAM.ref && (EXAM.ref.pages || []).length));
   $("#bCalc").title = on ? CALC_NAMES[k] : "Calculator";
   if(!on) closeCalc();
 }
@@ -69,3 +70,22 @@ $("#tCalc").addEventListener("change", e => {
   changed(); saveNow(); closeCalc(); CALC.kind = null; setupCalc();
   toast(v ? CALC_NAMES[v] + " is on for this student." : "The calculator is off for this student.");
 });
+
+/* 📄 reference sheet: what the teacher attached (formula or data sheet), as pictures; it moves and resizes like the calculator */
+let refZoom = 1;
+function openRef(){
+  const P = $("#refPanel"), B = $("#refBody");
+  if(!B.dataset.done){ B.dataset.done = 1; $("#refName").textContent = EXAM.ref.name || "";
+    B.innerHTML = EXAM.ref.pages.map((src, i) => `<img src="${src}" alt="Reference sheet, page ${i + 1}" draggable="false">`).join(""); }
+  P.classList.remove("hidden"); B.focus();
+  if(!ST.refN){ logEv("opened the reference sheet"); } ST.refN = (ST.refN || 0) + 1; changed();
+}
+function refSize(f){ refZoom = Math.max(.6, Math.min(3, refZoom * f)); $("#refBody").style.setProperty("--rz", refZoom); }
+$("#bRef").onclick = () => { if($("#refPanel").classList.contains("hidden")) openRef(); else $("#refPanel").classList.add("hidden"); };
+$("#refClose").onclick = () => $("#refPanel").classList.add("hidden");
+$("#refIn").onclick = () => refSize(1.25); $("#refOut").onclick = () => refSize(.8);
+(() => { const P = $("#refPanel"), H = $("#refHead"); let d = null;
+  H.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; const r = P.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; H.setPointerCapture(e.pointerId); });
+  H.addEventListener("pointermove", e => { if(!d) return; P.style.left = Math.max(0, Math.min(innerWidth - 120, e.clientX - d.x)) + "px"; P.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - d.y)) + "px"; P.style.right = "auto"; P.style.bottom = "auto"; });
+  H.addEventListener("pointerup", () => { d = null; });
+})();

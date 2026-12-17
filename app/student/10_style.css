@@ -425,3 +425,7 @@ html.redraw body{opacity:.999}
 .gracebar .g-txt{flex:1 1 320px;font-size:1.08em}.gracebar .g-n{font-size:1.5em;font-variant-numeric:tabular-nums}
 .gracebar .g-track{flex:1 1 100%;order:3;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}.gracebar .g-fill{height:100%;background:#fff;width:100%;transition:width 1s linear}
 .gracebar .btn{background:#fff;color:#B4452F;border-color:#fff}
+/* ⏱ hidden clock · 📄 reference sheet */
+.timer{cursor:pointer;user-select:none}.timer.folded{opacity:.75;font-weight:500;border-style:dashed}
+.refpanel{width:min(520px,94vw);height:min(640px,82vh);left:auto;right:18px;top:90px;bottom:auto}
+.refbody{flex:1;overflow:auto;padding:8px;background:#EEE9DD;--rz:1}.refbody img{display:block;width:calc(100% * var(--rz));max-width:none;margin:0 auto 8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
