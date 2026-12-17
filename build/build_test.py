@@ -85,6 +85,12 @@ rep('if("serviceWorker" in navigator){', 'if(false){   /* 🧪 test copy: no off
 h = re.sub(r"<title>(.*?)</title>", r"<title>🧪 TEST · \1</title>", h, count=1)
 h = re.sub(r"(<body[^>]*>)", r"\1\n" + BANNER.replace("\\", "\\\\"), h, count=1)
 open(ix, "w", encoding="utf-8").write(h)
+# 📡 the live-room page gets the same test settings (the library on SharePoint) as BEE here
+rp = os.path.join(DST, "room", "index.html")
+if os.path.exists(rp):
+    t = open(rp, encoding="utf-8").read().replace("<head>", "<head>\n" + SHIM, 1)
+    t = re.sub(r"<title>(.*?)</title>", r"<title>🧪 TEST · \1</title>", t, count=1)
+    open(rp, "w", encoding="utf-8").write(t)
 # 📡 the student page for this copy (like take-a-test, which only changes with main): students open live exams here
 SS = os.path.join(ROOT, "student-site", "index.html")
 if os.path.exists(SS):

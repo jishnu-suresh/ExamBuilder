@@ -291,6 +291,11 @@ self.addEventListener("fetch", e => {
 """)
 open(os.path.join(SS, "README.md"), "w").write("Made by BEE's build (build/build.py) — don't edit here. Published as its own website: the student link for exams outside laptops (ask Jishnu).\n")
 
+# 📡 the live exam room on its own page (…/room/): the central view of BEE (68c_roomview.js) + sign-in
+os.makedirs(os.path.join(OUT, "room"), exist_ok=True)
+room_js = rd(os.path.join(ROOT, "app", "room", "room.js")).replace("/*__VIEW__*/", rd(os.path.join(SRC, "68c_roomview.js")), 1)
+open(os.path.join(OUT, "room", "index.html"), "w").write(rd(os.path.join(ROOT, "app", "room", "page.html")).replace("__JS__", room_js.replace("</script", "<\\/script")))
+
 # service worker: core files cached on install; photo reader + extra fonts cached in the background
 def h(paths):
     m = hashlib.sha256()
