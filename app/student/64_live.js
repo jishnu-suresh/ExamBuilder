@@ -40,6 +40,23 @@ function liveSigned(a){
   $("#stLiveIn").classList.add("hidden"); $("#stLiveOffRow").classList.add("hidden");
   const n = $("#stName"); if(n && !n.value.trim()) n.value = ST_LIVE.name;
   $("#stLive").classList.add("ok");
+  liveSeat();
+}
+// 🪑 today's seating plan (on the exam-room site): "Your room: Room 12 · seat A3", or a Room box for the invigilator
+async function liveSeat(){
+  const day = new Date().toLocaleDateString("en-CA"), K = s => { s = String(s || "").trim().toLowerCase(); return s.includes("@") ? s : s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
+  let plan = [];
+  try{ const t = await liveGet(`/drives/${EXAM.live.drive}/root:/_seating/${day}.json:/content`); plan = (t && JSON.parse(t).rows) || []; }catch(_){}
+  const me = plan.find(p => [K(ST_LIVE.id), K(ST_LIVE.name)].includes(K(p.who)));
+  if(me){ ST_LIVE.room = me.room; ST_LIVE.seat = me.seat || "";
+    $("#stSeat").innerHTML = `🪑 Your room: <b>${esc(me.room)}</b>${me.seat ? ` · seat <b>${esc(me.seat)}</b>` : ""}. <span class="muted">Wrong room? Tell your teacher before you start.</span>`; $("#stSeat").classList.remove("hidden"); $("#stRoomRow").classList.add("hidden"); return; }
+  $("#stSeat").classList.toggle("hidden", !plan.length);
+  if(plan.length) $("#stSeat").innerHTML = `🪑 You're not on today's seating plan: your teacher types the room below.`;
+  if(plan.length || !EXAM.live.room){ $("#stRoomList").innerHTML = [...new Set(plan.map(p => p.room))].map(r => `<option value="${esc(r)}">`).join(""); $("#stRoomRow").classList.remove("hidden"); if(!$("#stRoom").value) $("#stRoom").value = EXAM.live.room || ""; }
+}
+async function liveGet(path){
+  const t = await liveToken(), r = await fetch("https://graph.microsoft.com/v1.0" + path, { headers: { Authorization: "Bearer " + t } });
+  if(r.status === 404) return null; if(!r.ok) throw new Error("Graph " + r.status); return r.text();
 }
 let ST_LIVE = null, LIVE_OFF = false;
 $("#stLiveIn").onclick = async () => {
@@ -68,7 +85,7 @@ function liveFields(){
   return { ExamId: EXAM.examId, Title: (ST.name || "").slice(0, 200), StudentId: ST.live ? ST.live.id : "", Cls: ST.cls || "", Status: liveStatus(),
     Answered: qs.filter(it => isAnswered(it)).length, Questions: qs.length, Lefts: lefts, Section: typeof SECS === "function" && SECS() && ST.sec ? String(ST.sec.i + 1) + "/" + EXAM.sections.length : "",
     TimeLeft: EXAM.timeMin ? Math.max(0, Math.round(leftMs() / 1000)) : -1, Seen: new Date().toISOString(), Started: new Date(ST.startedAt).toISOString(),
-    Room: EXAM.live.room || "", Day: new Date(ST.startedAt).toLocaleDateString("en-CA"), ExamTitle: (EXAM.title || "").slice(0, 200) };
+    Room: (ST.live && ST.live.room) || EXAM.live.room || "", Seat: (ST.live && ST.live.seat) || "", Day: new Date(ST.startedAt).toLocaleDateString("en-CA"), ExamTitle: (EXAM.title || "").slice(0, 200) };
 }
 // every few seconds: a heartbeat every 30 s (at once when the status changes), the answers every 2 minutes and at the end
 async function liveBeat(force){

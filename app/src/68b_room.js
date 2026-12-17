@@ -2,7 +2,7 @@
    Needs the SharePoint library (LIBX) and a separate exam-room site: students only ever write there. ---- */
 const ROOM_LIST = "BEE Exam room", ROOM_DOCS = "BEE Exam answers";
 const ROOM_COLS = [["ExamId", "text", 1], ["StudentId", "text"], ["Cls", "text"], ["Status", "text"], ["Answered", "number"], ["Questions", "number"], ["Lefts", "number"],
-  ["Section", "text"], ["TimeLeft", "number"], ["Seen", "dateTime"], ["Started", "dateTime"], ["Room", "text"], ["Day", "text", 1], ["ExamTitle", "text"]];
+  ["Section", "text"], ["TimeLeft", "number"], ["Seen", "dateTime"], ["Started", "dateTime"], ["Room", "text"], ["Day", "text", 1], ["ExamTitle", "text"], ["Seat", "text"]];
 const roomOK = () => !!(window.LIBX && LIBX.mode === "sharepoint" && LIBX.settings() && LIBX.settings().room);
 async function rg(path, opt){
   opt = opt || {}; const t = await LIBX.ms.token(), raw = opt.raw;
@@ -45,7 +45,7 @@ function liveRowUI(){
   const r = $("#stuLiveRow"); if(!r) return; r.classList.toggle("hidden", !roomOK() || stuMode() === "read");
   $("#stuRoomRow").classList.toggle("hidden", !$("#stuLive").checked);
   let L = []; try{ L = JSON.parse(localStorage.getItem("beeRoomNames") || "[]"); }catch(_){}
-  $("#stuRoomList").innerHTML = L.map(n => `<option value="${esc(n)}">`).join(""); if(!$("#stuRoom").value && L[0]) $("#stuRoom").value = L[0];
+  $("#stuRoomList").innerHTML = L.map(n => `<option value="${esc(n)}">`).join("");
 }
 $("#stuLive").addEventListener("change", liveRowUI);
 function liveCfg(){
@@ -63,7 +63,7 @@ async function openRoom(examId){
   if(!LIBX.me()) return toast("Sign in to the 📚 Library first (your school account).", 5000);
   try{ await LIBX.load(); }catch(e){ return toast("⚠️ " + e.message, 6000); }
   if(!roomOK()) return toast("The exam room isn't set up yet: the admin does it once in ⚙️ Library settings.", 6000);
-  ROOM.room = null; ROOM.focus = examId || null; ROOM.box = "#roomModal";
+  ROOM.room = null; ROOM.focus = examId || null; ROOM.box = "#roomModal"; $("#seatBox").classList.add("hidden");
   openModal("#roomModal"); roomPoll();
 }
 const ROOMCFG = () => LIBX.settings().room;

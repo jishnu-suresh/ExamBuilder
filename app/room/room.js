@@ -29,7 +29,7 @@ const MS = {
 async function rg(path, opt){
   opt = opt || {}; let t;
   try{ t = await MS.token(); }catch(e){ gate("Your sign-in has expired."); throw new Error("Please sign in again."); }
-  const r = await fetch("https://graph.microsoft.com/v1.0" + path, { method: opt.method || "GET", headers: { Authorization: "Bearer " + t } });
+  const r = await fetch("https://graph.microsoft.com/v1.0" + path, { method: opt.method || "GET", body: opt.body == null ? undefined : opt.body, headers: Object.assign({ Authorization: "Bearer " + t }, opt.body == null ? {} : { "Content-Type": opt.raw ? "application/json" : "application/json" }) });
   if(r.status === 404 && opt.allow404) return null;
   if(!r.ok){ let m = ""; try{ m = (await r.json()).error.message; }catch(_){} throw new Error((r.status === 403 ? "No access to the exam-room site. " : "SharePoint said " + r.status + ". ") + m); }
   if(opt.text) return r.text();

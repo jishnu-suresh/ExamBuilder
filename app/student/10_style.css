@@ -449,3 +449,5 @@ html.redraw body{opacity:.999}
 /* 📡 live exam room */
 .live-box{margin:10px 0;padding:10px 14px;border:1.5px solid #C9D7EF;border-radius:12px;background:#EEF3FB}.live-box.ok{border-color:#B7DCC3;background:#EFF8F2}.live-box p{margin:0 0 8px}
 #bLive{font-size:.8em;margin-left:6px}#bLive.off{color:#B4452F;font-weight:600}
+.live-seat{margin:8px 0 0;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #DCE6D9}#stRoomRow{display:block;margin-top:8px}#stRoomRow input{display:block;margin-top:4px;max-width:240px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--blue,#1F4FB8);text-decoration:underline;cursor:pointer}

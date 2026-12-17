@@ -25,6 +25,8 @@ main{padding:18px 22px;max-width:1700px;margin:0 auto}
 #gate{max-width:520px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 30px;text-align:center}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2A2620;color:#fff;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}#toast.on{opacity:1}
 body.big{font-size:18px}
+.room-chip.n{background:#F0EDE6}.room-card.n{border-style:dashed;border-left:7px solid #C8C0B0;background:#FBFAF7}.room-seat{display:inline-block;min-width:26px;padding:0 6px;border-radius:6px;background:#2A2620;color:#fff;font-size:.8em;text-align:center}
+.seat-box{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}.seat-box textarea{display:block;width:100%;margin:8px 0;font:14px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px}.seat-row{display:flex;align-items:center;gap:8px}
 </style></head><body>
 <header><h1>📡 Live exam room</h1><span id="clock"></span><span class="sp"></span><span id="roomWhen" class="hint"></span><span id="who"></span>
   <button type="button" class="btn" id="bigBtn" title="Bigger text, for a screen on the wall">A+</button><button type="button" class="btn" id="fsBtn">⛶ Full screen</button><a class="btn" id="beeLink" href="../" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">🐝 BEE</a></header>
@@ -32,8 +34,9 @@ body.big{font-size:18px}
   <div id="gate"><div style="font-size:42px">📡</div><p id="gateMsg">See every exam room of today, and every laptop in it.</p><button type="button" class="btn primary" id="signIn">Sign in with Microsoft</button><p class="err" id="gateErr"></p></div>
   <div id="app" class="hidden">
     <div class="bar"><button type="button" class="btn" id="roomBack">← All rooms</button><b id="roomName"></b><span id="roomSum" class="room-sum"></span><span class="sp" style="flex:1"></span>
-      <button type="button" class="btn" id="roomRefresh">↻ Refresh</button><button type="button" class="btn primary" id="roomCollect">📥 Collect the answers (ZIP)</button></div>
-    <div id="roomGrid" class="room-grid"></div>
+      <button type="button" class="btn" id="seatBtn">🪑 Seating plan</button>      <button type="button" class="btn" id="roomRefresh">↻ Refresh</button><button type="button" class="btn primary" id="roomCollect">📥 Collect the answers (ZIP)</button></div>
+    <div class="hint" id="seatInfo" style="margin:-6px 0 10px"></div><div id="seatBox" class="seat-box hidden"><b>🪑 Today's seating plan</b> <span class="hint">Paste from Excel: <b>student</b> (name or school email) · <b>room</b> · seat (optional), one per line. Each laptop goes in its student's room; students see their room when they sign in.</span>
+      <textarea id="seatIn" rows="8" spellcheck="false" placeholder="sana.ali@hive.edu&#9;Room 12&#9;A3"></textarea><div class="seat-row"><span id="seatCount" class="hint"></span><span style="flex:1"></span><button type="button" class="btn primary" id="seatSave">Save the seating plan</button></div></div>    <div id="roomGrid" class="room-grid"></div>
     <p class="hint">Updates every 15 seconds. A laptop not heard from for 2 minutes shows <b>no signal</b>: the student carries on and the answers are saved on the laptop. Tip: a room's own link (the address when it is open) shows only that room, e.g. on the screen in that room.</p>
   </div>
 </main>

@@ -986,3 +986,5 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .room-room{text-align:left;font:inherit;cursor:pointer;border:1.5px solid #e7e1d3;border-left:6px solid #3B8A5A;border-radius:12px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:6px}
 .room-room:hover{border-color:#C99A2E}.room-room.alert{border-left-color:#C2553D;background:#FDF6F4}
 .room-exam{margin:0 0 12px}.room-exam h4{margin:4px 0 8px}.room-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.room-chip.n{background:#F0EDE6}.room-card.n{border-style:dashed;border-left:7px solid #C8C0B0;background:#FBFAF7}.room-seat{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;background:#2A2620;color:#fff;font-size:.8em;text-align:center}
+.seat-box{background:#fff;border:1.5px solid #e7e1d3;border-radius:10px;padding:10px 12px;margin:0 0 10px}.seat-box textarea{display:block;width:100%;margin:6px 0;font:13px/1.4 ui-monospace,Menlo,monospace}.seat-row{display:flex;align-items:center;gap:8px}
