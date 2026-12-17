@@ -967,3 +967,4 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .res-who{font-weight:600}.res-what{color:#1F4FB8}.res-ans{margin:0 0 4px}.res-cell{display:inline-block;padding:1px 6px;border:1px solid #d8d0bf;border-radius:5px;margin:0 4px 4px 0}
 .res-mark input{width:64px}
 .lib-qc{display:inline-flex;align-items:center;gap:4px;margin-left:auto;margin-right:10px}.lib-qc input{width:52px;padding:3px 6px}
+.sec-tbl{border-collapse:collapse;margin:6px 0 4px;width:100%}.sec-tbl th{text-align:left;font-weight:600;font-size:.85em;color:var(--muted,#6b6357);padding:2px 6px}.sec-tbl td{padding:3px 6px}.sec-tbl input{width:90px}

@@ -10,6 +10,7 @@
 55_drawing.js
 56_clip.js
 60_guard.js
+62_sections.js
 70_access.js
 75_support.js
 76_calc.js

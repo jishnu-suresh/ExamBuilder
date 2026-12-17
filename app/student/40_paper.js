@@ -16,7 +16,10 @@ function renderPaper(){
   let h = `<div class="cover"><h1>${esc(c.title)}</h1>${c.subtitle ? `<div class="sub">${esc(c.subtitle)}</div>` : ""}
     <div class="meta">${facts.map(([k, v]) => `<span>${esc(k)}: <b>${esc(v)}</b></span>`).join("")}</div>
     ${c.instructionsHTML ? `<div class="instr rich" data-u="${unit(SW().ins, SW().ins + ". " + (c.instructionsPlain || ""), "ins")}">${c.instructionsHTML}<div style="text-align:right">${sayBtn(UNITS.length - 1, "Read the instructions")}</div></div>` : ""}</div>`;
+  secMap();
+  if(SECS()) h += `<div class="secbanner">⏱ <b>${esc(secLabel())}</b>${ST.sec.i ? `<span>Earlier sections are handed in and can't be opened again.</span>` : `<span>The next section opens when you finish this one (or when its time is up).</span>`}</div>`;
   for(const it of P.items){
+    if(!inSec(it)) continue;
     if(it.k === "sec"){ h += `<h2 class="sec rich" data-u="${unit(it.plain.slice(0, 40), it.plain, it.id)}">${it.html}</h2>`; continue; }
     if(it.k === "note"){
       if(it.heading){ h += `<div class="note rich heading" data-u="${unit(it.plain.slice(0, 40), it.plain, it.id)}">${it.html}</div>`; continue; }
@@ -37,14 +40,14 @@ function renderPaper(){
         </div>
         <div class="tools">${it.marks ? `<span class="mk">[${esc(it.marks)}]</span>` : ""}
           ${sayBtn(u, "Read the question aloud")}
-          ${RO ? "" : `<button class="ico" data-flag title="Come back to this question later">🚩</button>`}</div>
-      </div></section>`;
+          ${RO ? "" : `<button class="ico" data-flag title="Come back to this question later">🚩</button><button class="ico" data-note title="My notes on this question (not marked)" aria-label="My notes">📝</button>`}</div>
+      </div>${RO ? "" : `<div class="qnote" hidden><label>📝 My notes <span>(only for you: not marked, not handed in)</span><textarea rows="3" data-qnote="${it.id}" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea></label></div>`}</section>`;
   }
   el.innerHTML = h;
   restoreHighlights();
   UNITS.forEach((x, k) => { x.el = el.querySelector(`[data-u="${k}"]`); });
   if(!RO) for(const it of P.items){
-    if(it.k !== "q") continue;
+    if(it.k !== "q" || !inSec(it)) continue;
     if(it.ans) mountArea(it, "main", it.ans);
     (it.subs || []).forEach(sb => mountArea(it, "s:" + sb.key, sb.ans || { kind: "lines", lines: 3 }));
   }
@@ -68,12 +71,14 @@ function renderPaper(){
     const pw = img.closest(".picwrap"); if(pw) pw.appendChild(b); else img.after(b);     // under the picture, also when it sits beside text or another picture
   });
   $$("#paper .q").forEach(q => { const f = q.querySelector("[data-flag]"); if(f && ST.flags[q.dataset.q]) f.classList.add("on"); });
+  // 📝 notes and ✕ crossed-out options come back after a reload
+  $$("#paper [data-qnote]").forEach(t => { const v = (ST.notes || {})[t.dataset.qnote]; if(v){ t.value = v; t.closest(".qnote").hidden = false; t.closest(".q").querySelector("[data-note]").classList.add("on"); } });
   renderNav(); creditFit();
 }
 function optsHTML(it){
-  const sel = new Set(((ST.answers[it.id] || {}).choice) || []), type = it.mcq === "multi" ? "checkbox" : "radio";
+  const sel = new Set(((ST.answers[it.id] || {}).choice) || []), xo = new Set(((ST.xout || {})[it.id]) || []), type = it.mcq === "multi" ? "checkbox" : "radio";
   return `${it.mcq === "multi" ? `<div class="multi-hint">Choose all the answers that are right.</div>` : ""}<div class="opts${it.opts.some(o => o.html.includes('class="optpic"')) ? " pics" : ""}" role="${type === "radio" ? "radiogroup" : "group"}">${it.opts.map(o => `
-    <label class="opt ${sel.has(o.i) ? "sel" : ""}"><input type="${type}" name="o-${it.id}" value="${o.i}" ${sel.has(o.i) ? "checked" : ""} data-choice="${it.id}"><b>${esc(o.L)}.</b><span class="rich" data-plain="${esc(o.L + ". " + o.plain)}">${o.html}</span></label>`).join("")}</div>`;
+    <label class="opt ${sel.has(o.i) ? "sel" : ""}${xo.has(o.i) ? " xed" : ""}"><input type="${type}" name="o-${it.id}" value="${o.i}" ${sel.has(o.i) ? "checked" : ""} data-choice="${it.id}"><b>${esc(o.L)}.</b><span class="rich" data-plain="${esc(o.L + ". " + o.plain)}">${o.html}</span><button type="button" class="xout" data-xout="${o.i}" aria-pressed="${xo.has(o.i)}" title="${xo.has(o.i) ? "Bring back option " + esc(o.L) : "Cross out option " + esc(o.L) + " (you think it's wrong)"}" aria-label="${xo.has(o.i) ? "Bring back" : "Cross out"} option ${esc(o.L)}">${xo.has(o.i) ? "↺" : "✕"}</button></label>`).join("")}</div>`;
 }
 document.addEventListener("change", e => {
   const inp = e.target.closest("[data-choice]"); if(!inp || ST.endedAt) return;
@@ -81,6 +86,31 @@ document.addEventListener("change", e => {
   A.choice = $$(`input[data-choice="${id}"]`).filter(x => x.checked).map(x => +x.value);
   $$(`input[data-choice="${id}"]`).forEach(x => x.closest(".opt").classList.toggle("sel", x.checked));
   changed(); renderNav();
+});
+// ✕ cross out an option you think is wrong (like Bluebook): greyed and struck through; crossing out the chosen one un-chooses it
+document.addEventListener("click", e => {
+  const x = e.target.closest("[data-xout]"); if(!x || ST.endedAt) return;
+  e.preventDefault(); e.stopPropagation();
+  const lab = x.closest(".opt"), inp = lab.querySelector("[data-choice]"), id = inp.dataset.choice, i = +x.dataset.xout;
+  ST.xout = ST.xout || {}; const L = new Set(ST.xout[id] || []), on = !L.has(i);
+  on ? L.add(i) : L.delete(i); if(L.size) ST.xout[id] = [...L]; else delete ST.xout[id];
+  lab.classList.toggle("xed", on); x.textContent = on ? "↺" : "✕"; x.setAttribute("aria-pressed", on);
+  const nm = lab.querySelector("b").textContent.replace(".", ""); x.title = on ? "Bring back option " + nm : "Cross out option " + nm + " (you think it's wrong)"; x.setAttribute("aria-label", (on ? "Bring back" : "Cross out") + " option " + nm);
+  if(on && inp.checked){ inp.checked = false; inp.dataset.was = ""; inp.dispatchEvent(new Event("change", { bubbles: true })); }
+  changed();
+}, true);
+// 📝 private notes on a question (Bluebook's annotations): kept with the test on this laptop, never handed in
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-note]"); if(!b) return;
+  const box = b.closest(".q").querySelector(".qnote"), t = box.querySelector("textarea");
+  if(box.hidden){ box.hidden = false; t.focus(); } else if(!t.value.trim()){ box.hidden = true; }
+  else t.focus();
+  b.classList.toggle("on", !box.hidden);
+});
+document.addEventListener("input", e => {
+  const t = e.target.closest("[data-qnote]"); if(!t || ST.endedAt) return;
+  ST.notes = ST.notes || {}; if(t.value.trim()) ST.notes[t.dataset.qnote] = t.value; else delete ST.notes[t.dataset.qnote];
+  changed();
 });
 // a radio answer can be taken back: click the chosen one again
 document.addEventListener("click", e => {
@@ -104,10 +134,10 @@ document.addEventListener("click", e => {
   e.preventDefault();
   const t = document.getElementById(a.getAttribute("href").slice(1)); if(!t) return;
   t.scrollIntoView({ block: "start", behavior: "smooth" });
-  const f = t.querySelector(".rt, textarea, math-field, input"); if(f) setTimeout(() => { try{ f.focus({ preventScroll: true }); }catch(_){} }, 350);
+  const f = t.querySelector(".rt, textarea:not([data-qnote]), math-field, input"); if(f) setTimeout(() => { try{ f.focus({ preventScroll: true }); }catch(_){} }, 350);
 });
 function renderNav(){
-  const qs = PAPER.items.filter(it => it.k === "q");
+  const qs = PAPER.items.filter(it => it.k === "q" && inSec(it));
   const RO = READ_ONLY();
   $("#navGrid").innerHTML = qs.map(it => `<a href="#q-${it.id}" class="${!RO && isAnswered(it) ? "done" : ""} ${ST.flags[it.id] ? "flag" : ""}" title="Question ${esc(it.no || "")}">${esc(it.no || "•")}</a>`).join("");
 }

@@ -45,7 +45,7 @@
 <div id="scrExam" class="hidden">
   <a href="#paper" class="skip" id="bSkip">Skip to the first question</a>
   <div class="bar">
-    <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span></div><span class="saved" id="bSaved"></span></div>
+    <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span><span id="bSec" class="hidden"></span></div><span class="saved" id="bSaved"></span></div>
     <span class="grow"></span>
     <div class="tools">
       <button class="btn" id="bMathKb" title="Show the maths keyboard when you type maths" aria-label="Maths keyboard">√x<span class="t"> Maths keyboard</span></button>
@@ -117,9 +117,10 @@
 <div class="modal hidden" id="mEnd"><div class="box">
   <h2>Check your answers first</h2>
   <div id="endInfo"></div>
-  <p>Go back and check every question. <b>Only your teacher can end the test before the time is up:</b> when you have really finished, raise your hand.</p>
+  <p class="end-sec" id="endSecTxt"></p>
+  <p class="end-only">Go back and check every question. <b>Only your teacher can end the test before the time is up:</b> when you have really finished, raise your hand.</p>
   <div class="end-teacher"><label for="endCode">Teacher code</label><input id="endCode" type="password" autocomplete="off" inputmode="text" placeholder="Your teacher types it"><span class="err" id="endErr" role="alert"></span></div>
-  <div class="row"><button class="btn primary" data-close id="endBack">← Back to the test</button><span style="flex:1"></span><button class="btn danger" id="endGo">End the test (teacher)</button></div>
+  <div class="row"><button class="btn primary" data-close id="endBack">← Back to the test</button><span style="flex:1"></span><button class="btn danger" id="endGo">End the test (teacher)</button><button class="btn danger" id="endSecGo">Finish this section →</button></div>
 </div></div>
 
 <!-- finish (read-aloud version) -->
@@ -147,6 +148,14 @@
 </div></div>
 
 <!-- supervised rest break: the clock is paused and the paper is covered -->
+<div class="lockscr hidden" id="scrSecBreak" style="background:#1E3A2F"><div class="box">
+  <div class="big">☕</div>
+  <h1>Break</h1>
+  <p id="sbDone"></p>
+  <p class="sb-left">Next section in <b id="sbLeft"></b></p>
+  <p class="muted">Next: <span id="sbNext"></span>. It starts by itself when the break is over: be back at your computer in time.</p>
+  <div class="row"><button class="btn primary" id="sbGo">Start the next section now</button></div>
+</div></div>
 <div class="lockscr hidden" id="scrBreak" style="background:#1E3A2F"><div class="box">
   <div class="big">☕</div>
   <h1>Rest break</h1>

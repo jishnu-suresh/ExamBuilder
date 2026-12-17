@@ -171,5 +171,5 @@ document.addEventListener("keydown", e => {
   let i = cur ? qs.indexOf(cur) : qs.findIndex(q => q.getBoundingClientRect().top > 70) - (e.key === "ArrowDown" ? 1 : 0);
   i = Math.max(0, Math.min(qs.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
   qs[i].scrollIntoView({ block: "start" });
-  const f = qs[i].querySelector(".rt, textarea, math-field, input, [data-say]"); if(f) f.focus({ preventScroll: true });
+  const f = qs[i].querySelector(".rt, textarea:not([data-qnote]), math-field, input, [data-say]"); if(f) f.focus({ preventScroll: true });
 });

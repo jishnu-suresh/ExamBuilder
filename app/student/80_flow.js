@@ -163,6 +163,7 @@ $("#stGo").onclick = async () => {
     }else{
       ST = { v: 1, examId: EXAM.examId, name, cls: $("#stClass").value.trim(), startedAt: now(), extraMin: 0, answers: {}, flags: {}, log: [], prefs: { size: 17, rate: 1, mathKb: true, accents: false }, ua: navigator.userAgent };
       logEv("started");
+      if(SECS()){ secBegin(0); logEv("section 1 started"); }
       if(devOverride) logEv("started with the teacher code although the developer tools looked open");
       if(earlyOK && EXAM.opensAt) logEv("started early with the teacher code (opens " + new Date(EXAM.opensAt).toLocaleString() + ")");
     }
@@ -192,6 +193,7 @@ function startExam(){
   safe(guardStart, "the exam lock"); tick(); changed(); saveNow();
   window.scrollTo(0, 0);
   if(ST.breakAt) showBreak();          // carried on during a rest break: still paused
+  secHeader(); if(SECS() && ST.secBreak) secBreakShow();
 }
 
 /* ---- backup copy on a USB stick or folder (Chrome / Edge) ---- */
@@ -238,13 +240,18 @@ $("#stBackup").onclick = () => {
 
 /* ---- end the test ---- */
 $("#bEnd").onclick = () => {
-  const qs = PAPER.items.filter(it => it.k === "q"), miss = qs.filter(it => !isAnswered(it)), fl = qs.filter(it => ST.flags[it.id]);
+  const qs = PAPER.items.filter(it => it.k === "q" && inSec(it)), miss = qs.filter(it => !isAnswered(it)), fl = qs.filter(it => ST.flags[it.id]);
   $("#endInfo").innerHTML = (miss.length ? `<p>You haven't answered <b>${miss.length}</b> question${miss.length === 1 ? "" : "s"}:</p><div class="list-miss">${miss.map(it => `<a href="#q-${it.id}" data-close>${esc(it.no || "•")}</a>`).join("")}</div>` : "<p>✓ You have answered every question.</p>") +
     (fl.length ? `<p>🚩 You wanted to come back to:</p><div class="list-miss">${fl.map(it => `<a class="f" href="#q-${it.id}" data-close>${esc(it.no || "•")}</a>`).join("")}</div>` : "") +
     (EXAM.timeMin && leftMs() > 0 ? `<p class="muted">You still have ${dur(leftMs())} left.</p>` : "");
   $("#endCode").value = ""; $("#endErr").textContent = "";
+  const sec = SECS() && !secLast(); $("#mEnd").classList.toggle("secmode", sec);
+  $("#mEnd h2").textContent = sec ? `Finish ${secLabel().split(":")[0]}?` : "Check your answers first";
+  $("#endSecTxt").innerHTML = sec ? `<b>You can't come back to Section ${ST.sec.i + 1} after this.</b> ${EXAM.sections[ST.sec.i].breakMin ? `Then a ${EXAM.sections[ST.sec.i].breakMin}-minute break, and ` : ""}Section ${ST.sec.i + 2} starts.` : "";
   openM("#mEnd"); setTimeout(() => $("#endBack").focus(), 50);
 };
+// finishing a section (not the last): the student may go on without the teacher (like Bluebook's "Next section")
+$("#endSecGo").onclick = () => { closeM("#mEnd"); secNext("student"); };
 // ending before the time is up: only with the teacher code (the student goes back to the paper otherwise)
 $("#endGo").onclick = async () => {
   const c = $("#endCode").value.trim();

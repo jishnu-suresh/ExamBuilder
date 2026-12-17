@@ -795,6 +795,8 @@ x = 3
         <label class="f">Opens at <span class="hint">· optional</span><input type="datetime-local" id="stuOpen" title="Students can't start before this date and time (on their computer's clock). The teacher code can still start it earlier."></label>
         <label class="f">Version<select id="stuVer"><option value="">Same order as the paper</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
       </div>
+      <div id="stuSecRow" class="hidden" style="margin-top:8px"><label><input type="checkbox" id="stuSecOn"> ⏱ <b>Timed sections</b> <span class="hint">(like the AP exam: each part has its own time; students can't see the next part until they finish this one, and can't go back)</span></label>
+        <div id="stuSecs" class="hidden"></div></div>
       <div class="checks" style="flex-direction:column;gap:6px;margin-top:8px">
         <label><input type="checkbox" id="stuNoTime"> No time limit</label>
         <label id="stuReadRow"><input type="checkbox" id="stuRead" checked> 🔊 Students may have questions read aloud <span class="hint">(turn off for reading tests)</span></label>

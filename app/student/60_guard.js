@@ -234,6 +234,7 @@ document.addEventListener("keydown", e => {
 function tick(){
   clockCheck();
   if(!ST || ST.endedAt || !EXAM.timeMin || ELSEWHERE) return;
+  if(ST.secBreak){ secBreakTick(); return; }
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");
   // ⏱ the student may hide the clock (like Bluebook): it comes back by itself for the last 5 minutes
@@ -252,7 +253,7 @@ function tick(){
     if(ST.lastCheck == null) ST.lastCheck = q;
     if(q < ST.lastCheck && ms > 10 * 60000){ ST.lastCheck = q; timeNote("Time check: " + Math.round(ms / 60000) + " minutes left."); }
   }
-  if(ms <= 0 && ST.wrapUp){ ST.wrapUp = false; wp.classList.add("hidden"); logEv("wrap-up time over"); endTest("time"); return; }   // the wrap-up the teacher gave: it ends by itself
+  if(ms <= 0 && ST.wrapUp){ ST.wrapUp = false; wp.classList.add("hidden"); logEv("wrap-up time over"); if(SECS() && !secLast()) secNext("time"); else endTest("time"); return; }   // the wrap-up the teacher gave: it ends by itself
   // ⏳ the last minute: a big countdown, whatever clock the teacher chose
   const lm = $("#lastMin"), inLast = ms > 0 && ms <= 60000 && !ST.graceAt;
   lm.classList.toggle("hidden", !inLast); if(inLast) lm.innerHTML = `<span>Last minute</span><b>${Math.ceil(ms / 1000)}</b><span>seconds</span>`;
@@ -264,7 +265,7 @@ function tick(){
     if(teacherOpen){ if(!ST.gracePausedAt) ST.gracePausedAt = now(); $("#graceBar").classList.add("hidden"); return; }
     if(ST.gracePausedAt){ ST.graceAt += now() - ST.gracePausedAt; ST.gracePausedAt = null; changed(); }
     const left = GRACE - (now() - ST.graceAt);
-    if(left <= 0){ $("#graceBar").classList.add("hidden"); lm.classList.add("hidden"); logEv("time up: the test ended by itself"); endTest("time"); return; }
+    if(left <= 0){ $("#graceBar").classList.add("hidden"); lm.classList.add("hidden"); if(SECS() && !secLast()){ logEv("time up: section handed in by itself"); secNext("time"); return; } logEv("time up: the test ended by itself"); endTest("time"); return; }
     const gb = $("#graceBar"); gb.classList.remove("hidden");
     $("#graceN").textContent = Math.ceil(left / 1000); $("#graceFill").style.width = Math.max(0, left / GRACE * 100) + "%";
     document.title = "✏️ " + Math.ceil(left / 1000) + " s · finish your sentence";

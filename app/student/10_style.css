@@ -429,3 +429,20 @@ html.redraw body{opacity:.999}
 .timer{cursor:pointer;user-select:none}.timer.folded{opacity:.75;font-weight:500;border-style:dashed}
 .refpanel{width:min(520px,94vw);height:min(640px,82vh);left:auto;right:18px;top:90px;bottom:auto}
 .refbody{flex:1;overflow:auto;padding:8px;background:#EEE9DD;--rz:1}.refbody img{display:block;width:calc(100% * var(--rz));max-width:none;margin:0 auto 8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+/* ✕ cross out an option */
+.opt{position:relative}.opt .rich{flex:1}
+.xout{flex:none;align-self:center;margin-left:auto;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);color:var(--muted,#6b6357);font:600 14px/1 system-ui,sans-serif;cursor:pointer;padding:0}
+.xout:hover,.xout:focus-visible{border-color:#C2553D;color:#C2553D}
+.opt.xed{background:#F4F1EA;border-style:dashed}.opt.xed > b,.opt.xed > .rich{opacity:.45;text-decoration:line-through;text-decoration-thickness:2px}
+.opt.xed .xout{border-color:var(--blue);color:var(--blue)}
+/* 📝 my notes */
+.ico[data-note].on{background:#FFF4CC;border-radius:6px}
+.qnote{margin:6px 0 2px 44px;padding:8px 10px;border:1.5px dashed #E2C56B;border-radius:10px;background:#FFFBEA}
+.qnote label{display:block;font-size:.85em;font-weight:600;color:#7A5B00}.qnote label span{font-weight:400}
+.qnote textarea{display:block;width:100%;margin-top:4px;border:0;background:transparent;font:inherit;font-size:1rem;resize:vertical;color:#3d3520}
+.qnote textarea:focus{outline:none}
+/* ⏱ timed sections */
+.secbanner{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:0 0 14px;padding:9px 14px;border-radius:10px;background:#EEF3FB;border:1.5px solid #C9D7EF;color:#1F3B6E}.secbanner span{font-size:.88em;color:#4a5a78}
+#mEnd .end-sec,#mEnd #endSecGo{display:none}#mEnd.secmode .end-sec{display:block}#mEnd.secmode #endSecGo{display:inline-flex}#mEnd.secmode .end-only,#mEnd.secmode .end-teacher,#mEnd.secmode #endGo{display:none}
+.sb-left{font-size:1.4em}.sb-left b{font-variant-numeric:tabular-nums}
+#bSec{font-size:.85em;padding:3px 9px;border-radius:9px;background:#EEF3FB;color:#1F3B6E;white-space:nowrap}

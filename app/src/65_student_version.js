@@ -186,12 +186,48 @@ function parseDur(s){
   if(!m && /^\s*\d+\s*$/.test(s)) m = +s;
   return m;
 }
+/* ⏱ timed sections: one row per part (minutes; empty = goes with the part before it) and a break after it */
+const stuParts = () => S.items.filter(it => it.type === "section");
+const partName = (it, i) => (String(it.text || "").split("\n")[0].replace(/[*_#$\\]/g, "").trim() || "Part " + (i + 1)).slice(0, 60);
+function secUI(){
+  const P = stuParts(), on = $("#stuSecOn").checked && P.length > 1 && !$("#stuNoTime").checked;
+  $("#stuSecRow").classList.toggle("hidden", P.length < 2 || stuMode() === "read");
+  $("#stuSecs").classList.toggle("hidden", !on);
+  if(on && !$("#stuSecs").dataset.built){
+    const M = S.d.stuSecs || {};
+    $("#stuSecs").innerHTML = `<table class="sec-tbl"><tr><th>Part</th><th>Minutes</th><th>Break after</th></tr>${P.map((it, i) => { const m = M[it.id] || {};
+      return `<tr><td>${esc(partName(it, i))}</td><td><input type="number" min="1" max="600" class="lib-in" data-secmin="${it.id}" value="${m.min || ""}" placeholder="${i ? "with the part above" : "minutes"}"></td>
+      <td>${i < P.length - 1 ? `<input type="number" min="0" max="60" class="lib-in" data-secbrk="${it.id}" value="${m.brk || ""}" placeholder="none"> min` : ""}</td></tr>`; }).join("")}</table>
+      <p class="hint">Leave a part's minutes empty to time it together with the part above. A break starts by itself when a section is handed in; students can start the next section early. Extra time (%) applies to every section.</p>`;
+    $("#stuSecs").dataset.built = "1";
+  }
+  $("#stuMin").disabled = $("#stuNoTime").checked || on;
+  if(on){ const t = secPlan(); if(t.total) $("#stuMin").value = t.total; }
+}
+// the sections as the student file gets them (minutes before extra time), from the rows
+function secPlan(){
+  const P = stuParts(), out = []; let total = 0;
+  P.forEach((it, i) => {
+    const mi = $(`#stuSecs [data-secmin="${it.id}"]`), bi = $(`#stuSecs [data-secbrk="${it.id}"]`);
+    const m = Math.max(0, Math.round(+(mi && mi.value) || 0)), b = Math.max(0, Math.round(+(bi && bi.value) || 0));
+    if(m || !out.length) out.push({ from: it.id, title: partName(it, i), min: m, breakMin: 0 });
+    total += m; out[out.length - 1].breakMin = b;
+  });
+  if(out.length) out[out.length - 1].breakMin = 0;
+  return { secs: out, total };
+}
 function stuTotal(){
+  if(typeof secUI === "function" && $("#stuSecRow")) secUI();
   const no = $("#stuNoTime").checked, base = Math.max(0, +$("#stuMin").value || 0), ex = +$("#stuExtra").value;
-  $("#stuMin").disabled = $("#stuExtra").disabled = no;
+  $("#stuExtra").disabled = no;
   $("#stuTotal").innerHTML = no ? "The student has as long as they need." : base ? `Total time: <b>${Math.round(base * (1 + ex / 100))} minutes</b>${ex ? ` (${base} + ${ex}% extra)` : ""}. You can add more during the test (👩‍🏫 teacher menu).` : "Type the time in minutes.";
 }
 ["#stuMin", "#stuExtra", "#stuNoTime"].forEach(s => $(s).addEventListener("input", stuTotal));
+$("#stuSecOn").addEventListener("change", stuTotal);
+$("#stuSecs").addEventListener("input", () => { const M = S.d.stuSecs = S.d.stuSecs || {};
+  document.querySelectorAll("#stuSecs [data-secmin]").forEach(i => { M[i.dataset.secmin] = Object.assign(M[i.dataset.secmin] || {}, { min: i.value }); });
+  document.querySelectorAll("#stuSecs [data-secbrk]").forEach(i => { M[i.dataset.secbrk] = Object.assign(M[i.dataset.secbrk] || {}, { brk: i.value }); });
+  stuTotal(); });
 const stuMode = () => (document.querySelector('input[name="stuMode"]:checked') || {}).value || "answer";
 function stuModeUI(){
   const read = stuMode() === "read";
@@ -199,6 +235,7 @@ function stuModeUI(){
   $("#stuVoiceRow").classList.toggle("hidden", (S.d.lang || "en") !== "en");
   $("#stuGo").textContent = read ? "⬇ Download the read-aloud file" : "⬇ Download the student file";
   $("#stuRecRow").classList.toggle("hidden", !(read || $("#stuRead").checked));      // 🎙️ only when questions can be read aloud
+  stuTotal();
   if(typeof recInfo === "function") recInfo();
 }
 $("#stuRead").addEventListener("change", stuModeUI);
@@ -213,6 +250,7 @@ async function openStudentDialog(){
   drawRefInfo();   // an opening time already past is cleared
   $("#stuMin").value = parseDur(S.d.duration) || 60; $("#stuExtra").value = "0"; $("#stuNoTime").checked = false; $("#stuVer").value = ""; $("#stuCalc").value = "";   // the calculator starts at None each time: the teacher chooses it for this exam
   setCodeMode(dayCodes() ? "day" : "new");      // today's agreed codes, if there are any, else new ones
+  $("#stuSecs").dataset.built = ""; $("#stuSecOn").checked = !!S.d.stuSecOn && stuParts().length > 1;
   stuTotal(); keyRow(); stuModeUI(); openModal("#stuModal");
 }
 /* 🤝 codes agreed for the day (one start code and one teacher code for every exam in the room):
@@ -347,6 +385,14 @@ $("#stuGo").onclick = async () => {
     // 🎙️ the teacher's recordings that still match their text (in this version), inside the locked paper
     if(mode === "read" || $("#stuRead").checked){ const au = voiceFor(items); if(Object.keys(au).length) paper.audio = au; }
     const noTime = $("#stuNoTime").checked, base = noTime ? 0 : Math.max(1, +$("#stuMin").value || 60), extraPct = noTime ? 0 : +$("#stuExtra").value;
+    // ⏱ timed sections (the minutes of each get the same extra time as the whole test)
+    let sections = null;
+    if(!noTime && mode !== "read" && $("#stuSecOn").checked && stuParts().length > 1){
+      const { secs } = secPlan();
+      if(!secs[0].min){ toast("Type the minutes for the first part (or untick Timed sections)."); return; }
+      if(secs.length > 1) sections = secs.map(x => Object.assign(x, { min: Math.round(x.min * (1 + extraPct / 100)) }));
+    }
+    S.d.stuSecOn = $("#stuSecOn").checked;
     const key = await needSchoolKey();
     if(!key){ toast("The school key is needed to make student files."); return; }
     const salt = BC.b64e(BC.rnd(16)), iter = 250000, salt2 = BC.b64e(BC.rnd(16)), iter2 = 150000;
@@ -355,6 +401,7 @@ $("#stuGo").onclick = async () => {
       bee: "student-exam", v: 1, examId: BC.b64e(BC.rnd(12)).replace(/[+/=]/g, "x"), title: S.d.title || "Exam", subject: S.d.subject || "", version: ver,
       nq, total: total ? fmt(total) : "", timeMin: noTime ? 0 : Math.round(base * (1 + extraPct / 100)), baseMin: base, extraPct,
       opensAt: $("#stuOpen").value ? +new Date($("#stuOpen").value) : 0,
+      sections,
       ref: S.d.ref && (S.d.ref.pages || []).length ? { name: S.d.ref.name || "", pages: S.d.ref.pages } : null,   // 📄 reference sheet   // ⏰ can't start before this (the teacher code can)
       acc: { overlay: $("#accOverlay").checked, ruler: $("#accRuler").checked, spacing: $("#accSpacing").checked, highlight: $("#accHigh").checked, breaks: $("#accBreaks").checked, clock: $("#accClock").value },
       mode, accent, readAloud: mode === "read" || $("#stuRead").checked, drawing: mode !== "read" && $("#stuDraw").checked, clip: mode !== "read" && $("#stuClip").checked, calc: $("#stuCalc").value || "", lang: S.d.lang || "en",
@@ -366,7 +413,7 @@ $("#stuGo").onclick = async () => {
     const html = tpl.replace("/*__EXAM" + "__*/null", () => JSON.stringify(EXAM).replace(/<\//g, "<\\/").replace(/<!--/g, "<\\!--"));
     const name = fileStem(examStem(S.d), ver && "Version " + ver, mode === "read" ? "read-aloud" : "computer version") + ".html";
     S.d.stuOpen = $("#stuOpen").value || ""; changed();
-    lastExport = { opensAt: EXAM.opensAt, mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", stem: examStem(S.d), ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
+    lastExport = { opensAt: EXAM.opensAt, mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", stem: examStem(S.d), ver, base, extraPct, timeMin: EXAM.timeMin, sections: EXAM.sections, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
     $("#stuFile").textContent = name; $("#stuShowCode").textContent = code; $("#stuShowTCode").textContent = tcode;
     // show "ready" first, then download: Safari could leave the window blank when both happened at once
     $("#stuForm").classList.add("hidden"); $("#stuDone").classList.remove("hidden"); repaint($("#stuModal .box"));
@@ -400,6 +447,8 @@ $("#stuSheet").onclick = () => {
   { const [t, z] = fit([X.subject, X.ver ? "Version " + X.ver : "", X.nq + " questions"].filter(Boolean).join("   |   "), 10.5, "normal"); T(t, z, "normal", [118, 110, 98]); } y += 6;
   T(X.timeMin ? `Time: ${X.timeMin} minutes` + (X.extraPct ? `  (${X.base} min + ${X.extraPct}% extra time)` : "") : "Time: no limit", 10.5, "bold"); y += 7;
   if(X.opensAt){ T("Opens: " + new Date(X.opensAt).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "  (to start earlier: the teacher code)", 10, "normal", [118, 110, 98]); y += 6; }
+  if(X.sections){ T("Timed sections: " + X.sections.map((x, i) => `${i + 1}. ${x.title} ${x.min} min` + (x.breakMin ? ` + ${x.breakMin} min break` : "")).join(" · "), 9.5, "normal", [118, 110, 98]); y += 5;
+    T("Students see one section at a time and can't go back. A break starts by itself; the next section starts when it ends.", 9, "normal", [118, 110, 98]); y += 6; }
   if(X.mode !== "read"){ T("Students can't end the test before the time is up: only you can, with the teacher code.", 9.5, "normal", [118, 110, 98]); y += 6;
     if(X.timeMin){ T("At the end: 30 seconds to finish the sentence, then it ends and saves by itself. More time: \"Teacher: more time\" + the teacher code.", 9.5, "normal", [118, 110, 98]); y += 6; } }
   // green = can be shared, red = never: the words say it too (black-and-white printers, colour-blind readers)
