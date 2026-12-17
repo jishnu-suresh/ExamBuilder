@@ -3696,6 +3696,8 @@ html.redraw body{opacity:.999}
 /* 📡 live exam room */
 .live-box{margin:10px 0;padding:10px 14px;border:1.5px solid #C9D7EF;border-radius:12px;background:#EEF3FB}.live-box.ok{border-color:#B7DCC3;background:#EFF8F2}.live-box p{margin:0 0 8px}
 #bLive{font-size:.8em;margin-left:6px}#bLive.off{color:#B4452F;font-weight:600}
+.live-seat{margin:8px 0 0;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #DCE6D9}#stRoomRow{display:block;margin-top:8px}#stRoomRow input{display:block;margin-top:4px;max-width:240px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--blue,#1F4FB8);text-decoration:underline;cursor:pointer}
 
 </style>
 </head>
@@ -3716,6 +3718,8 @@ html.redraw body{opacity:.999}
     </ul>
     <div id="stLive" class="live-box hidden"><p id="stLiveMsg">📡 This test is handed in online. <b>Sign in with your school account</b> first.</p>
       <button type="button" class="btn primary" id="stLiveIn">Sign in with Microsoft</button><div class="err" id="stLiveErr"></div>
+      <div id="stSeat" class="live-seat hidden"></div>
+      <label class="hidden" id="stRoomRow">Room <span class="muted">— your teacher fills this in</span><input type="text" id="stRoom" maxlength="40" list="stRoomList" autocomplete="off"><datalist id="stRoomList"></datalist></label>
       <div class="row hidden" id="stLiveOffRow"><input type="password" id="stLiveOffCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stLiveOffGo">Start offline</button></div></div>
     <div id="stNew">
       <label for="stName">Your name</label><input type="text" id="stName" autocomplete="off" spellcheck="false">
@@ -5331,6 +5335,23 @@ function liveSigned(a){
   $("#stLiveIn").classList.add("hidden"); $("#stLiveOffRow").classList.add("hidden");
   const n = $("#stName"); if(n && !n.value.trim()) n.value = ST_LIVE.name;
   $("#stLive").classList.add("ok");
+  liveSeat();
+}
+// 🪑 today's seating plan (on the exam-room site): "Your room: Room 12 · seat A3", or a Room box for the invigilator
+async function liveSeat(){
+  const day = new Date().toLocaleDateString("en-CA"), K = s => { s = String(s || "").trim().toLowerCase(); return s.includes("@") ? s : s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
+  let plan = [];
+  try{ const t = await liveGet(`/drives/${EXAM.live.drive}/root:/_seating/${day}.json:/content`); plan = (t && JSON.parse(t).rows) || []; }catch(_){}
+  const me = plan.find(p => [K(ST_LIVE.id), K(ST_LIVE.name)].includes(K(p.who)));
+  if(me){ ST_LIVE.room = me.room; ST_LIVE.seat = me.seat || "";
+    $("#stSeat").innerHTML = `🪑 Your room: <b>${esc(me.room)}</b>${me.seat ? ` · seat <b>${esc(me.seat)}</b>` : ""}. <span class="muted">Wrong room? Tell your teacher before you start.</span>`; $("#stSeat").classList.remove("hidden"); $("#stRoomRow").classList.add("hidden"); return; }
+  $("#stSeat").classList.toggle("hidden", !plan.length);
+  if(plan.length) $("#stSeat").innerHTML = `🪑 You're not on today's seating plan: your teacher types the room below.`;
+  if(plan.length || !EXAM.live.room){ $("#stRoomList").innerHTML = [...new Set(plan.map(p => p.room))].map(r => `<option value="${esc(r)}">`).join(""); $("#stRoomRow").classList.remove("hidden"); if(!$("#stRoom").value) $("#stRoom").value = EXAM.live.room || ""; }
+}
+async function liveGet(path){
+  const t = await liveToken(), r = await fetch("https://graph.microsoft.com/v1.0" + path, { headers: { Authorization: "Bearer " + t } });
+  if(r.status === 404) return null; if(!r.ok) throw new Error("Graph " + r.status); return r.text();
 }
 let ST_LIVE = null, LIVE_OFF = false;
 $("#stLiveIn").onclick = async () => {
@@ -5359,7 +5380,7 @@ function liveFields(){
   return { ExamId: EXAM.examId, Title: (ST.name || "").slice(0, 200), StudentId: ST.live ? ST.live.id : "", Cls: ST.cls || "", Status: liveStatus(),
     Answered: qs.filter(it => isAnswered(it)).length, Questions: qs.length, Lefts: lefts, Section: typeof SECS === "function" && SECS() && ST.sec ? String(ST.sec.i + 1) + "/" + EXAM.sections.length : "",
     TimeLeft: EXAM.timeMin ? Math.max(0, Math.round(leftMs() / 1000)) : -1, Seen: new Date().toISOString(), Started: new Date(ST.startedAt).toISOString(),
-    Room: EXAM.live.room || "", Day: new Date(ST.startedAt).toLocaleDateString("en-CA"), ExamTitle: (EXAM.title || "").slice(0, 200) };
+    Room: (ST.live && ST.live.room) || EXAM.live.room || "", Seat: (ST.live && ST.live.seat) || "", Day: new Date(ST.startedAt).toLocaleDateString("en-CA"), ExamTitle: (EXAM.title || "").slice(0, 200) };
 }
 // every few seconds: a heartbeat every 30 s (at once when the status changes), the answers every 2 minutes and at the end
 async function liveBeat(force){
@@ -6961,7 +6982,7 @@ $("#stGo").onclick = async () => {
     }else{
       ST = { v: 1, examId: EXAM.examId, name, cls: $("#stClass").value.trim(), startedAt: now(), extraMin: 0, answers: {}, flags: {}, log: [], prefs: { size: 17, rate: 1, mathKb: true, accents: false }, ua: navigator.userAgent };
       logEv("started");
-      if(liveOn()){ if(ST_LIVE){ ST.live = Object.assign({}, ST_LIVE); logEv("signed in for the live exam room as " + ST_LIVE.id); } else logEv("started offline with the teacher code (live exam room)"); }
+      if(liveOn()){ if(ST_LIVE){ ST.live = Object.assign({}, ST_LIVE); if(!ST.live.room && $("#stRoom").value.trim()) ST.live.room = $("#stRoom").value.trim().slice(0, 40); logEv("signed in for the live exam room as " + ST_LIVE.id); } else logEv("started offline with the teacher code (live exam room)"); }
       if(SECS()){ secBegin(0); logEv("section 1 started"); }
       if(devOverride) logEv("started with the teacher code although the developer tools looked open");
       if(earlyOK && EXAM.opensAt) logEv("started early with the teacher code (opens " + new Date(EXAM.opensAt).toLocaleString() + ")");
