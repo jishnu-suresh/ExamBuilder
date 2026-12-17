@@ -20,12 +20,12 @@ async def main():
         f = os.path.join(OUT, "keys_exam.html"); await d.save_as(f); await c.close()
         sc, sp, serrs = await student(b, f)
         await sp.fill("#stName", "Leo"); await sp.fill("#stCode", "KEYS-2345"); await sp.click("#stGo"); await sp.wait_for_timeout(2500)
-        ta = sp.locator("#paper textarea").first; await ta.click()
+        ta = sp.locator("#paper .rt").first; await ta.click()
         await sp.keyboard.type("Hello World? (a+b)=2"); await sp.keyboard.press("Shift+A")
         await sp.keyboard.down("Alt"); await sp.keyboard.press("e"); await sp.keyboard.up("Alt")          # Option+E (accents on a Mac)
         await sp.keyboard.down("Control"); await sp.keyboard.down("Alt"); await sp.keyboard.press("2"); await sp.keyboard.up("Alt"); await sp.keyboard.up("Control")   # AltGr+2 on Windows
         await sp.wait_for_timeout(300)
-        ok("typing with Shift, Option and AltGr never locks", not await sp.is_visible("#scrLock") and (await ta.input_value()).startswith("Hello World? (a+b)=2A"), await ta.input_value())
+        ok("typing with Shift, Option and AltGr never locks", not await sp.is_visible("#scrLock") and (await ta.inner_text()).startswith("Hello World? (a+b)=2A"), await ta.inner_text())
         cases = [("Meta", "pressed Cmd" if sys.platform == "darwin" else "pressed the Windows key"), ("Meta+Space", None), ("Control+c", "pressed Ctrl + C"), ("Control+v", "pressed Ctrl + V"),
                  ("Control+z", "pressed Ctrl + Z"), ("Control+t", "pressed Ctrl + T"), ("Meta+Tab", None)]
         for keys, how in cases:
@@ -38,14 +38,14 @@ async def main():
         ok("the teacher code reopens the test each time", not await sp.is_visible("#scrLock"))
         # pasting, even into an answer, and copying out
         await ta.click()
-        r = await sp.evaluate("""() => { const t = document.querySelector('#paper textarea'); const before = t.value;
+        r = await sp.evaluate("""() => { const t = document.querySelector('#paper .rt'); const before = t.value;
           const dt = new DataTransfer(); dt.setData('text/plain', 'COPIED FROM THE WEB');
           const pe = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); t.dispatchEvent(pe);
           const ce = new ClipboardEvent('copy', { bubbles: true, cancelable: true }); t.dispatchEvent(ce);
           const de = new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }); t.dispatchEvent(de);
           return [pe.defaultPrevented, ce.defaultPrevented, de.defaultPrevented, t.value === before]; }""")
         ok("paste, copy and drop are switched off, even inside an answer", r == [True, True, True, True], r)
-        ok("the answer kept what was typed", (await ta.input_value()).startswith("Hello World"))
+        ok("the answer kept what was typed", (await ta.inner_text()).startswith("Hello World"))
         # the lock screen itself: the teacher can type the code; extra presses don't pile up locks
         await sp.keyboard.press("Meta"); await sp.wait_for_timeout(200); n = await sp.evaluate("ST.log.filter(l => l.kind === 'left').length")
         await sp.keyboard.press("Control+v"); await sp.wait_for_timeout(200)

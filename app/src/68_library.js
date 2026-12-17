@@ -17,6 +17,14 @@ function libFpText(items){
   });
   return parts.join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
+// a question's row in the list, from its file (🩺 the library check rebuilds lost rows with it)
+function libIxOf(E){
+  const t = E.tags || {}, items = E.items || [], first = items.find(x => x.type === "q") || items[0] || {};
+  return { id: E.id, grade: t.grade || "", subject: t.subject || "", discipline: t.discipline || "", course: t.course || "", unit: t.unit || "", topic: t.topic || "", standard: t.standard || "", type: t.type || "short",
+    difficulty: t.difficulty || "", dok: t.dok || "", author: E.author || { id: "", name: "" }, status: E.status || "pending", releaseAt: E.releaseAt || null, createdAt: E.createdAt || new Date().toISOString(),
+    fp: E.fp || libFingerprint(items), usedIn: E.usedIn || 0, variantOf: E.variantOf || null, reviewedBy: E.reviewedBy || "", reviewedAt: E.reviewedAt || null, note: E.note || "", reports: (E.reports || []).length,
+    n: items.filter(x => x.type === "q").length || 1, pic: items.some(x => x.img || x.pics), preview: String((t.type === "group" ? items[0] : first).text || "").replace(/\s+/g, " ").slice(0, 220), words: libFpText(items).slice(0, 400) };
+}
 function libFingerprint(items){
   const t = libFpText(items), b = new TextEncoder().encode(t); let h = 0x811c9dc5;
   for(const x of b){ h ^= x; h = Math.imul(h, 0x01000193) >>> 0; }
@@ -162,6 +170,11 @@ if(LIB) (() => {
       async saveSettings(d, msg){ await commit(async () => ({ "settings.json": d }), msg || `Library settings: reviewers updated by ${ME.name}`); },
       async broken(){ return false; },
       async prefetchFps(){},
+      async health(){ const ix = (await read("index.json")) || { items: [] }; const live = ix.items.filter(x => x.status !== "removed"); const lost = [];
+        for(const x of live){ const E = await read("q/" + x.id + ".json").catch(() => null); if(!E) lost.push(Object.assign({}, x, { why: "missing" })); }
+        return { rows: live.length, files: live.length - lost.length, lost, orphans: [] }; },
+      async restoreRow(){ throw new Error("Not needed in the test library."); },
+      async hideList(){ return true; },
       async saveCurriculum(cur){ await commit(async () => ({ "curriculum.json": cur }), `Library: ${ME.name} updates courses, units and topics (v${cur.v || "?"})`); },
       async release(at){
         let n = 0;
@@ -355,10 +368,28 @@ if(LIB) (() => {
         forget();
       },
       async broken(id){ try{ await getJSON("q/" + id + ".json"); return false; }catch(e){ return !!e.empty; } },
+      /* 🩺 compares every list row with the question files: rows whose file is gone or empty, files whose row is gone */
+      async health(){
+        await ids(); const all = [], files = {};
+        for(const st of ["pending", "approved", "returned", "hidden", "removed"]){
+          let url = `/sites/${site}/lists/${list}/items?$expand=fields($select=${SEL})&$filter=${encodeURIComponent(any("Status", [st]))}&$top=200`;
+          for(let k = 0; url && k < 500; k++){ const r = await g(url); (r.value || []).forEach(x => all.push(fromRow(x))); url = r["@odata.nextLink"] || null; }
+        }
+        let url = `/sites/${site}/drive/root:/${encodeURIComponent(FOLDER)}/q:/children?$select=name,size&$top=999`;
+        for(let k = 0; url && k < 500; k++){ const r = await g(url, { allow404: true }); if(!r) break; (r.value || []).forEach(f => { files[f.name.replace(/\.json$/, "")] = f.size || 0; }); url = r["@odata.nextLink"] || null; }
+        const rows = all.filter(x => x.status !== "removed");
+        return { rows: rows.length, files: Object.keys(files).length,
+          lost: rows.filter(x => !files[x.id]).map(x => Object.assign(x, { why: x.id in files ? "empty" : "missing" })),
+          orphans: Object.keys(files).filter(id => files[id] > 0 && !all.some(x => x.id === id)) };
+      },
+      async restoreRow(id){ const E = await getJSON("q/" + id + ".json"); if(!E) throw new Error("The file is gone too."); E.id = E.id || id;
+        const r = await g(`/sites/${site}/lists/${list}/items`, { method: "POST", body: { fields: toFields(libIxOf(E)) } }); if(r && r.id) ITEM[id] = r.id; forget(); },
+      // the list out of SharePoint's menus (Site contents still shows it to owners)
+      async hideList(){ await ids(); try{ await g(`/sites/${site}/lists/${list}`, { method: "PATCH", body: { list: { hidden: true } } }); return true; }catch(e){ return false; } },
       async update(id, fn){
         let E, empty = false;
         try{ E = await getJSON("q/" + id + ".json"); }catch(e){ if(!e.empty) throw e; empty = true; }
-        if(!E && !empty) throw new Error("This question is no longer in the library.");
+        if(!E) empty = true;   // its file is gone (deleted in SharePoint): only the list row can change
         if(empty) E = { id, status: "pending", reports: [], items: [] };   // only the list row can change
         fn(E); E.updatedAt = new Date().toISOString();
         if(empty && E.status === "approved") throw new Error(EMPTY);
@@ -1526,6 +1557,27 @@ if(LIB) (() => {
     try{ await BACK.saveCurriculum(+LATEST.v > +CUR.v ? LATEST : CUR); loading = null; await loadAll(true); drawCurCard(); toast("🔄 Courses, units and topics updated.", 5000); }
     catch(e){ toast("⚠️ Update stopped: " + e.message, 8000); b.disabled = false; b.textContent = "Update units and topics"; }
   };
+  // 🩺 the library check (admin)
+  $("#libSetHealthGo").onclick = async () => {
+    const b = $("#libSetHealthGo"), out = $("#libSetHealth"); b.disabled = true; b.textContent = "Checking…"; out.innerHTML = "";
+    try{
+      const hid = await BACK.hideList(), H = await BACK.health();
+      const L = H.lost, O = H.orphans;
+      out.innerHTML = `<div class="lib-ck ${L.length || O.length ? "warn" : "ok"}">${H.rows} questions in the list, ${H.files} question files.${!L.length && !O.length ? " ✓ Everything matches." : ""}${MODE === "sharepoint" ? (hid ? " The list is hidden from SharePoint's menus." : " (BEE couldn't hide the list from SharePoint's menus.)") : ""}</div>`
+        + (O.length ? `<div class="lib-ck warn">${O.length} question file${O.length === 1 ? " has" : "s have"} lost ${O.length === 1 ? "its" : "their"} row in the list (someone deleted it in SharePoint). <button type="button" class="btn sm primary" id="libSetHealthFix">Restore ${O.length === 1 ? "it" : "them"}</button></div>` : "")
+        + L.map(x => `<div class="lib-ck block" data-hid="${esc(x.id)}">⚠️ <b>${esc(x.preview.slice(0, 80))}</b> <span class="hint">(${esc(x.author && x.author.name || "?")}, ${esc(x.status)})</span>: its content is ${x.why === "empty" ? "empty (it didn't save)" : "gone (deleted in SharePoint)"}.${x.status === "returned" ? ` Already sent back: waiting for the author to share it again.` : ` <button type="button" class="btn sm" data-hact="backgo">Send back to the author</button>`}<button type="button" class="btn sm danger" data-hact="remove">Remove</button></div>`).join("");
+      const fx = $("#libSetHealthFix"); if(fx) fx.onclick = async () => { fx.disabled = true; let n = 0; for(const id of O){ try{ await BACK.restoreRow(id); n++; }catch(e){ console.warn(e); } } toast(`🩺 ${n} question${n === 1 ? "" : "s"} back in the library.`, 5000); $("#libSetHealthGo").click(); };
+    }catch(e){ out.innerHTML = `<div class="lib-ck block">⚠️ ${esc(e.message)}</div>`; }
+    finally{ b.disabled = false; b.textContent = "🩺 Check the library"; }
+  };
+  $("#libSetHealth").addEventListener("click", async e => {
+    const a = e.target.closest("[data-hact]"); if(!a) return; const row = a.closest("[data-hid]"), id = row.dataset.hid, act = a.dataset.hact;
+    if(act === "remove" && !confirm("Remove this question from the library?")) return;
+    a.disabled = true;
+    try{ await updateEntry(id, E => { if(act === "remove") E.status = "removed"; else { E.status = "returned"; E.note = "Its content was lost in the library: please share it again from your exam."; } E.reviewedBy = ME.name; E.reviewedAt = new Date().toISOString(); });
+      row.remove(); toast(act === "remove" ? "Removed." : "Sent back: the author can share it again.", 4000); }
+    catch(err){ toast("⚠️ " + err.message, 6000); a.disabled = false; }
+  });
   function drawSettings(){
     drawCurCard();
     const subj = {}; (CUR.grades || []).forEach(g => g.courses.forEach(c => { (subj[c.subject] = subj[c.subject] || new Set()).add(gradeNum(g.grade)); }));

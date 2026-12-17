@@ -8,6 +8,9 @@ from tstudent import make_student_file, student
 from playwright.async_api import async_playwright
 os.makedirs(OUT, exist_ok=True)
 res = []
+SEL = """(el, [a, b]) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, pos = 0, r = document.createRange(), sa = null;
+  while((n = w.nextNode())){ const L = n.data.length; if(sa === null && a <= pos + L){ r.setStart(n, a - pos); sa = 1; } if(b <= pos + L){ r.setEnd(n, b - pos); break; } pos += L; }
+  if(sa === null){ r.selectNodeContents(el); r.collapse(false); } el.focus(); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }"""
 def ok(name, cond, info=""):
     res.append(bool(cond)); print(("PASS " if cond else "FAIL ") + name + ("" if cond else f"   → {info}"))
 async def main():
@@ -18,23 +21,23 @@ async def main():
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); openStudentDialog()"); await pg.wait_for_timeout(300)
         ok("the Computer version window offers the option, on by default", await pg.is_checked("#stuClip"))
         sc, sp, se = await student(b, f)
-        await sp.fill("#stName", "Lit Student"); await sp.fill("#stCode", "CLIP-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea"); await sp.wait_for_timeout(500)
+        await sp.fill("#stName", "Lit Student"); await sp.fill("#stCode", "CLIP-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt"); await sp.wait_for_timeout(500)
         ok("the student sees ✂ Cut, ⧉ Copy and 📋 Paste (Paste waits until something is copied)", all([await sp.is_visible(s) for s in ("#bCut", "#bCopy", "#bPaste")]) and await sp.is_disabled("#bPaste"))
-        t = sp.locator("#paper textarea")
+        t = sp.locator("#paper .rt")
         await t.nth(0).click(); await sp.keyboard.type("The quick brown fox")
-        await t.nth(0).evaluate("el => el.setSelectionRange(4, 10)")
+        await t.nth(0).evaluate(SEL, [4, 10])
         await sp.click("#bCut"); await sp.wait_for_timeout(200)
-        ok("✂ Cut takes the selected words out of the answer", await t.nth(0).input_value() == "The brown fox", await t.nth(0).input_value())
-        await t.nth(1).click(); await sp.keyboard.type("A dog"); await t.nth(1).evaluate("el => el.setSelectionRange(2, 2)")
+        ok("✂ Cut takes the selected words out of the answer", await t.nth(0).inner_text() == "The brown fox", await t.nth(0).inner_text())
+        await t.nth(1).click(); await sp.keyboard.type("A dog"); await t.nth(1).evaluate(SEL, [2, 2])
         await sp.click("#bPaste"); await sp.wait_for_timeout(200)
-        ok("📋 Paste puts them where the cursor is, in another answer", await t.nth(1).input_value() == "A quick dog", await t.nth(1).input_value())
-        await t.nth(1).evaluate("el => el.setSelectionRange(2, 7)"); await sp.click("#bCopy"); await t.nth(0).click(); await t.nth(0).press("End"); await sp.click("#bPaste"); await sp.wait_for_timeout(200)
-        ok("⧉ Copy leaves the answer as it was, and pastes elsewhere", await t.nth(1).input_value() == "A quick dog" and await t.nth(0).input_value() == "The brown foxquick", [await t.nth(0).input_value(), await t.nth(1).input_value()])
+        ok("📋 Paste puts them where the cursor is, in another answer", await t.nth(1).inner_text() == "A quick dog", await t.nth(1).inner_text())
+        await t.nth(1).evaluate(SEL, [2, 7]); await sp.click("#bCopy"); await t.nth(0).click(); await t.nth(0).evaluate(SEL, [99, 99]); await sp.click("#bPaste"); await sp.wait_for_timeout(200)
+        ok("⧉ Copy leaves the answer as it was, and pastes elsewhere", await t.nth(1).inner_text() == "A quick dog" and await t.nth(0).inner_text() == "The brown foxquick", [await t.nth(0).inner_text(), await t.nth(1).inner_text()])
         # quoting the paper: select words in a question, copy, paste into an answer
         q = await sp.evaluate("""(() => { const el = [...document.querySelectorAll('#paper .rich')].find(e => e.textContent.trim().split(/\\s+/).length > 3); const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim().length > 8 ? 1 : 2 }); const n = w.nextNode();
             const r = document.createRange(); r.setStart(n, 0); r.setEnd(n, 8); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return r.toString(); })()""")
         await sp.wait_for_timeout(150); await sp.click("#bCopy"); await t.nth(2).click(); await sp.click("#bPaste"); await sp.wait_for_timeout(200)
-        ok("words selected in a question can be copied into an answer (to quote it)", await t.nth(2).input_value() == q.strip(), [q, await t.nth(2).input_value()])
+        ok("words selected in a question can be copied into an answer (to quote it)", await t.nth(2).inner_text() == q.strip(), [q, await t.nth(2).inner_text()])
         # the highlighter may clear the selection right away: Copy still has the words
         await sp.click("#bHigh") if await sp.is_visible("#bHigh") else None
         await sp.evaluate("""(() => { const el = [...document.querySelectorAll('#paper .rich')].filter(e => e.textContent.trim().split(/\\s+/).length > 3)[1]; const n = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim().length > 8 ? 1 : 2 }).nextNode();
@@ -52,7 +55,7 @@ async def main():
         from tstudent import export_student
         d2, _ = await export_student(pg); f2 = os.path.join(OUT, "clip_off.html"); await d2.save_as(f2)
         sc, sp, se2 = await student(b, f2)
-        await sp.fill("#stName", "No Clip"); await sp.fill("#stCode", "CLOF-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
+        await sp.fill("#stName", "No Clip"); await sp.fill("#stCode", "CLOF-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
         ok("switched off: no cut, copy or paste buttons", not any([await sp.is_visible(s) for s in ("#bCut", "#bCopy", "#bPaste")]))
         await sc.close()
         ok("no script errors", not (e0 or se or se2), [e0, se, se2])

@@ -13,7 +13,7 @@
     <ul class="rules" id="stRules">
       <li>Your answers save themselves on this computer every few seconds.</li>
       <li>Stay on this screen. <b>If you leave it, the test locks</b> with a sound and only your teacher can open it again.</li>
-      <li>When you have finished, press <b>End the test</b>. Give the answers file to your teacher.</li>
+      <li>When you have finished, check your answers and raise your hand: <b>your teacher ends the test</b> (it ends by itself when the time is up). Give the answers file to your teacher.</li>
     </ul>
     <div id="stNew">
       <label for="stName">Your name</label><input type="text" id="stName" autocomplete="off" spellcheck="false">
@@ -23,7 +23,9 @@
     <div class="preview-warn hidden" id="stPreview" role="alert"><b>⚠ This file is open in a preview, not in a web browser.</b> Answers can't be saved here. Open the file in a web browser (Chrome, Edge, Firefox or Safari) on a computer, or ask your teacher.</div>
     <label for="stCode">Start code <span class="muted">— your teacher types this</span></label>
     <input type="password" id="stCode" class="code" autocomplete="off" spellcheck="false" placeholder="••••-••••">
+    <div class="open-wait hidden" id="stOpenWait" role="status" aria-live="polite"></div>
     <div class="err" id="stErr"></div>
+    <div class="row hidden" id="stEarlyRow"><input type="password" id="stEarlyCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stEarlyGo">Start early</button></div>
     <div class="row hidden" id="stDevRow"><input type="password" id="stDevCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stDevGo">Start anyway</button></div>
     <div class="row">
       <button class="btn primary big" id="stGo">Start the test</button>
@@ -112,10 +114,11 @@
 
 <!-- end the test? -->
 <div class="modal hidden" id="mEnd"><div class="box">
-  <h2>Are you sure you want to end the test?</h2>
+  <h2>Check your answers first</h2>
   <div id="endInfo"></div>
-  <p><b>After this you can't change your answers.</b></p>
-  <div class="row"><button class="btn" data-close>← Back to the test</button><span style="flex:1"></span><button class="btn danger" id="endGo">Yes, end the test</button></div>
+  <p>Go back and check every question. <b>Only your teacher can end the test before the time is up:</b> when you have really finished, raise your hand.</p>
+  <div class="end-teacher"><label for="endCode">Teacher code</label><input id="endCode" type="password" autocomplete="off" inputmode="text" placeholder="Your teacher types it"><span class="err" id="endErr" role="alert"></span></div>
+  <div class="row"><button class="btn primary" data-close id="endBack">← Back to the test</button><span style="flex:1"></span><button class="btn danger" id="endGo">End the test (teacher)</button></div>
 </div></div>
 
 <!-- finish (read-aloud version) -->

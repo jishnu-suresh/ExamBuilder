@@ -41,7 +41,7 @@ function addBlock(aid, b, focus){
   const node = el && el.children[k];
   if(focus && node){
     if(b.t === "draw") openPad(aid, b);
-    else { const f = node.querySelector("textarea, math-field"); if(f) setTimeout(() => f.focus(), 30); }
+    else { const f = node.querySelector(".rt, textarea, math-field"); if(f) setTimeout(() => f.focus(), 30); }
   }
 }
 function blockEl(aid, b, i, spec){
@@ -54,14 +54,25 @@ function blockEl(aid, b, i, spec){
     changed(); renderArea(aid); renderNav();
   };
   if(b.t === "text"){
-    const ta = document.createElement("textarea");
-    ta.value = b.v || ""; ta.rows = Math.max(2, Math.min(8, +spec.lines || 3));
-    ["spellcheck", "autocorrect", "autocomplete", "autocapitalize"].forEach(a => ta.setAttribute(a, "off")); ta.spellcheck = false;
-    ta.setAttribute("data-gramm", "false"); ta.setAttribute("aria-label", "Your answer");
-    const grow = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
-    ta.addEventListener("input", () => { b.v = ta.value; grow(); changed(); if(!ta.dataset.counted){ ta.dataset.counted = 1; renderNav(); } });
-    ta.addEventListener("blur", () => { ta.dataset.counted = ""; renderNav(); });
-    d.appendChild(ta); requestAnimationFrame(grow);
+    // ✍️ a formatted answer box (like AP Classroom): bold, italic, underline, undo/redo, cut/copy/paste inside the test.
+    // b.v keeps the plain text (marking, older files); b.r the formatting: paragraphs of runs { s, b, i, u }
+    const bar = document.createElement("div"); bar.className = "rt-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Formatting");
+    bar.innerHTML = `<button type="button" data-rt="bold" aria-label="Bold" title="Bold"><b>B</b></button><button type="button" data-rt="italic" aria-label="Italic" title="Italic"><i>I</i></button><button type="button" data-rt="underline" aria-label="Underline" title="Underline"><u>U</u></button>`
+      + `<span class="sep"></span><button type="button" data-rt="undo" aria-label="Undo" title="Undo">↶</button><button type="button" data-rt="redo" aria-label="Redo" title="Redo">↷</button>`
+      + `<span class="sep"></span><button type="button" data-rt="cut" title="Cut the selected words">✂ Cut</button><button type="button" data-rt="copy" title="Copy the selected words (inside the test)">⧉ Copy</button><button type="button" data-rt="paste" title="Paste words you cut or copied in this test">📋 Paste</button>`;
+    const ed = document.createElement("div"); ed.className = "rt"; ed.contentEditable = "true";
+    ["spellcheck", "autocorrect", "autocomplete", "autocapitalize"].forEach(a => ed.setAttribute(a, "off")); ed.spellcheck = false;
+    ed.setAttribute("data-gramm", "false"); ed.setAttribute("role", "textbox"); ed.setAttribute("aria-multiline", "true"); ed.setAttribute("aria-label", "Your answer");
+    ed.style.minHeight = (Math.max(2, Math.min(8, +spec.lines || 3)) * 1.55 + 1.1) + "em";
+    ed.innerHTML = rtHTML(b);
+    const sync = () => { const P = rtRuns(ed); b.r = P.some(p => p.some(r => r.b || r.i || r.u)) ? P : undefined; b.v = P.map(p => p.map(r => r.s).join("")).join("\n"); };
+    ed.addEventListener("input", () => { sync(); changed(); if(!ed.dataset.counted){ ed.dataset.counted = 1; renderNav(); } rtState(bar); });
+    ed.addEventListener("blur", () => { ed.dataset.counted = ""; renderNav(); });
+    ed.addEventListener("keyup", () => rtState(bar)); ed.addEventListener("mouseup", () => rtState(bar));
+    bar.addEventListener("pointerdown", e => { if(e.target.closest("button")) e.preventDefault(); });   // the answer keeps the cursor and the selection
+    bar.addEventListener("mousedown", e => { if(e.target.closest("button")) e.preventDefault(); });
+    bar.addEventListener("click", e => { const k = e.target.closest("[data-rt]"); if(!k || !ST || ST.endedAt) return; rtDo(ed, k.dataset.rt); rtState(bar); });
+    d.appendChild(bar); d.appendChild(ed);
   }else if(b.t === "math"){
     const k = document.createElement("span"); k.className = "kind"; k.textContent = "maths"; d.appendChild(k);
     const mf = document.createElement("math-field");
@@ -89,6 +100,50 @@ function blockEl(aid, b, i, spec){
   if(!(areaBlocks(aid, true).length === 1 && b.t === "text")) d.appendChild(rm);
   return d;
 }
+
+/* ---- the formatted answer box ---- */
+const rtEsc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function rtHTML(b){
+  const P = b.r || String(b.v || "").split("\n").map(s => s ? [{ s }] : []);
+  return P.map(p => "<div>" + (p.length ? p.map(r => { let h = rtEsc(r.s); if(r.u) h = "<u>" + h + "</u>"; if(r.i) h = "<i>" + h + "</i>"; if(r.b) h = "<b>" + h + "</b>"; return h; }).join("") : "<br>") + "</div>").join("") || "<div><br></div>";
+}
+// the box's content → paragraphs of runs (whatever tags the browser used for bold/italic/underline and for new lines)
+function rtRuns(root){
+  const out = [[]]; let need = false;
+  const isBlock = n => /^(DIV|P|LI|UL|OL|BLOCKQUOTE|H[1-6])$/.test(n.nodeName);
+  const fmt = n => { const f = { b: false, i: false, u: false };
+    for(let e = n.parentElement; e && e !== root; e = e.parentElement){ const t = e.tagName, st = e.style;
+      if(t === "B" || t === "STRONG") f.b = true; if(t === "I" || t === "EM") f.i = true; if(t === "U") f.u = true;
+      if(st){ if(st.fontWeight === "bold" || +st.fontWeight >= 600) f.b = true; if(st.fontStyle === "italic") f.i = true; if(/underline/.test(st.textDecoration || st.textDecorationLine || "")) f.u = true; } }
+    return f; };
+  const add = n => { const s = n.data.replace(/\u00a0/g, " ").replace(/\u200b/g, ""); if(!s) return; const f = fmt(n), P = out[out.length - 1], L = P[P.length - 1];
+    if(L && L.b === f.b && L.i === f.i && L.u === f.u) L.s += s; else P.push(Object.assign({ s }, f)); };
+  const walk = n => { for(const c of n.childNodes){
+    if(c.nodeType === 3){ if(need){ out.push([]); need = false; } add(c); }
+    else if(c.nodeName === "BR"){ if(need){ out.push([]); need = false; } const last = c === c.parentNode.lastChild && (c.parentNode === root || isBlock(c.parentNode)); if(!last) out.push([]); }
+    else if(isBlock(c)){ if(out[out.length - 1].length || need) out.push([]); need = false; walk(c); need = true; }
+    else if(c.nodeType === 1) walk(c);
+  } };
+  walk(root);
+  while(out.length > 1 && !out[out.length - 1].length) out.pop();
+  return out.map(p => p.map(r => { const o = { s: r.s }; if(r.b) o.b = 1; if(r.i) o.i = 1; if(r.u) o.u = 1; return o; }));
+}
+let rtLast = null, rtRange = null;   // the box being written in, and its selection (the toolbar buttons never take the focus)
+document.addEventListener("selectionchange", () => { const s = getSelection(); if(!s || !s.rangeCount) return; const a = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement); const ed = a && a.closest && a.closest(".rt"); if(ed){ rtLast = ed; rtRange = s.getRangeAt(0).cloneRange(); } });
+function rtFocus(ed){ ed.focus(); if(rtLast === ed && rtRange){ const s = getSelection(); s.removeAllRanges(); s.addRange(rtRange); } }
+function rtDo(ed, cmd){
+  rtFocus(ed);
+  if(cmd === "copy" || cmd === "cut"){
+    const t = getSelection().toString(); if(!t.trim()) return toast("Select some words in your answer first.");
+    CLIP.text = t; CLIP.from = "answer"; if(cmd === "cut") document.execCommand("delete");
+    ST.clipN = (ST.clipN || 0) + 1; if(ST.clipN === 1) logEv("used cut, copy and paste");
+    toast((cmd === "cut" ? "✂ Cut" : "⧉ Copied") + ": “" + t.slice(0, 50) + (t.length > 50 ? "…" : "") + "”. Click where it should go, then 📋 Paste.", 3500); try{ clipUI(); }catch(_){} return;
+  }
+  if(cmd === "paste"){ if(!CLIP.text) return toast("Cut or copy some words in this test first."); document.execCommand("insertText", false, CLIP.text); return; }
+  try{ document.execCommand("styleWithCSS", false, false); }catch(_){}
+  document.execCommand(cmd);
+}
+function rtState(bar){ ["bold", "italic", "underline"].forEach(c => { const b = bar.querySelector(`[data-rt="${c}"]`); let on = false; try{ on = document.queryCommandState(c); }catch(_){} if(b){ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } }); }
 
 /* ✕ Close keyboard: a button on the top edge of the maths keyboard, whatever tab is showing */
 function kbCloseButton(){

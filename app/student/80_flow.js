@@ -78,7 +78,27 @@ async function boot(){
   if(run && !run.ended && !READ_ONLY()) setResume(run, "this computer");
   if(run && !run.ended && READ_ONLY()) RESUME = Object.assign(run, { where: "this computer" });
   show("#scrStart"); setTimeout(() => (RESUME ? $("#stCode") : $("#stName")).focus(), 60);
+  openWait();
 }
+/* ⏰ the teacher's opening time: before it, the test can't start (the teacher code can start it early). A test already started carries on. */
+let earlyOK = false, openT = null;
+const notYet = () => !!EXAM.opensAt && Date.now() < EXAM.opensAt && !earlyOK && !RESUME;
+function openWait(){
+  clearInterval(openT); const box = $("#stOpenWait");
+  const tick = () => {
+    if(!notYet()){ box.classList.add("hidden"); $("#stEarlyRow").classList.add("hidden"); clearInterval(openT); return; }
+    const d = new Date(EXAM.opensAt), ms = EXAM.opensAt - Date.now(), m = Math.ceil(ms / 60000);
+    const when = d.toLocaleString([], { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    box.innerHTML = `⏰ This test opens on <b>${esc(when)}</b> <span class="muted">(${m > 90 ? Math.round(m / 60) + " hours" : m + " min"} from now)</span>.`;
+    box.classList.remove("hidden");
+  };
+  tick(); if(EXAM.opensAt) openT = setInterval(tick, 15000);
+}
+$("#stEarlyGo").onclick = async () => {
+  if(!(await teacherOK($("#stEarlyCode").value))){ $("#stErr").textContent = "That's not the teacher code."; return; }
+  earlyOK = true; $("#stEarlyRow").classList.add("hidden"); $("#stErr").textContent = ""; openWait(); toast("OK — now press Start the test.", 4000); $("#stGo").focus();
+};
+$("#stEarlyCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#stEarlyGo").click(); });
 function setResume(run, where){
   RESUME = run; RESUME.where = where;
   $("#stNew").classList.add("hidden"); $("#stResume").classList.remove("hidden"); $("#stResName").textContent = run.name || "";
@@ -105,6 +125,8 @@ $("#stDevGo").onclick = async () => {
 $("#stDevCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#stDevGo").click(); });
 $("#stGo").onclick = async () => {
   const err = $("#stErr"); err.textContent = "";
+  if(notYet()){ err.textContent = "It's not time yet: the test opens at " + new Date(EXAM.opensAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". Your teacher can type the teacher code to start earlier.";
+    $("#stEarlyRow").classList.remove("hidden"); return; }
   if(!devOK && devtoolsLikely()){
     err.textContent = "The browser's developer tools look open (F12). Close them, then press Start again. If they aren't open (for example the page is zoomed), the teacher can type the teacher code to start anyway.";
     $("#stDevRow").classList.remove("hidden"); return;
@@ -142,6 +164,7 @@ $("#stGo").onclick = async () => {
       ST = { v: 1, examId: EXAM.examId, name, cls: $("#stClass").value.trim(), startedAt: now(), extraMin: 0, answers: {}, flags: {}, log: [], prefs: { size: 17, rate: 1, mathKb: true, accents: false }, ua: navigator.userAgent };
       logEv("started");
       if(devOverride) logEv("started with the teacher code although the developer tools looked open");
+      if(earlyOK && EXAM.opensAt) logEv("started early with the teacher code (opens " + new Date(EXAM.opensAt).toLocaleString() + ")");
     }
     startExam();
   }catch(e){
@@ -219,9 +242,17 @@ $("#bEnd").onclick = () => {
   $("#endInfo").innerHTML = (miss.length ? `<p>You haven't answered <b>${miss.length}</b> question${miss.length === 1 ? "" : "s"}:</p><div class="list-miss">${miss.map(it => `<a href="#q-${it.id}" data-close>${esc(it.no || "•")}</a>`).join("")}</div>` : "<p>✓ You have answered every question.</p>") +
     (fl.length ? `<p>🚩 You wanted to come back to:</p><div class="list-miss">${fl.map(it => `<a class="f" href="#q-${it.id}" data-close>${esc(it.no || "•")}</a>`).join("")}</div>` : "") +
     (EXAM.timeMin && leftMs() > 0 ? `<p class="muted">You still have ${dur(leftMs())} left.</p>` : "");
-  openM("#mEnd");
+  $("#endCode").value = ""; $("#endErr").textContent = "";
+  openM("#mEnd"); setTimeout(() => $("#endBack").focus(), 50);
 };
-$("#endGo").onclick = () => { closeM("#mEnd"); endTest("student"); };
+// ending before the time is up: only with the teacher code (the student goes back to the paper otherwise)
+$("#endGo").onclick = async () => {
+  const c = $("#endCode").value.trim();
+  if(!c){ $("#endErr").textContent = "Ask your teacher: only they can end the test early."; $("#endCode").focus(); return; }
+  if(!(await teacherOK(c))){ $("#endErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
+  closeM("#mEnd"); logEv("ended early by the teacher (student asked)"); endTest("teacher");
+};
+$("#endCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#endGo").click(); });
 $("#bFinish").onclick = () => openM("#mFinish");
 $("#finGo").onclick = () => { closeM("#mFinish"); finishReading("student"); };
 async function finishReading(by){

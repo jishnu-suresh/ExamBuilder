@@ -772,9 +772,13 @@ function buildPDF(opt){
       const rule = (yy, H) => { doc.setDrawColor(...RULE); doc.setLineWidth(.22); doc.line(x0, yy + H, x1, yy + H); };
       for(const b of bl){
         if(b.t === "text"){
-          String(b.v).replace(/\s+$/, "").split("\n").forEach(par => {
+          // ✍️ formatted answers (bold, italic, underline) keep their formatting; plain ones are one run per line
+          const P = Array.isArray(b.r) ? b.r : String(b.v).replace(/\s+$/, "").split("\n").map(par => par ? [{ s: par }] : []);
+          while(P.length && !P[P.length - 1].some(r => String(r.s || "").trim())) P.pop();
+          P.forEach(runs => {
+            const par = runs.map(r => r.s).join("");
             if(!par.trim()){ out.push({ h: ANS, draw: yy => rule(yy, ANS) }); return; }
-            layoutPara({ type: "para", runs: [{ t: "text", s: par, c: "#1F4FB8" }], ind: 0, scale: 1, align: "left" }, W - 2).forEach(l => {
+            layoutPara({ type: "para", runs: runs.map(r => ({ t: "text", s: r.s, b: !!r.b, i: !!r.i, u: !!r.u, c: "#1F4FB8" })), ind: 0, scale: 1, align: "left" }, W - 2).forEach(l => {
               const H = Math.max(ANS, l.h);
               out.push({ h: H, draw: yy => { rule(yy, H); font(SANS, "normal", fs, BLUE); l.draw(x0 + 1, yy + H - 1.7 - (l.asc || TASC)); } });
             });

@@ -46,7 +46,7 @@ async def main():
         ok("no script errors", not serrs, serrs)
         # the teacher's answers PDF says the clock was set back
         await sp.click("#bEnd"); await sp.wait_for_timeout(300)
-        async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "LOCK-2468"); await sp.click("#endGo")
         af = os.path.join(OUT, "clock.bee-answers"); await (await dl.value).save_as(af); await sc.close()
         async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")
         await (await fc.value).set_files(af); await pg.wait_for_selector("[data-anspdf]"); await pg.wait_for_timeout(1500)

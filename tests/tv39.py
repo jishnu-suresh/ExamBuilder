@@ -34,7 +34,7 @@ async def main():
                 ok("the page can't be pulled or swiped (overscroll off)", await sp.evaluate("getComputedStyle(document.documentElement).overscrollBehaviorX") == "none")
                 await sp.evaluate(SHARE)
             await sp.click("#bEnd"); await sp.wait_for_timeout(200)
-            async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
+            async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
             a = await dl.value; fn = os.path.join(OUT, a.suggested_filename); await a.save_as(fn)
             await sp.wait_for_selector("#scrEnded:not(.hidden)")
             if share:

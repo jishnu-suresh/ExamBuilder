@@ -209,6 +209,7 @@ async function openStudentDialog(){
   if(!S.items.some(it => it.type === "q")){ toast("Add some questions first."); return; }
   if(!(window.crypto && crypto.subtle)){ toast("This browser can't make sealed files. Please use Chrome, Edge, Firefox or Safari."); return; }
   $("#stuForm").classList.remove("hidden"); $("#stuDone").classList.add("hidden");
+  $("#stuOpen").value = S.d.stuOpen && new Date(S.d.stuOpen) > new Date() ? S.d.stuOpen : "";   // an opening time already past is cleared
   $("#stuMin").value = parseDur(S.d.duration) || 60; $("#stuExtra").value = "0"; $("#stuNoTime").checked = false; $("#stuVer").value = ""; $("#stuCalc").value = "";   // the calculator starts at None each time: the teacher chooses it for this exam
   setCodeMode(dayCodes() ? "day" : "new");      // today's agreed codes, if there are any, else new ones
   stuTotal(); keyRow(); stuModeUI(); openModal("#stuModal");
@@ -352,6 +353,7 @@ $("#stuGo").onclick = async () => {
     const EXAM = {
       bee: "student-exam", v: 1, examId: BC.b64e(BC.rnd(12)).replace(/[+/=]/g, "x"), title: S.d.title || "Exam", subject: S.d.subject || "", version: ver,
       nq, total: total ? fmt(total) : "", timeMin: noTime ? 0 : Math.round(base * (1 + extraPct / 100)), baseMin: base, extraPct,
+      opensAt: $("#stuOpen").value ? +new Date($("#stuOpen").value) : 0,   // ⏰ can't start before this (the teacher code can)
       acc: { overlay: $("#accOverlay").checked, ruler: $("#accRuler").checked, spacing: $("#accSpacing").checked, highlight: $("#accHigh").checked, breaks: $("#accBreaks").checked, clock: $("#accClock").value },
       mode, accent, readAloud: mode === "read" || $("#stuRead").checked, drawing: mode !== "read" && $("#stuDraw").checked, clip: mode !== "read" && $("#stuClip").checked, calc: $("#stuCalc").value || "", lang: S.d.lang || "en",
       kid: key.kid, pub: key.pub, salt, iter, paper: await BC.lock(await BC.codeKey(code, salt, iter), paper),
@@ -361,7 +363,8 @@ $("#stuGo").onclick = async () => {
     const tpl = await playerTemplate();
     const html = tpl.replace("/*__EXAM" + "__*/null", () => JSON.stringify(EXAM).replace(/<\//g, "<\\/").replace(/<!--/g, "<\\!--"));
     const name = fileStem(examStem(S.d), ver && "Version " + ver, mode === "read" ? "read-aloud" : "computer version") + ".html";
-    lastExport = { mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", stem: examStem(S.d), ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
+    S.d.stuOpen = $("#stuOpen").value || ""; changed();
+    lastExport = { opensAt: EXAM.opensAt, mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", stem: examStem(S.d), ver, base, extraPct, timeMin: EXAM.timeMin, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
     $("#stuFile").textContent = name; $("#stuShowCode").textContent = code; $("#stuShowTCode").textContent = tcode;
     // show "ready" first, then download: Safari could leave the window blank when both happened at once
     $("#stuForm").classList.add("hidden"); $("#stuDone").classList.remove("hidden"); repaint($("#stuModal .box"));
@@ -394,6 +397,8 @@ $("#stuSheet").onclick = () => {
   { const [t, z] = fit(X.title, 17, "bold"); T(t, z, "bold"); } y += 6;
   { const [t, z] = fit([X.subject, X.ver ? "Version " + X.ver : "", X.nq + " questions"].filter(Boolean).join("   |   "), 10.5, "normal"); T(t, z, "normal", [118, 110, 98]); } y += 6;
   T(X.timeMin ? `Time: ${X.timeMin} minutes` + (X.extraPct ? `  (${X.base} min + ${X.extraPct}% extra time)` : "") : "Time: no limit", 10.5, "bold"); y += 7;
+  if(X.opensAt){ T("Opens: " + new Date(X.opensAt).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "  (to start earlier: the teacher code)", 10, "normal", [118, 110, 98]); y += 6; }
+  if(X.mode !== "read"){ T("Students can't end the test before the time is up: only you can, with the teacher code.", 9.5, "normal", [118, 110, 98]); y += 6; }
   // green = can be shared, red = never: the words say it too (black-and-white printers, colour-blind readers)
   const box = (x, label, code, note, col, fill, dashed) => {
     doc.setFillColor(...fill); doc.setDrawColor(...col); doc.setLineWidth(dashed ? .6 : .9); if(dashed) doc.setLineDashPattern([2, 1.4], 0); doc.roundedRect(x, y, 80, 26, 3, 3, "FD"); doc.setLineDashPattern([], 0);

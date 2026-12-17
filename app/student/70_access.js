@@ -30,11 +30,12 @@ function accBar(){
     ACC.map(c => { const C = accShift ? c.toUpperCase() : c; return `<button data-ch="${C}">${C}</button>`; }).join("");
 }
 $("#bAccents").onclick = () => { ST.prefs.accents = !ST.prefs.accents; changed(); applyPrefs(); if(ST.prefs.accents){ accBar(); $("#accBar").classList.remove("hidden"); toast("Click a letter to add it where you are typing."); } };
-document.addEventListener("focusin", e => { if(e.target.matches && e.target.matches("textarea, .txtin, #stName, #stClass")) lastText = e.target; });
+document.addEventListener("focusin", e => { if(e.target.matches && e.target.matches("textarea, .txtin, #stName, #stClass, .rt")) lastText = e.target; });
 $("#accBar").addEventListener("mousedown", e => e.preventDefault());
 $("#accBar").addEventListener("click", e => {
   if(e.target.closest("[data-shift]")){ accShift = !accShift; accBar(); return; }
   const b = e.target.closest("[data-ch]"); if(!b || !lastText || !document.body.contains(lastText)) return toast("Click in your answer first.");
+  if(lastText.classList.contains("rt")){ rtFocus(lastText); document.execCommand("insertText", false, b.dataset.ch); return; }
   const t = lastText, s = t.selectionStart, en = t.selectionEnd;
   t.setRangeText(b.dataset.ch, s, en, "end"); t.dispatchEvent(new Event("input", { bubbles: true })); t.focus();
   if(accShift){ accShift = false; accBar(); }

@@ -26,7 +26,7 @@ async def main():
         await sp.wait_for_timeout(3500)
         await sp.click("#q-mm1 .opt >> nth=1"); await sp.click("#q-mm2 .opt >> nth=3")
         await sp.click("#bEnd"); await sp.wait_for_timeout(200)
-        async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
         a = await dl.value; af = os.path.join(OUT, a.suggested_filename); await a.save_as(af); await sc.close()
         for key in [False, True]:
             async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")

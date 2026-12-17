@@ -14,7 +14,8 @@
   const put = (sel, html, where) => { const el = document.querySelector(sel); if(el) el.insertAdjacentHTML(where || "afterbegin", html); };
   put("#scrStart .box", badge()); put("#stSub", codes, "afterend");
   const rules = document.querySelectorAll("#stRules li");
-  if(rules[2]) rules[2].innerHTML = "When you have finished, press <b>End the test</b>. You get a <b>PDF of your answers</b>, just for you.";
+  if(rules[2]) rules[2].innerHTML = "When you have finished, press <b>End the test</b>. In a real test only your teacher can end it early; here you type the practice teacher code. You get a <b>PDF of your answers</b>, just for you.";
+  put("#mEnd .end-teacher", `<p class="pr-lockhint" style="flex-basis:100%;margin:0">Practice: type the teacher code <code>${TEACH}</code> to end it.</p>`, "afterbegin");
   put("#scrLock .box", badge());
   const lab = document.querySelector('#scrLock label[for="lkCode"]');
   if(lab) lab.insertAdjacentHTML("beforebegin", `<p class="pr-lockhint">Practice: type the teacher code <code>${TEACH}</code> to carry on.</p>`);

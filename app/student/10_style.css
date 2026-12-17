@@ -406,3 +406,15 @@ html{min-height:100%;background:var(--bg,#F3F1EA)}
 body{min-height:100vh;min-height:100dvh}
 html.redraw body{opacity:.999}
 :fullscreen, :-webkit-full-screen{width:100%;height:100%;overflow:auto;background:var(--bg,#F3F1EA)}
+.end-teacher{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px;padding:10px 12px;border-radius:10px;background:#FBF7EE;border:1px dashed #D8C9A8}
+.end-teacher label{font-weight:600}.end-teacher input{flex:1 1 160px;min-width:140px;padding:8px 10px;border:1px solid #CFC6B5;border-radius:8px;font:inherit}
+.end-teacher .err{flex-basis:100%;color:#B4452F;font-size:.9em}
+.open-wait{margin:10px 0;padding:10px 12px;border-radius:10px;background:#EEF4FB;border:1px solid #CFDDF0}
+/* ✍️ formatted answer box */
+.rt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:#F7F4EC}
+.rt-bar button{min-width:32px;height:30px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:#2a2620;cursor:pointer;font-size:.92em}
+.rt-bar button:hover{background:#fff;border-color:var(--line)}.rt-bar button.on{background:#fff;border-color:var(--blue);color:var(--blue)}
+.rt-bar .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.rt{display:block;width:100%;border:1px solid var(--line);border-radius:0 0 8px 8px;padding:8px 10px;background:var(--paper);color:var(--blue);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.rt:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.rt div{min-height:1em}

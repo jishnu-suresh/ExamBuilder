@@ -23,7 +23,7 @@ async def main():
         c, pg, errs, d = await make_student_file(b, code="DRAW-2345", tcode="TCHR-7531", setup=DRAW)
         f = P("drawsave_exam.html"); await d.save_as(f)
         sc, sp, se = await student(b, f)
-        await sp.fill("#stName", "Ada Draw"); await sp.fill("#stCode", "DRAW-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
+        await sp.fill("#stName", "Ada Draw"); await sp.fill("#stCode", "DRAW-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
         await draw(sp, 0); await draw(sp, 1)
         await sp.evaluate("changed(); saveNow()"); await sp.wait_for_timeout(1200)
         info = await sp.evaluate("""(async () => { const run = await DB.get(RUN()), pics = await DB.get(PICS_K()); const st = await BC.unlock(CK, run.box);
@@ -38,7 +38,7 @@ async def main():
         # reopen on the same computer
         sp2 = await sc.new_page(); await sp.close()
         await sp2.goto("file://" + f); await sp2.wait_for_timeout(1300)
-        await sp2.fill("#stCode", "DRAW-2345"); await sp2.click("#stGo"); await sp2.wait_for_selector("#paper textarea"); await sp2.wait_for_timeout(500)
+        await sp2.fill("#stCode", "DRAW-2345"); await sp2.click("#stGo"); await sp2.wait_for_selector("#paper .rt"); await sp2.wait_for_timeout(500)
         imgs = await sp2.evaluate("[...document.querySelectorAll('#paper img')].filter(i => i.src.startsWith('data:image/png') && !i.dataset.bg).length")
         ok("reopened on the same computer: both drawings are back", imgs >= 2, imgs)
         # change one drawing: only it is stored again
@@ -54,13 +54,13 @@ async def main():
         await s3.click("#stTeach summary")
         async with s3.expect_file_chooser() as fc: await s3.click("#stBackup")
         await (await fc.value).set_files(P("drawsave.bee-backup")); await s3.wait_for_timeout(400)
-        await s3.fill("#stCode", "DRAW-2345"); await s3.click("#stGo"); await s3.wait_for_selector("#paper textarea"); await s3.wait_for_timeout(500)
+        await s3.fill("#stCode", "DRAW-2345"); await s3.click("#stGo"); await s3.wait_for_selector("#paper .rt"); await s3.wait_for_timeout(500)
         imgs3 = await s3.evaluate("[...document.querySelectorAll('#paper img')].filter(i => i.src.startsWith('data:image/png') && !i.dataset.bg).length")
         kept3 = await s3.evaluate("DB.get(PICS_K()).then(p => Object.keys(p || {}).length)")
         ok("another computer, from the backup: both drawings are back, and kept on that computer too", imgs3 >= 2 and kept3 == 2, [imgs3, kept3, e3])
         # the answers file: pictures, no strokes
         await sp2.click("#bEnd"); await sp2.wait_for_timeout(300)
-        async with sp2.expect_download(timeout=60000) as dl: await sp2.click("#endGo")
+        async with sp2.expect_download(timeout=60000) as dl: await sp2.fill("#endCode", "TCHR-7531"); await sp2.click("#endGo")
         af = P("drawsave.bee-answers"); await (await dl.value).save_as(af)
         async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")
         await (await fc.value).set_files(af); await pg.wait_for_selector("[data-anspdf]"); await pg.wait_for_timeout(800)

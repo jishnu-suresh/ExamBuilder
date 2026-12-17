@@ -377,6 +377,7 @@
           <input id="libSetEmail" class="lib-in" placeholder="name@school.org" aria-label="Teacher's school email"><input id="libSetName" class="lib-in" placeholder="Name (optional)" aria-label="Teacher's name">
           <button type="button" class="btn sm" id="libSetAddPerson">Add</button></div>
         <div class="lib-card" id="libSetCur"><b>🔄 Courses, units and topics</b><span class="hint" id="libSetCurInfo"></span><button type="button" class="btn sm" id="libSetCurGo">Update units and topics</button></div>
+        <div class="lib-card" id="libSetSafe"><b>🩺 Library safety</b><span class="hint">Teachers can edit the library site, so in SharePoint they could also delete questions by hand. BEE hides the list from SharePoint's menus, and this check finds anything missing. Anything deleted in SharePoint stays in the site's <b>Recycle bin</b> for 93 days (site ⚙️ → Site contents → Recycle bin → Restore).</span><button type="button" class="btn sm" id="libSetHealthGo">🩺 Check the library</button><div id="libSetHealth"></div></div>
         <div class="lib-card hidden" id="libSetImports"><b>📥 Imported exams</b><span class="hint">Held until you release them: until then only the admin sees these questions.</span><div id="libSetImpList"></div></div>
         <div class="lib-card lib-rules"><b>Rules that always apply</b><span class="hint">Nobody reviews their own questions: they go to the other reviewer, the backup or the admin.</span><span class="hint">Admins can see and approve every subject.</span></div>
       </div>
@@ -791,6 +792,7 @@ x = 3
         <label class="f">Time (minutes)<input type="number" id="stuMin" min="1" max="600" step="1"></label>
         <label class="f">Extra time<select id="stuExtra"><option value="0">None</option><option value="10">+10%</option><option value="25">+25%</option><option value="33">+33%</option><option value="50">+50%</option><option value="100">+100% (double time)</option></select></label>
         <label class="f" id="stuVoiceRow">Reading voice<select id="stuVoice"><option value="en-GB">British English</option><option value="en-US">American English</option></select></label>
+        <label class="f">Opens at <span class="hint">· optional</span><input type="datetime-local" id="stuOpen" title="Students can't start before this date and time (on their computer's clock). The teacher code can still start it earlier."></label>
         <label class="f">Version<select id="stuVer"><option value="">Same order as the paper</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
       </div>
       <div class="checks" style="flex-direction:column;gap:6px;margin-top:8px">

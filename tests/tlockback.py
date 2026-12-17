@@ -22,10 +22,10 @@ async def main():
         c, pg, errs, d = await make_student_file(b, code="LOCK-2345", tcode="TCHR-7531")
         f = os.path.join(OUT, "lockback_exam.html"); await d.save_as(f)
         sc, sp, se = await student(b, f)
-        await sp.fill("#stName", "Tom Time"); await sp.fill("#stCode", "LOCK-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
+        await sp.fill("#stName", "Tom Time"); await sp.fill("#stCode", "LOCK-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
         await sp.wait_for_timeout(3500)
         # a key-press lock: the student never left the page
-        await sp.locator("#paper textarea").first.click(); await sp.keyboard.press("Meta"); await sp.wait_for_timeout(2300)
+        await sp.locator("#paper .rt").first.click(); await sp.keyboard.press("Meta"); await sp.wait_for_timeout(2300)
         txt = await sp.text_content("#lkFor")
         ok("the lock screen shows how long it has been locked", await sp.is_visible("#scrLock") and txt.startswith("Locked for ") and txt.endswith(" s"), txt)
         gn = await sp.text_content("#lkGiveN")
@@ -54,12 +54,12 @@ async def main():
         ok("…and the timer counts it", abs(left_after - back) < 5, [left_after, back])
         ok("…with a message on screen", "given back" in (await sp.text_content("#toast") or ""))
         # the next lock starts with the box unticked again
-        await sp.locator("#paper textarea").first.click(); await sp.keyboard.press("Control+c"); await sp.wait_for_timeout(400)
+        await sp.locator("#paper .rt").first.click(); await sp.keyboard.press("Control+c"); await sp.wait_for_timeout(400)
         ok("the next lock starts with 'Give this time back' unticked", await sp.is_visible("#scrLock") and not await sp.is_checked("#lkGive"))
         await unlock(sp, False)
         # the report says it in minutes and seconds
         await sp.click("#bEnd"); await sp.wait_for_timeout(200)
-        async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
         a = await dl.value; af = os.path.join(OUT, a.suggested_filename); await a.save_as(af); await sc.close()
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))")
         async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")

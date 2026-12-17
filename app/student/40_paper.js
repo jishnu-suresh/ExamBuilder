@@ -104,7 +104,7 @@ document.addEventListener("click", e => {
   e.preventDefault();
   const t = document.getElementById(a.getAttribute("href").slice(1)); if(!t) return;
   t.scrollIntoView({ block: "start", behavior: "smooth" });
-  const f = t.querySelector("textarea, math-field, input"); if(f) setTimeout(() => { try{ f.focus({ preventScroll: true }); }catch(_){} }, 350);
+  const f = t.querySelector(".rt, textarea, math-field, input"); if(f) setTimeout(() => { try{ f.focus({ preventScroll: true }); }catch(_){} }, 350);
 });
 function renderNav(){
   const qs = PAPER.items.filter(it => it.k === "q");

@@ -18,7 +18,7 @@ async def start(b, f, name, refuse):
     ctx = await b.new_context(viewport={"width": 1280, "height": 860}); await ctx.add_init_script(FAKE_WL % ("true" if refuse else "false"))
     sp = await ctx.new_page(); errs = []; sp.on("pageerror", lambda e: errs.append(str(e)))
     await sp.goto("file://" + f); await sp.wait_for_timeout(1200)
-    await sp.fill("#stName", name); await sp.fill("#stCode", "WAKE-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea"); await sp.wait_for_timeout(1500)
+    await sp.fill("#stName", name); await sp.fill("#stCode", "WAKE-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt"); await sp.wait_for_timeout(1500)
     return ctx, sp, errs
 async def main():
     async with async_playwright() as p:
@@ -40,7 +40,7 @@ async def main():
         ok("…it can't be seen or clicked", await sp.evaluate("awakeVid.getBoundingClientRect().width <= 2 && getComputedStyle(awakeVid).pointerEvents === 'none' && +getComputedStyle(awakeVid).opacity < .05"))
         ok("…and no 'keep the charger plugged in' message is needed", "charger" not in (await sp.evaluate("document.querySelector('#toast') && document.querySelector('#toast').textContent") or ""))
         await sp.click("#bEnd"); await sp.wait_for_timeout(200)
-        async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
         await sp.wait_for_timeout(500)
         ok("the test ends: the video stops", await sp.evaluate("awakeVid.paused"))
         await ctx.close()

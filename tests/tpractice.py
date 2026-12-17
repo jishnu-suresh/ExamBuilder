@@ -47,7 +47,7 @@ async def main():
         await sp.fill("#lkCode", "A1B2-C3D4"); await sp.keyboard.press("Enter"); await sp.wait_for_timeout(1500)
         ok("the practice teacher code opens it again", not await sp.is_visible("#scrLock"))
         await sp.fill("#q-p18 textarea", "yes — can I use the calculator in every test?")
-        await sp.click("#bEnd"); await sp.wait_for_timeout(300); await sp.click("#endGo")
+        await sp.click("#bEnd"); await sp.wait_for_timeout(300); await sp.fill("#endCode", "A1B2-C3D4"); await sp.click("#endGo")
         await sp.wait_for_selector("#scrEnded:not(.hidden)"); await sp.wait_for_timeout(1500)
         names = [d.suggested_filename for d in downs]
         ok("the end gives a PDF, and no .bee-answers file", any(n.endswith(".pdf") for n in names) and not any(n.endswith(".bee-answers") for n in names), names)

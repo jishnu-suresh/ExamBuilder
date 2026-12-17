@@ -22,6 +22,7 @@ function fieldNow(){ const a = document.activeElement; if(isField(a)) return [a,
 const tidy = t => String(t).replace(/ /g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 function clipTake(cut){
   if(!ST || ST.endedAt) return;
+  if(typeof rtLast !== "undefined" && rtLast && document.contains(rtLast) && rtRange && !rtRange.collapsed && (!document.activeElement || !isField(document.activeElement))){ rtDo(rtLast, cut ? "cut" : "copy"); return; }
   const [f, s, e] = fieldNow();
   if(f && e > s){
     CLIP.text = f.value.slice(s, e); CLIP.from = "answer";
@@ -38,6 +39,7 @@ function clipTake(cut){
 }
 function clipPaste(){
   if(!ST || ST.endedAt || !CLIP.text) return;
+  if(typeof rtLast !== "undefined" && rtLast && document.contains(rtLast) && (!document.activeElement || !isField(document.activeElement))){ rtDo(rtLast, "paste"); return; }
   const [f, s, e] = fieldNow();
   if(!f) return toast("Click in your answer where the words should go, then 📋 Paste.");
   f.focus(); f.setRangeText(CLIP.text, s, e, "end"); f.dispatchEvent(new Event("input", { bubbles: true }));
