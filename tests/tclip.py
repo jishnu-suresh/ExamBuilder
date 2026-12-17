@@ -16,7 +16,7 @@ def ok(name, cond, info=""):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, e0, d = await make_student_file(b, code="CLIP-2345", tcode="TCHR-7531")
+        c, pg, e0, d = await make_student_file(b, code="CLIP-2345", tcode="TCHR-7531-K2M")
         f = os.path.join(OUT, "clip_exam.html"); await d.save_as(f)
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); openStudentDialog()"); await pg.wait_for_timeout(300)
         ok("the Computer version window offers the option, on by default", await pg.is_checked("#stuClip"))
@@ -51,7 +51,7 @@ async def main():
         await sc.close()
         # the teacher switches it off
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); openStudentDialog()"); await pg.wait_for_timeout(300)
-        await pg.evaluate("stuTab('tools')"); await pg.uncheck("#stuClip"); await pg.fill("#stuCode", "CLOF-2345"); await pg.fill("#stuTCode", "TCHR-7531")
+        await pg.evaluate("stuTab('tools')"); await pg.uncheck("#stuClip"); await pg.fill("#stuCode", "CLOF-2345"); await pg.fill("#stuTCode", "TCHR-7531-K2M")
         from tstudent import export_student
         d2, _ = await export_student(pg); f2 = os.path.join(OUT, "clip_off.html"); await d2.save_as(f2)
         sc, sp, se2 = await student(b, f2)

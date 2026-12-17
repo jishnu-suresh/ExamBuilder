@@ -18,7 +18,7 @@ async def main():
         b = await p.chromium.launch(**chrome())
         # the teacher: opening time in 10 minutes
         opens = time.strftime("%Y-%m-%dT%H:%M", time.localtime(time.time() + 600))
-        c, pg, e0, d = await make_student_file(b, code="OPEN-2345", tcode="TCHR-7531", setup=f"$('#stuOpen').value = '{opens}'")
+        c, pg, e0, d = await make_student_file(b, code="OPEN-2345", tcode="TCHR-7531-K2M", setup=f"$('#stuOpen').value = '{opens}'")
         f = P("exam.html"); await d.save_as(f)
         ok("the opening time is remembered for the exam", await pg.evaluate("S.d.stuOpen") == opens, await pg.evaluate("S.d.stuOpen"))
         sc, sp, se = await student(b, f)
@@ -27,7 +27,7 @@ async def main():
         ok("before the time, Start refuses and offers the teacher code", "not time yet" in (await sp.inner_text("#stErr")) and await sp.is_visible("#stEarlyRow"), await sp.inner_text("#stErr"))
         await sp.fill("#stEarlyCode", "WRONG-1111"); await sp.click("#stEarlyGo"); await sp.wait_for_timeout(1500)
         ok("a wrong teacher code doesn't open it early", "not the teacher code" in await sp.inner_text("#stErr"))
-        await sp.fill("#stEarlyCode", "TCHR-7531"); await sp.click("#stEarlyGo"); await sp.wait_for_timeout(1800)
+        await sp.fill("#stEarlyCode", "TCHR-7531-K2M"); await sp.click("#stEarlyGo"); await sp.wait_for_timeout(1800)
         await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt", timeout=30000); await sp.wait_for_timeout(600)
         ok("the teacher code starts it early, and the record says so", await sp.evaluate("ST.log.some(l => /started early/.test(l.kind))"))
         # ✍️ formatting
@@ -69,7 +69,7 @@ async def main():
         ok("without the teacher code, the test doesn't end", not await sp.evaluate("!!ST.endedAt") and "Ask your teacher" in await sp.inner_text("#endErr"))
         await sp.fill("#endCode", "NOPE-0000"); await sp.click("#endGo"); await sp.wait_for_timeout(1500)
         ok("a wrong code doesn't end it either", not await sp.evaluate("!!ST.endedAt") and "not the teacher code" in await sp.inner_text("#endErr"))
-        await sp.fill("#endCode", "TCHR-7531")
+        await sp.fill("#endCode", "TCHR-7531-K2M")
         async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
         a1 = await dl.value; await a1.save_as(P("ana.bee-answers"))
         ok("the teacher code ends it (by the teacher, in the record)", await sp.evaluate("ST.endedBy") == "teacher" and await sp.evaluate("ST.log.some(l => /ended early by the teacher/.test(l.kind))"))

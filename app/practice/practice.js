@@ -1,11 +1,11 @@
 /* 🐝 BEE practice add-on — only in the practice page (take-a-test/practice/), never in a real exam.
    Added after the student player's own script by build/practice.py. It:
    · shows PRACTICE everywhere (a pill, the start, lock and end screens, a faint mark behind the paper)
-   · shows both practice codes (start ABCD-EFGH, teacher A1B2-C3D4)
+   · shows both practice codes (start ABCD-EFGH, teacher A1B2-C3D4-E5)
    · at the end gives the student a PDF of their answers with PRACTICE – NOT AN EXAM across every page,
      instead of a sealed .bee-answers file (there is no teacher to send it to). */
 (function(){
-  const START = "ABCD-EFGH", TEACH = "A1B2-C3D4";
+  const START = "ABCD-EFGH", TEACH = "A1B2-C3D4-E5";
   const pill = document.createElement("div"); pill.className = "pr-pill"; pill.textContent = "PRACTICE · not a real test";
   document.body.appendChild(pill); document.body.classList.add("practice");
   const codes = `<div class="pr-codes"><b>Practice codes</b><span>Start code <code>${START}</code></span><span>Teacher code <code>${TEACH}</code></span>

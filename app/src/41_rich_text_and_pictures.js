@@ -507,6 +507,8 @@ function texSVG(tex, display){
     const svg = node.querySelector("svg");
     const er = svg.querySelector('[data-mml-node="merror"]');
     const vb = svg.getAttribute("viewBox").split(/[\s,]+/).map(Number);
+    svg.querySelectorAll("[href], [xlink\\:href]").forEach(a => { const h = a.getAttribute("href") || a.getAttributeNS("http://www.w3.org/1999/xlink", "href") || ""; if(!/^(https?:|mailto:|#)/i.test(h.trim())){ a.removeAttribute("href"); a.removeAttributeNS("http://www.w3.org/1999/xlink", "href"); } });
+    svg.querySelectorAll("*").forEach(n => [...n.attributes].forEach(at => { if(/^on/i.test(at.name)) n.removeAttribute(at.name); }));
     m = { key, svg: svg.outerHTML, w: vb[2] / 1000, asc: -vb[1] / 1000, desc: (vb[3] + vb[1]) / 1000, err: !!er, errMsg: er ? (er.getAttribute("data-mjx-error") || er.getAttribute("title") || "LaTeX error") : "" };
   }catch(e){ m = { key, err: true, errMsg: e.message, svg: null, w: 0, asc: 0, desc: 0 }; }
   MATH.set(key, m);
@@ -576,7 +578,7 @@ function richHTML(text, q){
     if(b.type === "gap") return "<div style='height:.5em'></div>";
     if(b.type === "img"){
       const P = picData(b.id); if(!P) return `<span class="err">⚠ picture ${esc(b.id)} not found</span>`;
-      const img = (id, w) => { const Q = picData(id); return Q ? `<img src="${Q.src}" style="width:${w};max-width:100%;border-radius:4px">` : ""; };
+      const img = (id, w) => { const Q = picData(id); return Q && safeSrc(Q.src) ? `<img src="${esc(Q.src)}" style="width:${esc(w)};max-width:100%;border-radius:4px">` : ""; };
       if(b.mode === "row"){ const R = picRow(BL, bi); return `<div style="display:flex;gap:10px;align-items:center;justify-content:${{ left: "flex-start", right: "flex-end" }[b.align] || "center"}">${R.map(x => `<div style="width:${x.size}%">${img(x.id, "100%")}</div>`).join("")}</div>`; }
       if(b.mode === "wrap" && b.align !== "center"){ floated = true; return `<div style="float:${b.align};width:${Math.min(70, b.size)}%;margin:2px ${b.align === "left" ? "10px" : 0} 4px ${b.align === "right" ? "10px" : 0}">${img(b.id, "100%")}</div>`; }
       return `<div style="text-align:${b.align}">${img(b.id, b.size + "%")}</div>`;
@@ -589,7 +591,7 @@ function richHTML(text, q){
     const mk = "";
     if(b.pic){      // laid out like the paper: two per row unless the teacher chose otherwise
       const P = picData(b.pic), cols = q ? Math.max(1, +q.optCols || (hasOptPics(q) ? 2 : 1)) : 2;
-      return `<div class="optpic-ed" style="display:inline-block;vertical-align:top;box-sizing:border-box;width:${cols > 1 ? (100 / cols - 1).toFixed(1) + "%" : "100%"};padding:0 1% 6px ${cols > 1 ? "1.2em" : "1.2em"}">${runsH(b.runs)}<br>${P ? `<img src="${P.src}" style="max-width:100%;max-height:${cols > 2 ? 90 : 140}px;border:1px solid var(--line);border-radius:6px;margin-top:3px">` : `<span class="err">⚠ picture ${esc(b.pic)} not found</span>`}</div>`;
+      return `<div class="optpic-ed" style="display:inline-block;vertical-align:top;box-sizing:border-box;width:${cols > 1 ? (100 / cols - 1).toFixed(1) + "%" : "100%"};padding:0 1% 6px ${cols > 1 ? "1.2em" : "1.2em"}">${runsH(b.runs)}<br>${P && safeSrc(P.src) ? `<img src="${esc(P.src)}" style="max-width:100%;max-height:${cols > 2 ? 90 : 140}px;border:1px solid var(--line);border-radius:6px;margin-top:3px">` : `<span class="err">⚠ picture ${esc(b.pic)} not found</span>`}</div>`;
     }
     return `<div style="padding-left:${b.ind ? 1.2 : 0}em${b.align ? ";text-align:" + b.align : (!b.opt && !b.bullet && S.d.justify !== false ? ";text-align:justify" : "")}${b.scale && b.scale !== 1 ? ";font-size:" + b.scale + "em;line-height:1.35" : ""}">${b.bullet ? "• " : ""}${mk}${runsH(b.runs) || "&nbsp;"}</div>`;
   }).join("") + (floated ? '<div style="clear:both"></div>' : "") + (q && q.mcq === "multi" && !/all that apply/i.test(q.text || "") ? '<div><i style="color:var(--muted)">(Select all that apply.)</i></div>' : "");
@@ -630,7 +632,7 @@ function updatePics(card, it){
   const el = card.querySelector("[data-pics]"); if(!el) return;
   const T = picTags(it); el.classList.toggle("hidden", !T.length);
   if(!T.length){ el.innerHTML = ""; return; }
-  el.innerHTML = T.map(t => { const P = picData(t.id); return `<div class="picchip" data-pic="${t.id}">${P ? `<img src="${P.src}" alt="">` : "⚠"}
+  el.innerHTML = T.map(t => { const P = picData(t.id); return `<div class="picchip" data-pic="${esc(t.id)}">${P && safeSrc(P.src) ? `<img src="${esc(P.src)}" alt="">` : "⚠"}
     <select data-picsize title="Picture width">${[5, 10, 15, 20, 25, 33, 40, 50, 60, 75, 100].map(v => `<option value="${v}" ${v === t.size ? "selected" : ""}>${v}%</option>`).join("")}${[5, 10, 15, 20, 25, 33, 40, 50, 60, 75, 100].includes(t.size) ? "" : `<option selected value="${t.size}">${t.size}%</option>`}</select>
     <select data-picalign title="Position">${["left", "center", "right", "wrap-left", "wrap-right"].map(v => `<option value="${v}" ${v === (t.mode === "wrap" && t.align !== "center" ? "wrap-" + t.align : t.align) ? "selected" : ""}>${{ left: "⇤ Left", center: "↔ Centre", right: "⇥ Right", "wrap-left": "⇤ Left · text beside", "wrap-right": "⇥ Right · text beside" }[v]}</option>`).join("")}</select>
     ${t.next ? `<button class="btn sm ${t.mode === "row" ? "on" : ""}" data-picrow aria-pressed="${t.mode === "row"}" title="${t.mode === "row" ? "Side by side with the next picture: click to put it back underneath" : "Put this picture side by side with the next one"}">⇆ Side by side${t.mode === "row" ? " ✓" : ""}</button>` : ""}

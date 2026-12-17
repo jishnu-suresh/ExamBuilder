@@ -25,7 +25,7 @@ OLD_SAFARI = r"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="SAFA-2345", tcode="TCHR-7531")
+        c, pg, errs, d = await make_student_file(b, code="SAFA-2345", tcode="TCHR-7531-K2M")
         f = os.path.join(OUT, "safari_exam.html"); await d.save_as(f)
         sc = await b.new_context(viewport={"width": 1000, "height": 700}); await sc.add_init_script(OLD_SAFARI); sp = await sc.new_page()
         se = []; sp.on("pageerror", lambda e: se.append(str(e)))

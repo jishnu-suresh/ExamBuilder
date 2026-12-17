@@ -23,7 +23,7 @@ async def start(b, f, name, refuse):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, e0, d = await make_student_file(b, code="WAKE-2345", tcode="TCHR-7531")
+        c, pg, e0, d = await make_student_file(b, code="WAKE-2345", tcode="TCHR-7531-K2M")
         f = os.path.join(OUT, "wake_exam.html"); await d.save_as(f); await c.close()
         ctx, sp, errs = await start(b, f, "Wake Lock", False)
         ok("the screen wake lock is asked for when the test starts", await sp.evaluate("__wl.asked") >= 1)
@@ -40,7 +40,7 @@ async def main():
         ok("…it can't be seen or clicked", await sp.evaluate("awakeVid.getBoundingClientRect().width <= 2 && getComputedStyle(awakeVid).pointerEvents === 'none' && +getComputedStyle(awakeVid).opacity < .05"))
         ok("…and no 'keep the charger plugged in' message is needed", "charger" not in (await sp.evaluate("document.querySelector('#toast') && document.querySelector('#toast').textContent") or ""))
         await sp.click("#bEnd"); await sp.wait_for_timeout(200)
-        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531-K2M"); await sp.click("#endGo")
         await sp.wait_for_timeout(500)
         ok("the test ends: the video stops", await sp.evaluate("awakeVid.paused"))
         await ctx.close()

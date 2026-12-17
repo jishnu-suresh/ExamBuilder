@@ -1,6 +1,25 @@
 /* ---------------- helpers ---------------- */
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+/* 🛡 picture addresses and layout values that come from files (exam files, library questions, answers files) can be crafted:
+   only real picture data is ever put into a page, and only known values into styles. */
+const SAFE_SRC = /^(?:data:image\/(?:png|jpe?g|gif|webp|bmp|svg\+xml);base64,[A-Za-z0-9+\/=\s]*|blob:https?:\/\/[\w.:\-\[\]]+\/[\w-]+|blob:null\/[\w-]+|bee-pic:[\w\/.\-]+)$/i;
+const safeSrc = s => SAFE_SRC.test(String(s || "")) ? String(s) : "";
+const safeNum = (v, lo, hi, d) => { const n = +v; return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+function cleanPic(p){ if(!p || typeof p !== "object") return null; const src = safeSrc(p.src); if(!src) return null; p.src = src; if(p.w != null) p.w = safeNum(p.w, 0, 1e5, 0); if(p.h != null) p.h = safeNum(p.h, 0, 1e5, 0); return p; }
+function cleanItems(items){
+  (items || []).forEach(it => {
+    if(!it || typeof it !== "object") return;
+    if(it.img) it.img = cleanPic(it.img);
+    if(it.pics && typeof it.pics === "object") for(const k of Object.keys(it.pics)){ if(!/^[\w-]{1,64}$/.test(k) || !cleanPic(it.pics[k])) delete it.pics[k]; }
+    if(it.imgAlign && !["left", "center", "right"].includes(it.imgAlign)) it.imgAlign = "left";
+    if(it.imgSize != null) it.imgSize = safeNum(it.imgSize, 1, 100, 100);
+    if(it.optCols != null) it.optCols = safeNum(it.optCols, 1, 6, 1);
+    if(it.id != null && !/^[\w-]{1,64}$/.test(String(it.id))) it.id = "i" + Math.random().toString(36).slice(2, 10);
+    (it.subs || []).forEach(sb => { if(sb && sb.key != null && !/^[\w-]{1,32}$/.test(String(sb.key))) sb.key = "s" + Math.random().toString(36).slice(2, 7); });
+  });
+  return items;
+}
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
 const fmt = n => (Math.round(n * 100) / 100).toString();
 function toast(msg, ms){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), ms || 2600); }

@@ -241,7 +241,7 @@ function stuModeUI(){
 $("#stuRead").addEventListener("change", stuModeUI);
 document.querySelectorAll('input[name="stuMode"]').forEach(r => r.addEventListener("change", stuModeUI));
 $("#stuCodeNew").onclick = () => { $("#stuCode").value = BC.newCode(8); };
-$("#stuTCodeNew").onclick = () => { $("#stuTCode").value = BC.newCode(8); };
+$("#stuTCodeNew").onclick = () => { $("#stuTCode").value = BC.newCode(10); codeWarn(); };
 async function openStudentDialog(){
   if(!S.items.some(it => it.type === "q")){ toast("Add some questions first."); return; }
   if(!(window.crypto && crypto.subtle)){ toast("This browser can't make sealed files. Please use Chrome, Edge, Firefox or Safari."); return; }
@@ -263,7 +263,7 @@ function setCodeMode(m){
   CODE_MODE = m; document.querySelectorAll("#stuCodeMode [data-cm]").forEach(b => b.classList.toggle("on", b.dataset.cm === m));
   $("#stuDayHint").classList.toggle("hidden", m !== "day");
   ["#stuCode", "#stuTCode"].forEach(s => $(s).placeholder = m === "day" ? "agreed code, or leave empty" : "");
-  if(m === "new"){ $("#stuCode").value = BC.newCode(8); $("#stuTCode").value = BC.newCode(8); }   // 8 letters and digits: can't be guessed from the student file
+  if(m === "new"){ $("#stuCode").value = BC.newCode(8); $("#stuTCode").value = BC.newCode(10); }   // the teacher code: 10 random letters and digits (it unlocks everything)
   else { const d = dayCodes() || {}; $("#stuCode").value = d.code || ""; $("#stuTCode").value = d.tcode || ""; }
   codeWarn();
 }
@@ -273,8 +273,12 @@ $("#stuDayForget").onclick = e => { e.preventDefault(); try{ localStorage.remove
 const easyCode = c => { const n = BC.norm(c); return n.length > 0 && (/^(.)\1+$/.test(n) || /^(.)\1{3}(.)\2{3}$/.test(n) || "0123456789".includes(n) || "ABCDEFGHIJKLMNOPQRSTUVWXYZ".includes(n) || /^(1234|ABCD|0000|1111|AAAA)/.test(n) || /PASSWORD|TEACHER|EXAM|TEST|SCHOOL/.test(n)); };
 function codeWarn(){
   const w = $("#stuCodeWarn"), bad = [["start code", $("#stuCode").value], ["teacher code", $("#stuTCode").value]].filter(([, v]) => easyCode(v)).map(([n]) => n);
-  w.classList.toggle("hidden", !bad.length); if(bad.length) w.textContent = `⚠ The ${bad.join(" and the ")} ${bad.length > 1 ? "are" : "is"} easy to guess. A mix of letters and digits (like K7MP-3XQ9) is safer.`;
+  const t = BC.norm($("#stuTCode").value), short = t.length > 0 && t.length < 10;
+  w.classList.toggle("hidden", !bad.length && !short);
+  w.innerHTML = short ? `⚠ The teacher code needs <b>at least 10 letters or digits</b>: it unlocks everything, so it must be hard to crack. <button type="button" class="linkbtn" id="stuTCodePlus">＋ 3 random</button> (e.g. ${esc($("#stuTCode").value.trim())}-${esc(BC.newCode(3).replace("-", ""))})`
+    : bad.length ? `⚠ The ${bad.join(" and the ")} ${bad.length > 1 ? "are" : "is"} easy to guess. A mix of letters and digits (like K7MP3-XQ9W2) is safer.` : "";
 }
+document.addEventListener("click", e => { if(e.target.id !== "stuTCodePlus") return; const v = $("#stuTCode").value.trim().replace(/-+$/, ""); $("#stuTCode").value = (v ? v + "-" : "") + BC.newCode(4).replace("-", "").slice(0, 3); $("#stuTCode").dispatchEvent(new Event("input", { bubbles: true })); });
 ["#stuCode", "#stuTCode"].forEach(s => $(s).addEventListener("input", codeWarn));
 
 /* ---- the paper as HTML (same reader as the printed paper) ---- */
@@ -323,9 +327,9 @@ function studentRich(text, q, pics){
   return { html, plain: plain.join("").replace(/\s*\.\s*(\.\s*)+/g, ". ").replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "") };
 }
 function attachedPic(it, pics){
-  if(!it.img || !it.img.src) return "";
+  if(!it.img || !safeSrc(it.img.src)) return "";
   const id = "q_" + it.id; pics[id] = { src: it.img.src, w: it.img.w, h: it.img.h };
-  return `<div class="picwrap" style="text-align:${it.imgAlign || "left"}"><img class="pic" data-pic="${id}" src="${it.img.src}" alt="Picture" style="width:${it.imgSize || 100}%"></div>`;
+  return `<div class="picwrap" style="text-align:${["left", "center", "right"].includes(it.imgAlign) ? it.imgAlign : "left"}"><img class="pic" data-pic="${esc(id)}" src="${esc(it.img.src)}" alt="Picture" style="width:${safeNum(it.imgSize || 100, 1, 100, 100)}%"></div>`;
 }
 function optionList(it){
   return (it.options || []).map((o, i) => [String(o || ""), i]).filter(([o]) => o.trim()).map(([o, i], k) => ({ o, i, L: LETTERS[k].toUpperCase() }));
@@ -371,9 +375,9 @@ $("#stuGo").onclick = async () => {
   const btn = $("#stuGo");
   // agreed codes: an empty box gets a code made up for this exam only
   const typed = { code: $("#stuCode").value.trim(), tcode: $("#stuTCode").value.trim() };
-  const day = CODE_MODE === "day", code = typed.code || (day ? BC.newCode(8) : ""), tcode = typed.tcode || (day ? BC.newCode(8) : "");
+  const day = CODE_MODE === "day", code = typed.code || (day ? BC.newCode(8) : ""), tcode = typed.tcode || (day ? BC.newCode(10) : "");
   if(BC.norm(code).length < 6){ toast("The start code needs at least 6 letters or numbers."); return; }
-  if(BC.norm(tcode).length < 8){ toast("The teacher code needs at least 8 letters or digits (like K7MP-3XQ9), so it can't be guessed. Press ↻ for a new one."); $("#stuTCode").focus(); return; }
+  if(BC.norm(tcode).length < 10){ toast("The teacher code needs at least 10 letters or digits (like K7MP3-XQ9W2): it unlocks everything, so it must be hard to crack from the student file. Press ↻ for a new one, or ＋ 3 random to strengthen yours.", 8000); $("#stuTCode").focus(); return; }
   if(BC.norm(code) === BC.norm(tcode)){ toast("The start code and the teacher code must be different."); return; }
   if(CODE_MODE === "day"){ try{ localStorage.setItem(DAY_K, JSON.stringify({ date: today(), code: typed.code || "", tcode: typed.tcode || "" })); }catch(_){} }
   btn.disabled = true; const lbl = btn.textContent; btn.textContent = "Making the file…";
@@ -396,7 +400,7 @@ $("#stuGo").onclick = async () => {
     S.d.stuSecOn = $("#stuSecOn").checked;
     const key = await needSchoolKey();
     if(!key){ toast("The school key is needed to make student files."); return; }
-    const salt = BC.b64e(BC.rnd(16)), iter = 250000, salt2 = BC.b64e(BC.rnd(16)), iter2 = 150000;
+    const salt = BC.b64e(BC.rnd(16)), iter = 250000, salt2 = BC.b64e(BC.rnd(16)), iter2 = 600000;   // 🛡 the teacher code's check: 600,000 rounds (OWASP 2023)
     const snap = { d: JSON.parse(JSON.stringify(S.d)), logo: S.logo, items: JSON.parse(JSON.stringify(items)), version: ver, exportedAt: Date.now() };
     const EXAM = {
       bee: "student-exam", v: 1, examId: BC.b64e(BC.rnd(12)).replace(/[+/=]/g, "x"), title: S.d.title || "Exam", subject: S.d.subject || "", version: ver,
@@ -514,6 +518,7 @@ async function loadAnswers(files){
       if(!k) throw new Error("sealed with a school key this computer doesn't have (" + String(o.kid).slice(0, 6) + "). Load the school key file first (🐝 School key)");
       const priv = await openKey(k); if(!priv) throw new Error("the school key password is needed to open it");
       row.P = await BC.unseal(o.sealed, priv); row.T = await BC.unseal(o.teacher, priv);
+      if(row.T && row.T.snap) cleanItems(row.T.snap.items);      // 🛡 a crafted answers file can't carry harmful pictures
       const dup = ANS.findIndex(r => r.P && r.P.examId === row.P.examId && r.P.name === row.P.name && r.P.startedAt === row.P.startedAt);
       if(dup >= 0) ANS.splice(dup, 1);
     }catch(e){ row.err = e.message; }

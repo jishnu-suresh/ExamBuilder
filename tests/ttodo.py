@@ -20,7 +20,7 @@ SETUP = r"""() => { S.d.subject = "Mathematics"; S.d.className = "G8"; S.d.title
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="TODO-2345", tcode="TCHR-7531", setup=SETUP)
+        c, pg, errs, d = await make_student_file(b, code="TODO-2345", tcode="TCHR-7531-K2M", setup=SETUP)
         # ---- #20 file names start with subject, class, title
         ok("#20 computer version is named Mathematics_G8_SemExam1_computer-version.html", d.suggested_filename == "Mathematics_G8_SemExam1_computer-version.html", d.suggested_filename)
         n20 = await pg.evaluate("[fileName(), examStem({ subject: 'English', className: 'Grade 8', title: 'English Semester 1' }), examStem({ title: 'Quiz' })]")

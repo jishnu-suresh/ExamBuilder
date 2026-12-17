@@ -17,7 +17,7 @@ SETUP = """(() => { $('#stuSecOn').checked = true; $('#stuSecOn').dispatchEvent(
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, e0, d = await make_student_file(b, code="SECT-2345", tcode="TCHR-7531", setup=SETUP)
+        c, pg, e0, d = await make_student_file(b, code="SECT-2345", tcode="TCHR-7531-K2M", setup=SETUP)
         ok("teacher: the total time is the sum of the sections (30 min)", await pg.input_value("#stuMin") == "30" and await pg.is_disabled("#stuMin"))
         f = os.path.join(OUT, "sec_exam.html"); await d.save_as(f)
         X = await pg.evaluate("lastExport.sections.map(s => [s.min, s.breakMin])")
@@ -63,7 +63,7 @@ async def main():
         ok("reopened after a crash: still Section 3, earlier sections stay closed", "Section 3 of 3" in await sp.inner_text("#bSec") and "Quick answers" not in await sp.inner_text("#paper"))
         log = await sp.evaluate("ST.log.map(l => l.kind)")
         ok("the record: section 1 handed in, break, section 2 handed in (time up)", "section 1 handed in" in log and "section 2 handed in (time up)" in log and any(l.startswith("started the next section early") for l in log), log)
-        await sp.click("#bEnd"); await sp.fill("#endCode", "TCHR-7531")
+        await sp.click("#bEnd"); await sp.fill("#endCode", "TCHR-7531-K2M")
         async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
         ok("ending the last section saves the answers file", (await dl.value).suggested_filename.endswith(".bee-answers"))
         ok("no script errors", not se and not e0, (se, e0))

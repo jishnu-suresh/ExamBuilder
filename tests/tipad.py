@@ -27,7 +27,7 @@ async def open_test(b, f, **kw):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, e0, d = await make_student_file(b, code="IPAD-2345", tcode="TCHR-7531")
+        c, pg, e0, d = await make_student_file(b, code="IPAD-2345", tcode="TCHR-7531-K2M")
         f = os.path.join(OUT, "ipad_exam.html"); await d.save_as(f); await c.close()
         IPAD = dict(viewport={"width": 1024, "height": 1366}, is_mobile=True, has_touch=True)
         ctx, sp, errs = await open_test(b, f, **IPAD)

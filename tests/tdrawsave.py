@@ -20,7 +20,7 @@ async def draw(sp, q):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="DRAW-2345", tcode="TCHR-7531", setup=DRAW)
+        c, pg, errs, d = await make_student_file(b, code="DRAW-2345", tcode="TCHR-7531-K2M", setup=DRAW)
         f = P("drawsave_exam.html"); await d.save_as(f)
         sc, sp, se = await student(b, f)
         await sp.fill("#stName", "Ada Draw"); await sp.fill("#stCode", "DRAW-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
@@ -60,7 +60,7 @@ async def main():
         ok("another computer, from the backup: both drawings are back, and kept on that computer too", imgs3 >= 2 and kept3 == 2, [imgs3, kept3, e3])
         # the answers file: pictures, no strokes
         await sp2.click("#bEnd"); await sp2.wait_for_timeout(300)
-        async with sp2.expect_download(timeout=60000) as dl: await sp2.fill("#endCode", "TCHR-7531"); await sp2.click("#endGo")
+        async with sp2.expect_download(timeout=60000) as dl: await sp2.fill("#endCode", "TCHR-7531-K2M"); await sp2.click("#endGo")
         af = P("drawsave.bee-answers"); await (await dl.value).save_as(af)
         async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")
         await (await fc.value).set_files(af); await pg.wait_for_selector("[data-anspdf]"); await pg.wait_for_timeout(800)

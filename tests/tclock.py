@@ -14,7 +14,7 @@ def ok(name, cond, info=""):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="CLOK-2345", tcode="LOCK-2468")
+        c, pg, errs, d = await make_student_file(b, code="CLOK-2345", tcode="LOCK-2468-K2M")
         f = os.path.join(OUT, "clock_exam.html"); await d.save_as(f)
         sc, sp, serrs = await student(b, f)
         await sp.fill("#stName", "Tia"); await sp.fill("#stCode", "CLOK-2345"); await sp.click("#stGo"); await sp.wait_for_timeout(2500)
@@ -46,7 +46,7 @@ async def main():
         ok("no script errors", not serrs, serrs)
         # the teacher's answers PDF says the clock was set back
         await sp.click("#bEnd"); await sp.wait_for_timeout(300)
-        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "LOCK-2468"); await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "LOCK-2468-K2M"); await sp.click("#endGo")
         af = os.path.join(OUT, "clock.bee-answers"); await (await dl.value).save_as(af); await sc.close()
         async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")
         await (await fc.value).set_files(af); await pg.wait_for_selector("[data-anspdf]"); await pg.wait_for_timeout(1500)

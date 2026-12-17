@@ -544,7 +544,7 @@ if(LIB) (() => {
     let h = "";
     try{ h = richHTML(text, it); }catch(_){ h = esc(text); }
     if(it.img && it.img.src) pics.push(it.img.src);
-    const im = pics.filter(s => !String(s).startsWith("bee-pic:")).map(s => `<img src="${s}" alt="Picture in the question" class="lib-img">`).join("");
+    const im = pics.filter(s => !String(s).startsWith("bee-pic:") && safeSrc(s)).map(s => `<img src="${esc(s)}" alt="Picture in the question" class="lib-img">`).join("");
     let opts = "";
     if(Array.isArray(it.options) && it.options.length){
       const ok = new Set(it.correct || []);

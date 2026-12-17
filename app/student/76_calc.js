@@ -76,7 +76,7 @@ let refZoom = 1;
 function openRef(){
   const P = $("#refPanel"), B = $("#refBody");
   if(!B.dataset.done){ B.dataset.done = 1; $("#refName").textContent = EXAM.ref.name || "";
-    B.innerHTML = EXAM.ref.pages.map((src, i) => `<img src="${src}" alt="Reference sheet, page ${i + 1}" draggable="false">`).join(""); }
+    B.innerHTML = EXAM.ref.pages.filter(src => /^data:image\/(png|jpe?g);base64,[A-Za-z0-9+\/=]+$/.test(src)).map((src, i) => `<img src="${src}" alt="Reference sheet, page ${i + 1}" draggable="false">`).join(""); }
   P.classList.remove("hidden"); B.focus();
   if(!ST.refN){ logEv("opened the reference sheet"); } ST.refN = (ST.refN || 0) + 1; changed();
 }

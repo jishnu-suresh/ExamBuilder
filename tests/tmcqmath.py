@@ -18,7 +18,7 @@ SETUP = r"""() => { S.items.push(
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="MATH-2345", tcode="TCHR-7531", setup=SETUP)
+        c, pg, errs, d = await make_student_file(b, code="MATH-2345", tcode="TCHR-7531-K2M", setup=SETUP)
         f = os.path.join(OUT, "mcqmath_exam.html"); await d.save_as(f)
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))")
         sc, sp, se = await student(b, f)
@@ -26,7 +26,7 @@ async def main():
         await sp.wait_for_timeout(3500)
         await sp.click("#q-mm1 .opt >> nth=1"); await sp.click("#q-mm2 .opt >> nth=3")
         await sp.click("#bEnd"); await sp.wait_for_timeout(200)
-        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531-K2M"); await sp.click("#endGo")
         a = await dl.value; af = os.path.join(OUT, a.suggested_filename); await a.save_as(af); await sc.close()
         for key in [False, True]:
             async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")

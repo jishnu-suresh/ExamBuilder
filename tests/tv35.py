@@ -14,7 +14,7 @@ def ok(name, cond, info=""):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="VTHR-2345", tcode="TCHR-7531")
+        c, pg, errs, d = await make_student_file(b, code="VTHR-2345", tcode="TCHR-7531-K2M")
         f = os.path.join(OUT, "v35_exam.html"); await d.save_as(f)
         # 🔀 versions: a question that says "question 2"
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))")
@@ -38,7 +38,7 @@ async def main():
                 ok("…Enter goes straight to the first answer", await sp.evaluate("!!document.activeElement.closest('#paper')"))
             if paste: await sp.evaluate("logEv('tried to paste'); logEv('tried to paste'); changed()")
             await sp.click("#bEnd"); await sp.wait_for_timeout(200)
-            async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
+            async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531-K2M"); await sp.click("#endGo")
             a = await dl.value; fn = os.path.join(OUT, a.suggested_filename); await a.save_as(fn); files.append(fn)
             if name == "Zoe Young": ok("the answers file name has the class", a.suggested_filename.endswith("Zoe-Young_10B.bee-answers"), a.suggested_filename)
             await sc.close()

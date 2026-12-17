@@ -19,7 +19,7 @@ async def begin(b, f, name, reduce=False):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, e0, d = await make_student_file(b, code="TIME-2345", tcode="TCHR-7531")
+        c, pg, e0, d = await make_student_file(b, code="TIME-2345", tcode="TCHR-7531-K2M")
         f = os.path.join(OUT, "time_exam.html"); await d.save_as(f); await c.close()
         sc, sp, se = await begin(b, f, "Wrap Up")
         await sp.evaluate(LEFT + "(150000)"); await sp.wait_for_timeout(1200)
@@ -36,7 +36,7 @@ async def main():
         g0 = await sp.evaluate("ST.graceAt"); await sp.wait_for_timeout(2500); await sp.click("#tuBack"); await sp.wait_for_timeout(1200)
         ok("…← Back: the countdown carries on from where it was", await sp.is_visible("#graceBar") and await sp.evaluate("ST.graceAt") > g0 + 2000 and int(await sp.text_content("#graceN")) >= 26)
         await sp.click("#graceTeacher"); await sp.wait_for_timeout(300)
-        await sp.fill("#tuCode", "TCHR-7531"); await sp.click("#tuGo"); await sp.wait_for_timeout(1200)
+        await sp.fill("#tuCode", "TCHR-7531-K2M"); await sp.click("#tuGo"); await sp.wait_for_timeout(1200)
         ok("the teacher sees 'Let them finish: 1 minute / 2 minutes' and a box for any minutes", await sp.is_visible("[data-wrap='1']") and await sp.is_visible("[data-wrap='2']") and await sp.is_visible("#tuAddN"))
         await sp.click("[data-wrap='1']"); await sp.wait_for_timeout(1300)
         ok("1 minute to finish: the student can write again, with a countdown at the bottom", await sp.is_hidden("#scrTimeUp") and await sp.is_visible("#wrapPill") and "ends in" in await sp.text_content("#wrapPill"))
@@ -52,11 +52,11 @@ async def main():
         # any number of minutes, at "time's up" and in the teacher menu
         sc, sp, se2 = await begin(b, f, "Thirteen")
         await sp.evaluate(LEFT + "(-1000)"); await sp.wait_for_timeout(1200); await sp.click("#graceTeacher"); await sp.wait_for_timeout(300)
-        await sp.fill("#tuCode", "TCHR-7531"); await sp.click("#tuGo"); await sp.wait_for_timeout(1200)
+        await sp.fill("#tuCode", "TCHR-7531-K2M"); await sp.click("#tuGo"); await sp.wait_for_timeout(1200)
         await sp.fill("#tuAddN", "13"); await sp.click("#tuAddGo"); await sp.wait_for_timeout(800)
         left = await sp.evaluate("leftMs()")
         ok("time's up, then 'other: 13 min': 13 more minutes, and the test carries on", await sp.is_hidden("#scrTimeUp") and await sp.is_hidden("#graceBar") and 12.5 * 60000 < left <= 13 * 60000 and not await sp.is_visible("#wrapPill"), left)
-        await sp.click("#bTeacher"); await sp.fill("#tCode", "TCHR-7531"); await sp.click("#tOk"); await sp.wait_for_timeout(1200)
+        await sp.click("#bTeacher"); await sp.fill("#tCode", "TCHR-7531-K2M"); await sp.click("#tOk"); await sp.wait_for_timeout(1200)
         before = await sp.evaluate("ST.extraMin")
         await sp.fill("#tAddN", "17"); await sp.press("#tAddN", "Enter"); await sp.wait_for_timeout(400)
         ok("teacher menu: 'other: 17 min' adds 17 minutes", round(await sp.evaluate("ST.extraMin") - before) == 17)

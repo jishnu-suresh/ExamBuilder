@@ -57,6 +57,7 @@ document.addEventListener("click", e => {
   const f = e.target.closest(".foldable.folded"); if(f && !e.target.closest(".switch")) setFold(f.id, false, true);
 }, true);
 function render(){
+  cleanItems(S.items);
   uniqueIds(S.items);      // (repeated ids would share one question number)
   updateFolds();
   const { meta, auto, total, qCount, secs } = computeMeta();
@@ -88,7 +89,7 @@ function render(){
         <button class="btn icon" data-act="down" title="Move down" ${idx === S.items.length - 1 ? "disabled" : ""}>↓</button>
         <button class="btn icon" data-act="dup" title="Duplicate">⧉</button>
         <button class="btn icon danger" data-act="del" title="Delete">✕</button></div>`;
-    const imgBlock = it.img ? `<div class="img"><img src="${it.img.src}" alt=""></div>
+    const imgBlock = it.img ? `<div class="img"><img src="${esc(safeSrc(it.img.src))}" alt=""></div>
         <div class="row"><label>Image width <input type="range" min="5" max="100" step="5" data-f="imgSize" value="${it.imgSize || 100}"> <span>${it.imgSize || 100}%</span></label>
         <span class="seg algn" title="Image position">${[["left","⇤ Left"],["center","↔ Centre"],["right","Right ⇥"]].map(([v,l]) => `<button type="button" data-act="align" data-v="${v}" class="${(it.imgAlign || "left") === v ? "on" : ""}">${l}</button>`).join("")}</span>
         ${(it.imgAlign || "left") !== "center" ? `<label class="wrapchk" title="Put the question text ${(it.imgAlign || "left") === "left" ? "to the right" : "to the left"} of the picture"><input type="checkbox" data-f="imgWrap" ${it.imgWrap ? "checked" : ""}> Wrap text ${(it.imgAlign || "left") === "left" ? "on the right" : "on the left"}</label>` : ""}</div>

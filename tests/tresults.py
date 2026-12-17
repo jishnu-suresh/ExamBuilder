@@ -16,7 +16,7 @@ TAG = """(() => { const q = S.items.filter(x => x.type === 'q'); const m = q.fil
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**chrome())
-        c, pg, e0, d = await make_student_file(b, code="RSLT-2345", tcode="TCHR-7531", setup=TAG)
+        c, pg, e0, d = await make_student_file(b, code="RSLT-2345", tcode="TCHR-7531-K2M", setup=TAG)
         f = P("exam.html"); await d.save_as(f)
         info = await pg.evaluate("(() => { const m = S.items.filter(x => x.type === 'q' && x.mcq && Array.isArray(x.options)); return m.map(x => ({ id: x.id, correct: x.correct, n: optionList(x).length, multi: x.mcq === 'multi' })); })()")
         print("MCQs:", len(info))
@@ -31,7 +31,7 @@ async def main():
                 q = info[k]; picks = q["correct"] if how == 0 else [next(i for i in range(q["n"]) if i not in q["correct"])]
                 for pick in picks: await sp.locator(f'#paper input[data-choice="{q["id"]}"][value="{pick}"]').check(force=True)
             await sp.locator("#paper .rt").first.fill(f"{name}'s explanation"); await sp.wait_for_timeout(300)
-            await sp.click("#bEnd"); await sp.fill("#endCode", "TCHR-7531")
+            await sp.click("#bEnd"); await sp.fill("#endCode", "TCHR-7531-K2M")
             async with sp.expect_download(timeout=60000) as dl: await sp.click("#endGo")
             fa = P(name + ".bee-answers"); await (await dl.value).save_as(fa); files.append(fa); await sc.close()
         async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")

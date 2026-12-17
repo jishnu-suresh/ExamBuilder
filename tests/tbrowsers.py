@@ -67,7 +67,7 @@ async def main():
             await sp.evaluate("stopReading()")
         else: ok("🎙️ the student file has the teacher's recording", False, "no unit with audio")
         # 🧮 the teacher switches on BEEcalc Graphing during the exam; a graph is drawn; a sum is worked out
-        await sp.click("#bTeacher"); await sp.fill("#tCode", "TCHR-7531"); await sp.click("#tOk"); await sp.wait_for_timeout(300)
+        await sp.click("#bTeacher"); await sp.fill("#tCode", "TCHR-7531-K2M"); await sp.click("#tOk"); await sp.wait_for_timeout(300)
         if await sp.is_visible("#tCalc"):
             await sp.select_option("#tCalc", "graphing"); await sp.click("#tMenu [data-close]"); await sp.wait_for_timeout(200)
             await sp.click("#bCalc"); await sp.wait_for_timeout(500)
@@ -82,7 +82,7 @@ async def main():
         pq = await sp.evaluate("PAPER.items.find(i => i.k === 'q' && /Pisum/.test(i.plain)).id")
         await sp.fill(f"#q-{pq} .cell-in >> nth=0", "TT")
         await sp.click("#bEnd"); await sp.wait_for_timeout(300)
-        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531-K2M"); await sp.click("#endGo")
         await (await dl.value).save_as(P("lea.bee-answers"))
         ok("ending the test gives the sealed answers file", os.path.getsize(P("lea.bee-answers")) > 1000)
         # ---------- teacher: opens the answers → PDF

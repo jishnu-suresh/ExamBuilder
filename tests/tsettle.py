@@ -23,7 +23,7 @@ FOCUS_ON = "delete document.hasFocus; window.dispatchEvent(new Event('focus'))"
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, e0, d = await make_student_file(b, code="SETL-2345", tcode="TCHR-7531")
+        c, pg, e0, d = await make_student_file(b, code="SETL-2345", tcode="TCHR-7531-K2M")
         f = os.path.join(OUT, "settle_exam.html"); await d.save_as(f); await c.close()
         ctx, sp, errs = await start(b, f, "Flick")
         await sp.evaluate(FOCUS_OFF); await sp.wait_for_timeout(600); await sp.evaluate(FOCUS_ON); await sp.wait_for_timeout(3500)

@@ -16,7 +16,7 @@ async def main():
           doc.addPage(); doc.text('KE = 1/2 m v^2', 20, 30);
           const f = new File([doc.output('blob')], 'formulas.pdf', { type: 'application/pdf' });
           S.d.ref = { name: 'formulas', pages: await refPages([f]) }; drawRefInfo(); $('#stuMin').value = 60; })()"""
-        c, pg, e0, d = await make_student_file(b, code="REFS-2345", tcode="TCHR-7531", extra="0", setup=SETUP)
+        c, pg, e0, d = await make_student_file(b, code="REFS-2345", tcode="TCHR-7531-K2M", extra="0", setup=SETUP)
         info = await pg.inner_text("#stuRefInfo"); kb = await pg.evaluate("Math.round(S.d.ref.pages.reduce((a, x) => a + x.length * .75, 0) / 1024)")
         ok("the teacher attaches a reference sheet PDF (2 pages)", await pg.evaluate("S.d.ref.pages.length") == 2 and "2 pages" in info, info)
         ok(f"…kept tiny: 4-grey pictures, {kb} KB for 2 pages (shown to the teacher)", await pg.evaluate("S.d.ref.pages.every(p => p.startsWith('data:image/png'))") and kb < 80 and "KB in the student file" in info, (kb, info))

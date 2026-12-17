@@ -13,13 +13,13 @@ res = []
 def ok(name, cond, info=""):
     res.append(bool(cond)); print(("PASS " if cond else "FAIL ") + name + ("" if cond else f"   → {info}"))
 async def unlock(sp, give):
-    await sp.fill("#lkCode", "TCHR-7531")
+    await sp.fill("#lkCode", "TCHR-7531-K2M")
     if give: await sp.check("#lkGive")
     await sp.click("#lkGo"); await sp.wait_for_timeout(600)
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, d = await make_student_file(b, code="LOCK-2345", tcode="TCHR-7531")
+        c, pg, errs, d = await make_student_file(b, code="LOCK-2345", tcode="TCHR-7531-K2M")
         f = os.path.join(OUT, "lockback_exam.html"); await d.save_as(f)
         sc, sp, se = await student(b, f)
         await sp.fill("#stName", "Tom Time"); await sp.fill("#stCode", "LOCK-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
@@ -59,7 +59,7 @@ async def main():
         await unlock(sp, False)
         # the report says it in minutes and seconds
         await sp.click("#bEnd"); await sp.wait_for_timeout(200)
-        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531"); await sp.click("#endGo")
+        async with sp.expect_download(timeout=60000) as dl: await sp.fill("#endCode", "TCHR-7531-K2M"); await sp.click("#endGo")
         a = await dl.value; af = os.path.join(OUT, a.suggested_filename); await a.save_as(af); await sc.close()
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))")
         async with pg.expect_file_chooser() as fc: await pg.evaluate("pickAnswers()")
