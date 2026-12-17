@@ -1612,7 +1612,16 @@ if(LIB) (() => {
     const newer = LATEST && (+LATEST.v || 0) > (+CUR.v || 0);
     $("#libSetCurGo").disabled = !newer && !MISSING.length;
     $("#libSetCurGo").textContent = newer || MISSING.length ? `Update units and topics${newer ? ` to version ${LATEST.v}` : ""}` : "✓ Up to date";
+    setTabDot("cur", newer || MISSING.length);
   }
+  // ⚙️ settings tabs (a red dot on a tab that needs you)
+  function setTabDot(k, on){ const t = $(`[data-settab="${k}"]`); if(t) t.classList.toggle("dot", !!on); }
+  $("#libSetModal").addEventListener("click", e => {
+    const t = e.target.closest("[data-settab]"); if(!t) return;
+    document.querySelectorAll("#libSetModal [data-settab]").forEach(b => { b.classList.toggle("on", b === t); b.setAttribute("aria-selected", b === t); });
+    document.querySelectorAll("#libSetModal [data-setpane]").forEach(p => p.classList.toggle("hidden", p.dataset.setpane !== t.dataset.settab));
+    $("#libSetSave").classList.toggle("hidden", !["rev", "people"].includes(t.dataset.settab));
+  });
   $("#libSetCurGo").onclick = async () => {
     const b = $("#libSetCurGo"); if(needKey()) return;
     try{ LATEST = LATEST || await (await fetch(LATEST_CUR, { cache: "no-store" })).json(); }catch(e){ return toast("⚠️ Couldn't fetch the latest units: " + e.message, 7000); }
@@ -1660,6 +1669,7 @@ if(LIB) (() => {
     }).join("");
     $("#libSetKey").classList.toggle("hidden", canSave());
     $("#libSetPeople").classList.toggle("hidden", MODE !== "sharepoint");
+    $("#libSetPeopleNo").classList.toggle("hidden", MODE === "sharepoint");
     const IM = (SET.imports || []).slice().reverse();
     $("#libSetImports").classList.toggle("hidden", !IM.length);
     $("#libSetImpList").innerHTML = IM.map(b => `<div class="lib-imp-b"><span><b>${esc(b.label)}</b><br><span class="hint">${b.count} questions from ${b.exams} exam${b.exams === 1 ? "" : "s"} · imported ${esc(String(b.at).slice(0, 10))} by ${esc(b.by)}</span></span>`

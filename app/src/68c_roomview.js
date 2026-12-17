@@ -57,6 +57,7 @@ function roomDraw(){
   $("#roomBack").classList.toggle("hidden", !inRoom);
   $("#roomName").textContent = inRoom ? "🚪 " + roomLabel(ROOM.room) : `🏫 Today's rooms`;
   $("#roomCollect").classList.toggle("hidden", !inRoom);
+  $("#noteBtn").classList.toggle("hidden", !inRoom || ROOM.room === NOPLAN); if(!inRoom) $("#noteBox").classList.add("hidden");
   if($("#seatInfo")) $("#seatInfo").textContent = ROOM.plan.length ? `🪑 Seating plan: ${ROOM.plan.length} students in ${new Set(ROOM.plan.map(p => p.room)).size} rooms` : "🪑 No seating plan for today";
   if(ROOM.err){ $("#roomGrid").innerHTML = `<p class="err">⚠️ ${esc(ROOM.err)}</p>`; return; }
   const mm = s => s < 0 ? "" : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -112,3 +113,20 @@ $("#roomCollect").onclick = async () => {
   }catch(e){ toast("⚠️ " + e.message, 7000); }
   finally{ b.disabled = false; b.textContent = lbl; }
 };
+// 📣 a note to every laptop in a room (_notes/<day>.json on the room site; laptops read it with their 30-second report)
+$("#noteBtn").onclick = () => { const b = $("#noteBox"); b.classList.toggle("hidden"); if(!b.classList.contains("hidden")) $("#noteIn").focus(); };
+$("#noteSend").onclick = async () => {
+  const text = $("#noteIn").value.trim(), R = ROOMCFG(), b = $("#noteSend"); if(!text || ROOM.room === null) return $("#noteIn").focus();
+  const to = [...new Set(ROOM.rows.filter(x => roomOf(x) === ROOM.room).map(x => String(x.StudentId || "").toLowerCase()).filter(Boolean))];
+  b.disabled = true;
+  try{
+    const path = `/drives/${R.drive}/root:/_notes/${roomDay()}.json:/content`;
+    let L = []; try{ const t = await rg(path, { text: true, allow404: true }); L = (t && JSON.parse(t).notes) || []; }catch(_){}
+    L.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), room: ROOM.room, to, text: text.slice(0, 200), at: new Date().toISOString() });
+    await rg(path, { method: "PUT", raw: true, body: JSON.stringify({ day: roomDay(), notes: L.slice(-100) }) });
+    $("#noteIn").value = ""; $("#noteSent").textContent = `✓ Sent at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} to ${to.length} laptop${to.length === 1 ? "" : "s"}: “${text.slice(0, 60)}”`;
+    toast("📣 Note sent to " + roomLabel(ROOM.room) + ".", 3500);
+  }catch(e){ toast("⚠️ " + e.message, 6000); }
+  finally{ b.disabled = false; }
+};
+$("#noteIn").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#noteSend").click(); } });

@@ -52,8 +52,12 @@
   </details>
   <details class="qmenu mb beta-only"><summary>Test on computer</summary>
     <div class="qmenu-pop mb-pop">
-      <div class="qm-lbl">Students take it on a laptop or iPad</div>
-      <button type="button" class="qm-item mb-item adv" data-cmd="dl-student">💻 Computer version…</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-answers">📥 Student answers…</button><button type="button" class="qm-item mb-item adv" data-cmd="progress">📈 Progress over the year…</button><button type="button" class="qm-item mb-item adv lib-only" data-cmd="room">📡 Live exam room…</button>
+      <div class="qm-lbl">Before the test</div>
+      <button type="button" class="qm-item mb-item adv" data-cmd="dl-student">💻 Computer version…</button>
+      <div class="qm-lbl lib-only">During the test</div>
+      <button type="button" class="qm-item mb-item adv lib-only" data-cmd="room">📡 Live exam room…</button>
+      <div class="qm-lbl">After the test</div>
+      <button type="button" class="qm-item mb-item adv" data-cmd="dl-answers">📥 Student answers…</button><button type="button" class="qm-item mb-item adv" data-cmd="results">📊 Class results &amp; marking…</button><button type="button" class="qm-item mb-item adv" data-cmd="progress">📈 Progress over the year…</button>
     </div>
   </details>
   <details class="qmenu mb"><summary>View</summary>
@@ -359,30 +363,31 @@
 <div class="modal" id="libSetModal" data-sticky>
   <div class="box wide lib-setbox">
     <div class="lib-sh-top"><h3>⚙️ Library settings <span class="lib-tag p">TEST</span></h3><span class="hint">Admins only</span><button class="btn sm" data-close aria-label="Close">✕</button></div>
-    <div class="lib-set-cols">
-      <div class="lib-set-main">
-        <div class="lib-sh-h"><b>Reviewers by subject</b><span class="hint">Shared questions go to these people automatically. The sharing teacher never picks one.</span></div>
-        <div class="lib-ck warn hidden" id="libSetWarn"></div>
-        <div class="lib-tablebox"><table class="lib-t"><thead><tr><th scope="col" style="width:20%">Subject</th><th scope="col" style="width:10%">Grades</th><th scope="col" style="width:40%">Reviewers</th><th scope="col" style="width:20%">Backup</th><th scope="col" style="width:10%">Waiting</th></tr></thead><tbody id="libSetBody"></tbody></table></div>
-      </div>
-      <div class="lib-set-side">
-        <div class="lib-card"><b>Who assigns reviewers</b><span class="hint">Only the admin (Jishnu). Heads of department don't.</span></div>
-        <div class="lib-card"><b>How reviewers hear about work</b><span class="hint">In the SharePoint version, through Power Automate:</span>
-          <label class="lib-off"><input type="checkbox" checked disabled> A post in each subject's Teams channel</label>
-          <label class="lib-off"><input type="checkbox" checked disabled> A weekly email summary</label>
-          <label class="lib-off"><input type="checkbox" checked disabled> A reminder after 7 days</label>
-          <label class="lib-off"><input type="checkbox" checked disabled> Pass to the backup after 14 days</label>
-          <span class="hint">In this test version the account button shows a red number instead.</span></div>
-        <div class="lib-card hidden" id="libSetPeople"><b>Add a teacher</b><span class="hint">Teachers appear here once they sign in. To choose someone before that, add them by school email:</span>
+    <div class="lib-settabs" role="tablist">
+      <button type="button" class="lib-rtab on" data-settab="rev">👩‍🏫 Reviewers</button><button type="button" class="lib-rtab" data-settab="people" id="libSetTabPeople">👥 People</button><button type="button" class="lib-rtab" data-settab="cur">🔄 Courses &amp; topics</button><button type="button" class="lib-rtab" data-settab="room">📡 Exam room</button><button type="button" class="lib-rtab" data-settab="safe">🩺 Safety &amp; imports</button>
+    </div>
+    <div class="lib-setpane" data-setpane="rev">
+      <p class="hint lib-setnote">Shared questions go to the subject's reviewers automatically: the sharing teacher never picks one, and nobody reviews their own questions (they go to the other reviewer, the backup or you). Only you, the admin, assign reviewers, and you can see and approve every subject.
+        Reviewers see a <b style="color:#C2553D">red number</b> on their account button when something waits for them. <i>Later: a post in each subject's Teams channel.</i></p>
+      <div class="lib-ck warn hidden" id="libSetWarn"></div>
+      <div class="lib-tablebox"><table class="lib-t"><thead><tr><th scope="col" style="width:20%">Subject</th><th scope="col" style="width:10%">Grades</th><th scope="col" style="width:40%">Reviewers</th><th scope="col" style="width:20%">Backup</th><th scope="col" style="width:10%">Waiting</th></tr></thead><tbody id="libSetBody"></tbody></table></div>
+    </div>
+    <div class="lib-setpane hidden" data-setpane="people">
+      <div class="lib-card" id="libSetPeople"><b>Add a teacher</b><span class="hint">Teachers appear here once they sign in. To choose someone before that, add them by school email:</span>
           <input id="libSetEmail" class="lib-in" placeholder="name@school.org" aria-label="Teacher's school email"><input id="libSetName" class="lib-in" placeholder="Name (optional)" aria-label="Teacher's name">
           <button type="button" class="btn sm" id="libSetAddPerson">Add</button></div>
-        <div class="lib-card" id="libSetCur"><b>🔄 Courses, units and topics</b><span class="hint" id="libSetCurInfo"></span><button type="button" class="btn sm" id="libSetCurGo">Update units and topics</button></div>
-        <div class="lib-card" id="libSetSafe"><b>🩺 Library safety</b><span class="hint">Teachers can edit the library site, so in SharePoint they could also delete questions by hand. BEE hides the list from SharePoint's menus, and this check finds anything missing. Anything deleted in SharePoint stays in the site's <b>Recycle bin</b> for 93 days (site ⚙️ → Site contents → Recycle bin → Restore).</span><button type="button" class="btn sm" id="libSetHealthGo">🩺 Check the library</button><div id="libSetHealth"></div></div>
-        <div class="lib-card" id="libSetRoom"><b>📡 Live exam room</b><span class="hint">Students sign in with their school account; their laptops send their progress and a copy of their sealed answers to a <b>separate SharePoint site</b> (students must never get access to this library's site). Ask IT for a site, e.g. <i>/sites/BEEExamRoom</i>, with: students = Contribute, teachers = Members, and the BEE app allowed on it (like this site). Then:</span>
+      <p class="hint hidden" id="libSetPeopleNo">Teachers are added when they sign in for the first time.</p>
+    </div>
+    <div class="lib-setpane hidden" data-setpane="cur">
+      <div class="lib-card" id="libSetCur"><b>🔄 Courses, units and topics</b><span class="hint" id="libSetCurInfo"></span><button type="button" class="btn sm" id="libSetCurGo">Update units and topics</button></div>
+    </div>
+    <div class="lib-setpane hidden" data-setpane="room">
+      <div class="lib-card" id="libSetRoom"><b>📡 Live exam room</b><span class="hint">Students sign in with their school account; their laptops send their progress and a copy of their sealed answers to a <b>separate SharePoint site</b> (students must never get access to this library's site). Ask IT for a site, e.g. <i>/sites/BEEExamRoom</i>, with: students = Contribute, teachers = Members, and the BEE app allowed on it (like this site). Then:</span>
           <div class="lib-room-row"><input class="lib-in" id="roomSiteIn" placeholder="https://….sharepoint.com/sites/BEEExamRoom"><button type="button" class="btn sm" id="roomSetup">Set up the exam room</button></div><div id="roomInfo" class="hint"></div></div>
-        <div class="lib-card hidden" id="libSetImports"><b>📥 Imported exams</b><span class="hint">Held until you release them: until then only the admin sees these questions.</span><div id="libSetImpList"></div></div>
-        <div class="lib-card lib-rules"><b>Rules that always apply</b><span class="hint">Nobody reviews their own questions: they go to the other reviewer, the backup or the admin.</span><span class="hint">Admins can see and approve every subject.</span></div>
-      </div>
+    </div>
+    <div class="lib-setpane hidden" data-setpane="safe">
+      <div class="lib-card" id="libSetSafe"><b>🩺 Library safety</b><span class="hint">Teachers can edit the library site, so in SharePoint they could also delete questions by hand. BEE hides the list from SharePoint's menus, and this check finds anything missing. Anything deleted in SharePoint stays in the site's <b>Recycle bin</b> for 93 days (site ⚙️ → Site contents → Recycle bin → Restore).</span><button type="button" class="btn sm" id="libSetHealthGo">🩺 Check the library</button><div id="libSetHealth"></div></div>
+      <div class="lib-card hidden" id="libSetImports"><b>📥 Imported exams</b><span class="hint">Held until you release them: until then only the admin sees these questions.</span><div id="libSetImpList"></div></div>
     </div>
     <div class="lib-sh-key hidden" id="libSetKey">🔑 Saving in the <b>test</b> library needs your GitHub key:
       <input type="password" id="libSetKeyIn" class="lib-in" autocomplete="off" placeholder="github_pat_…" style="width:260px"><button type="button" class="btn sm" id="libSetKeyAdd">Save key</button></div>
@@ -782,7 +787,7 @@ x = 3
 <!-- VERSIONS -->
 <!-- 💻 COMPUTER VERSION FOR STUDENTS -->
 <div class="modal" id="stuModal">
-  <div class="box" style="max-width:600px">
+  <div class="box" style="max-width:680px">
     <div id="stuForm">
       <h3>💻 Computer version for students</h3>
       <p class="hint" style="margin:4px 0 10px">One file the student opens on a laptop, with no internet. They answer on screen (typing, maths keyboard, drawing) and press <b>End the test</b>. Their answers come back as a <b>sealed file</b> that only teachers with the school key can open, and BEE turns it into a PDF to mark.</p>
@@ -790,29 +795,39 @@ x = 3
         <label><input type="radio" name="stuMode" value="answer" checked><b>💻 Students answer on the computer</b><span>Typing, maths keyboard, drawing. Answers come back sealed for you.</span></label>
         <label><input type="radio" name="stuMode" value="read"><b>🔊 Read-aloud only</b><span>The paper on screen with its questions read aloud. Students write their answers on the printed paper.</span></label>
       </div>
-      <div class="fields">
+      <div class="stu-tabs" role="tablist">
+        <button type="button" class="stu-tab on" data-stutab="time">⏱ Time<small id="stuTabTime"></small></button><button type="button" class="stu-tab" data-stutab="tools">🧰 Tools<small id="stuTabTools"></small></button><button type="button" class="stu-tab" data-stutab="acc" id="stuTabAccBtn">♿ Support<small id="stuTabAcc"></small></button><button type="button" class="stu-tab" data-stutab="more">📋 More<small id="stuTabMore"></small></button>
+      </div>
+      <div class="stu-pane" data-stupane="time">
+        <p class="hint stu-panehint">How long, when it can start, and timed sections.</p>
+        <div class="fields">
         <label class="f">Time (minutes)<input type="number" id="stuMin" min="1" max="600" step="1"></label>
         <label class="f">Extra time<select id="stuExtra"><option value="0">None</option><option value="10">+10%</option><option value="25">+25%</option><option value="33">+33%</option><option value="50">+50%</option><option value="100">+100% (double time)</option></select></label>
-        <label class="f" id="stuVoiceRow">Reading voice<select id="stuVoice"><option value="en-GB">British English</option><option value="en-US">American English</option></select></label>
-        <label class="f">Opens at <span class="hint">· optional</span><input type="datetime-local" id="stuOpen" title="Students can't start before this date and time (on their computer's clock). The teacher code can still start it earlier."></label>
-        <label class="f">Version<select id="stuVer"><option value="">Same order as the paper</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
-      </div>
-      <div id="stuLiveRow" class="hidden" style="margin-top:8px"><label><input type="checkbox" id="stuLive"> 📡 <b>Live exam room</b> <span class="hint">(students sign in with their school account on the test page; you see who is writing, locked or finished, and their answers come to you online. No Wi-Fi: the test carries on as usual.)</span></label>
-        <label class="f hidden" id="stuRoomRow" style="margin:6px 0 0 24px">Room <span class="hint">(optional)</span> <input type="text" id="stuRoom" class="lib-in" maxlength="40" placeholder="e.g. Sports hall" list="stuRoomList" style="max-width:220px"><datalist id="stuRoomList"></datalist> <span class="hint">· only for an exam in one room. With 🪑 today's seating plan in the live exam room, one file serves every room: each student goes to their room by their school account.</span></label></div>
+        <label class="f">Opens at (optional)<input type="datetime-local" id="stuOpen" title="Students can't start before this date and time (on their computer's clock). The teacher code can still start it earlier."></label>
+        </div>
+        <div class="checks" style="flex-direction:column;gap:6px;margin-top:8px">
+        <label><input type="checkbox" id="stuNoTime"> No time limit</label>
+        </div>
       <div id="stuSecRow" class="hidden" style="margin-top:8px"><label><input type="checkbox" id="stuSecOn"> ⏱ <b>Timed sections</b> <span class="hint">(like the AP exam: each part has its own time; students can't see the next part until they finish this one, and can't go back)</span></label>
         <div id="stuSecs" class="hidden"></div></div>
-      <div class="checks" style="flex-direction:column;gap:6px;margin-top:8px">
-        <label><input type="checkbox" id="stuNoTime"> No time limit</label>
+      <p class="hint" id="stuTotal" style="margin:8px 0 0"></p>
+      </div>
+      <div class="stu-pane hidden" data-stupane="tools">
+        <p class="hint stu-panehint">What students have on screen during the test.</p>
+        <div class="checks" style="flex-direction:column;gap:8px">
         <label id="stuReadRow"><input type="checkbox" id="stuRead" checked> 🔊 Students may have questions read aloud <span class="hint">(turn off for reading tests)</span></label>
         <div id="stuRecRow" class="rec-row"><span>🎙️ <b>Your own voice</b> <span class="hint" id="stuRecInfo">Record the questions yourself: students hear you instead of the computer voice.</span></span><button class="btn sm" type="button" id="stuRecBtn">🎙️ Record…</button></div>
+        <label id="stuVoiceRow">🗣 Reading voice <select id="stuVoice"><option value="en-GB">British English</option><option value="en-US">American English</option></select></label>
         <label id="stuDrawRow"><input type="checkbox" id="stuDraw" checked> ✏️ Drawing pad (sketches, graphs, labelling pictures)</label>
         <label id="stuClipRow"><input type="checkbox" id="stuClip" checked> ✂ Cut, copy and paste buttons <span class="hint">(inside the test only: nothing comes in from, or goes out to, the computer)</span></label>
-        <div id="stuRefRow" class="stu-ref">📄 Reference sheet <span class="hint">· optional: a formula or data sheet students can open during the test</span>
-          <label class="btn sm">Add a PDF or pictures…<input type="file" id="stuRefIn" accept="application/pdf,image/*" multiple hidden></label>
-          <span id="stuRefInfo" class="hint"></span><button type="button" class="btn sm hidden" id="stuRefDel">Remove</button></div>
         <label id="stuCalcRow">🧮 Calculator <select id="stuCalc" autocomplete="off"><option value="">None</option><option value="basic">BEEcalc Basic</option><option value="scientific">BEEcalc Scientific</option><option value="graphing">BEEcalc Graphing</option><option value="desmos">Desmos Graphing (needs internet)</option></select>
           <span class="hint">BEEcalc works offline. Desmos needs the internet during the exam. You can change it during the exam (👩‍🏫 with your teacher code).</span></label>
+        <div id="stuRefRow" class="stu-ref">📄 Reference sheet <span class="hint">· optional: a formula or data sheet students can open during the test</span>
+          <label class="btn sm">Add a PDF…<input type="file" id="stuRefIn" accept="application/pdf,.pdf" hidden></label>
+          <span id="stuRefInfo" class="hint"></span><button type="button" class="btn sm hidden" id="stuRefDel">Remove</button></div>
+        </div>
       </div>
+      <div class="stu-pane hidden" data-stupane="acc">
       <div class="acc-box" id="stuAcc">
         <b>Accommodations the student may switch on</b> <span class="hint">(text size, fonts and colours are always there)</span>
         <div class="acc-grid">
@@ -823,8 +838,17 @@ x = 3
           <label><input type="checkbox" id="accBreaks" checked> ☕ Supervised rest breaks <span class="hint">(you pause the clock)</span></label>
         </div>
         <label class="f" style="margin-top:6px">⏱ Clock<select id="accClock"><option value="show">Show the countdown</option><option value="hide">Hide the countdown (only the 10 and 5 minute notices)</option><option value="checks">Countdown plus a time check every 15 minutes</option></select></label>
+        </div>
       </div>
-      <p class="hint" id="stuTotal" style="margin:8px 0 0"></p>
+      <div class="stu-pane hidden" data-stupane="more">
+        <p class="hint stu-panehint">Versions with shuffled questions, and the live exam room.</p>
+        <div class="fields">
+        <label class="f">Version<select id="stuVer"><option value="">Same order as the paper</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+        </div>
+      <p class="hint" id="stuLiveNo" style="margin:10px 0 0">📡 <b>Live exam room</b> (students sign in, you watch every room live): available in the BEE with the school's SharePoint library, once the exam room is set up.</p>
+      <div id="stuLiveRow" class="hidden" style="margin-top:8px"><label><input type="checkbox" id="stuLive"> 📡 <b>Live exam room</b> <span class="hint">(students sign in with their school account on the test page; you see who is writing, locked or finished, and their answers come to you online. No Wi-Fi: the test carries on as usual.)</span></label>
+        <label class="f hidden" id="stuRoomRow" style="margin:6px 0 0 24px">Room <span class="hint">(optional)</span> <input type="text" id="stuRoom" class="lib-in" maxlength="40" placeholder="e.g. Sports hall" list="stuRoomList" style="max-width:220px"><datalist id="stuRoomList"></datalist> <span class="hint">· only for an exam in one room. With 🪑 today's seating plan in the live exam room, one file serves every room: each student goes to their room by their school account.</span></label></div>
+      </div>
       <div class="seg codemode" id="stuCodeMode" role="group" aria-label="Codes" style="margin-top:12px"><button type="button" data-cm="new" class="on">🎲 New codes for this exam</button><button type="button" data-cm="day">🤝 Codes agreed for today</button></div>
       <p class="hint hidden" id="stuDayHint" style="margin:6px 0 0">Type the codes everyone agreed for today. Leave a box empty and BEE makes that code up for this exam only. BEE remembers today's codes in this browser until midnight. <a href="#" id="stuDayForget">Forget today's codes</a></p>
       <div class="fields" style="margin-top:10px">
@@ -866,8 +890,10 @@ x = 3
 <div class="modal" id="roomModal" data-sticky>
   <div class="box wide res-box">
     <div class="lib-sh-top"><h3>📡 Live exam room</h3><span class="hint" id="roomWhen"></span><button class="btn sm" data-close aria-label="Close">✕</button></div>
-    <div class="res-top" id="roomNav"><button type="button" class="btn sm" id="roomBack">← All rooms</button><b id="roomName"></b><select class="lib-in hidden" id="roomExam" aria-label="Exam"></select><span id="roomSum" class="room-sum"></span><span style="flex:1"></span><button type="button" class="btn sm" id="seatBtn">🪑 Seating plan</button><a class="btn sm" href="room/" target="_blank" rel="noopener" id="roomPage" title="The same view on its own page: for the exam office or a screen on the wall">↗ Own page</a><button type="button" class="btn sm" id="roomRefresh">↻ Refresh</button><button type="button" class="btn sm primary" id="roomCollect">📥 Collect the answers</button></div>
-    <div class="hint" id="seatInfo"></div><div id="seatBox" class="seat-box hidden"><b>🪑 Today's seating plan</b> <span class="hint">Paste from Excel: <b>student</b> (name or school email) · <b>room</b> · seat (optional), one per line. Each laptop goes in its student's room; students see their room when they sign in.</span>
+    <div class="res-top" id="roomNav"><button type="button" class="btn sm" id="roomBack">← All rooms</button><b id="roomName"></b><select class="lib-in hidden" id="roomExam" aria-label="Exam"></select><span id="roomSum" class="room-sum"></span><span style="flex:1"></span><button type="button" class="btn sm hidden" id="noteBtn">📣 Note to this room</button><button type="button" class="btn sm" id="seatBtn">🪑 Seating plan</button><a class="btn sm" href="room/" target="_blank" rel="noopener" id="roomPage" title="The same view on its own page: for the exam office or a screen on the wall">↗ Own page</a><button type="button" class="btn sm" id="roomRefresh">↻ Refresh</button><button type="button" class="btn sm primary" id="roomCollect">📥 Collect the answers</button></div>
+    <div class="hint" id="seatInfo"></div><div id="noteBox" class="seat-box hidden"><b>📣 Note to this room</b> <span class="hint">Shows on every laptop in the room within 30 seconds; the student closes it with OK.</span>
+      <textarea id="noteIn" rows="2" maxlength="200" placeholder="e.g. 10 minutes left · Check that your name is right"></textarea><div class="seat-row"><span id="noteSent" class="hint"></span><span style="flex:1"></span><button type="button" class="btn sm primary" id="noteSend">Send</button></div></div>
+    <div id="seatBox" class="seat-box hidden"><b>🪑 Today's seating plan</b> <span class="hint">Paste from Excel: <b>student</b> (name or school email) · <b>room</b> · seat (optional), one per line. Each laptop goes in its student's room; students see their room when they sign in.</span>
       <textarea id="seatIn" rows="8" spellcheck="false" placeholder="sana.ali@hive.edu&#9;Room 12&#9;A3"></textarea><div class="seat-row"><span id="seatCount" class="hint"></span><span style="flex:1"></span><button type="button" class="btn sm primary" id="seatSave">Save the seating plan</button></div></div>    <div id="roomGrid" class="room-grid"></div>
     <p class="hint">Updates every 15 seconds. A laptop not heard from for 2 minutes shows <b>no signal</b>: the student carries on and their answers are saved on the laptop (Wi-Fi off, laptop closed, or not signed in).</p>
   </div>

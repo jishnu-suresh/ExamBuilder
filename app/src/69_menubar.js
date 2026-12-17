@@ -36,6 +36,7 @@ const CMDS = {
   "dl-student": { key: "ca+c", run: () => dlClick("student") },
   "dl-answers": { key: "ca+r", run: () => dlClick("answers") },
   progress: { run: () => openResults("prog") },
+  results: { run: () => resExams().length ? openResults("q") : (toast("First open the students' answers files: then 📊 Class results.", 4000), dlClick("answers")) },
   room: { run: () => openRoom() },
   look:       { run: () => showPanel("detPanel", "look") },
   printset:   { run: () => showPanel("detPanel", "print") },
@@ -53,7 +54,7 @@ const CMDS = {
 };
 const NAMES = { new: "New exam", open: "Open a saved exam", save: "Save", undo: "Undo", redo: "Redo", find: "Find & replace", addq: "Add a question", addmcq: "Add a multiple-choice question",
   adds: "Add a part", addn: "Add text / a passage", addsub: "Add a sub-heading", addbrk: "Add a page break", paste: "Paste from AI", library: "From library", photos: "Add photos",
-  eq: "Equation", graph: "Graph", "dl-full": "Download the full exam (PDF)", "dl-student": "Computer version", "dl-answers": "Student answers", progress: "Progress over the year", room: "Live exam room", keyview: "Answer key in the preview",
+  eq: "Equation", graph: "Graph", "dl-full": "Download the full exam (PDF)", "dl-student": "Computer version", "dl-answers": "Student answers", progress: "Progress over the year", results: "Class results and marking", room: "Live exam room", keyview: "Answer key in the preview",
   preview: "Show / hide the preview", mode: "Basic / All options", shortcuts: "This list of shortcuts" };
 // "ca+q" → "⌃⌥Q" on a Mac, "Ctrl+Alt+Q" elsewhere
 function keyLabel(k){

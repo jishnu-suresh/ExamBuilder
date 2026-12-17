@@ -16,6 +16,7 @@ async function rg(path, opt){
 // ⚙️ admin: the list and the answers library on the room site
 function roomCard(){
   const c = $("#libSetRoom"); if(!c) return;
+  const tab = $('[data-settab="room"]'); if(tab) tab.classList.toggle("hidden", LIBX.mode !== "sharepoint");
   if(LIBX.mode !== "sharepoint"){ c.classList.add("hidden"); return; }
   const R = LIBX.settings().room; $("#roomSiteIn").value = R ? R.siteUrl : "";
   $("#roomInfo").innerHTML = R ? `✓ Ready on <b>${esc(R.siteUrl)}</b>. Teachers can tick 📡 Live exam room in 💻 Computer version.` : "Not set up yet.";
@@ -43,6 +44,7 @@ $("#roomSetup").onclick = async () => {
 // 💻 Computer version: the 📡 option, and what the student file needs to know
 function liveRowUI(){
   const r = $("#stuLiveRow"); if(!r) return; r.classList.toggle("hidden", !roomOK() || stuMode() === "read");
+  $("#stuLiveNo").classList.toggle("hidden", roomOK() || stuMode() === "read");
   $("#stuRoomRow").classList.toggle("hidden", !$("#stuLive").checked);
   let L = []; try{ L = JSON.parse(localStorage.getItem("beeRoomNames") || "[]"); }catch(_){}
   $("#stuRoomList").innerHTML = L.map(n => `<option value="${esc(n)}">`).join("");

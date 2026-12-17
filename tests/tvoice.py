@@ -38,7 +38,7 @@ async def main():
         await pg.goto(WEB + "?keyadmin=hive"); await bee_ready(pg)
         await pg.evaluate(EXAM); await pg.wait_for_timeout(500)
         await pg.evaluate("openStudentDialog()"); await pg.wait_for_timeout(300)
-        vis = await pg.is_visible("#stuRecRow")
+        await pg.evaluate("stuTab('tools')"); vis = await pg.is_visible("#stuRecRow")
         await pg.uncheck("#stuRead"); hid = not await pg.is_visible("#stuRecRow"); await pg.check("#stuRead")
         ok("🎙️ Record… shows only when questions can be read aloud", vis and hid and await pg.is_visible("#stuRecRow"))
         await pg.click("#stuRecBtn"); await pg.wait_for_selector("#recModal.open")

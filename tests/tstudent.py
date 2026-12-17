@@ -419,7 +419,7 @@ async def main():
         c5 = await b.new_context(accept_downloads=True, viewport={"width": 1300, "height": 900}); p5 = await c5.new_page()
         await p5.goto(WEB); await p5.wait_for_timeout(1500); await p5.evaluate("loadDemo()"); await p5.wait_for_timeout(2500); await p5.evaluate("tourAt >= 0 && endTour()")
         await p5.evaluate("openStudentDialog()"); await p5.wait_for_timeout(300)
-        await p5.check("input[name=stuMode][value=read]"); await p5.select_option("#stuVoice", "en-US"); await p5.select_option("#stuCalc", "scientific")
+        await p5.check("input[name=stuMode][value=read]"); await p5.evaluate("stuTab('tools')"); await p5.select_option("#stuVoice", "en-US"); await p5.select_option("#stuCalc", "scientific")
         ok("read-aloud option in the dialog", await p5.text_content("#stuGo") == "⬇ Download the read-aloud file" and not await p5.is_visible("#stuDrawRow"))
         await p5.fill("#stuCode", "READ-2345"); await p5.fill("#stuTCode", "READ-9753")
         rd, _ = await export_student(p5, "load", P("teacher.beekey")); await rd.save_as(P("read.html"))

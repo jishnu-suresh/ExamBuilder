@@ -252,7 +252,7 @@ async function openStudentDialog(){
   setCodeMode(dayCodes() ? "day" : "new");      // today's agreed codes, if there are any, else new ones
   if($("#stuLive")) $("#stuLive").checked = !!S.d.stuLive;
   $("#stuSecs").dataset.built = ""; $("#stuSecOn").checked = !!S.d.stuSecOn && stuParts().length > 1;
-  stuTotal(); keyRow(); stuModeUI(); openModal("#stuModal");
+  stuTotal(); keyRow(); stuModeUI(); stuTab("time"); stuTabsInfo(); openModal("#stuModal");
 }
 /* 🤝 codes agreed for the day (one start code and one teacher code for every exam in the room):
    typed once, remembered in this browser until midnight, never in the project file */
@@ -390,7 +390,7 @@ $("#stuGo").onclick = async () => {
     let sections = null;
     if(!noTime && mode !== "read" && $("#stuSecOn").checked && stuParts().length > 1){
       const { secs } = secPlan();
-      if(!secs[0].min){ toast("Type the minutes for the first part (or untick Timed sections)."); return; }
+      if(!secs[0].min){ stuTab("time"); toast("Type the minutes for the first part (or untick Timed sections)."); return; }
       if(secs.length > 1) sections = secs.map(x => Object.assign(x, { min: Math.round(x.min * (1 + extraPct / 100)) }));
     }
     S.d.stuSecOn = $("#stuSecOn").checked;
@@ -711,32 +711,70 @@ function respRecord(doc, R, h){
 
 /* 📄 reference sheet for the computer version: a PDF (each page becomes a picture) or pictures, kept with the exam */
 function drawRefInfo(){
-  const r = S.d.ref, n = r && (r.pages || []).length;
-  $("#stuRefInfo").textContent = n ? `${r.name} · ${n} page${n === 1 ? "" : "s"}` : "";
+  const r = S.d.ref, n = r && (r.pages || []).length, kb = n ? Math.round(r.pages.reduce((a, x) => a + x.length * .75, 0) / 1024) : 0;
+  $("#stuRefInfo").textContent = n ? `${r.name} · ${n} page${n === 1 ? "" : "s"} · ${kb} KB in the student file` : "";
   $("#stuRefDel").classList.toggle("hidden", !n);
 }
-async function refPages(files){
-  const out = [], fit = async (src) => { const im = new Image(); im.src = src; await im.decode(); const k = Math.min(1, 1400 / im.naturalWidth), c = document.createElement("canvas");
-    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .85); };
-  for(const f of files){
-    if(/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){
-      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
-      for(let i = 1; i <= Math.min(pdf.numPages, 8); i++){ const pg = await pdf.getPage(i), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1400 / v.width }), c = document.createElement("canvas");
-        c.width = vp.width; c.height = vp.height; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise; out.push(c.toDataURL("image/jpeg", .85)); }
-      pdf.destroy();
-    } else if(/^image\//.test(f.type)) out.push(await fit(await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); })));
-    if(out.length >= 8) break;
+/* 📄 the reference sheet: a PDF only, each page kept as a tiny 4-grey picture (a dense page ≈ 25 KB, about 20× smaller than a
+   photo-style picture; the PDF reader itself would add 1.4 MB to every student file). Colours become greys. */
+async function greyPNG(canvas, bits){
+  const w = canvas.width, h = canvas.height, d = canvas.getContext("2d").getImageData(0, 0, w, h).data, lv = (1 << bits) - 1;
+  const rowLen = Math.ceil(w * bits / 8), raw = new Uint8Array((rowLen + 1) * h), prev = new Uint8Array(rowLen), cur = new Uint8Array(rowLen);
+  for(let y = 0; y < h; y++){
+    cur.fill(0);
+    for(let x = 0; x < w; x++){ const k = (y * w + x) * 4, g = (d[k] * 299 + d[k + 1] * 587 + d[k + 2] * 114) / 1000, q = Math.round(g / 255 * lv), bit = x * bits; cur[bit >> 3] |= q << (8 - bits - (bit & 7)); }
+    const o = y * (rowLen + 1); raw[o] = 2; for(let i = 0; i < rowLen; i++) raw[o + 1 + i] = (cur[i] - prev[i]) & 255; prev.set(cur);
   }
-  return out.slice(0, 8);
+  const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  const T = []; for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+  const crc = b => { let c = 0xFFFFFFFF; for(let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const chunk = (type, data) => { const out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer); dv.setUint32(0, data.length); for(let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i); out.set(data, 8); dv.setUint32(8 + data.length, crc(out.subarray(4, 8 + data.length))); return out; };
+  const ih = new Uint8Array(13), dv = new DataView(ih.buffer); dv.setUint32(0, w); dv.setUint32(4, h); ih[8] = bits; ih[9] = 0;
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", z), chunk("IEND", new Uint8Array())];
+  const blob = new Blob(parts, { type: "image/png" });
+  return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+}
+
+async function refPages(files){
+  const f = files.find(x => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name)), out = [];
+  if(!f) throw new Error("Choose a PDF (a formula or data sheet). Photos and pictures aren't used: they make the student file too big.");
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
+  for(let i = 1; i <= Math.min(pdf.numPages, 8); i++){
+    const pg = await pdf.getPage(i), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1400 / v.width }), c = document.createElement("canvas");
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: x, viewport: vp }).promise;
+    out.push(typeof CompressionStream === "function" ? await greyPNG(c, 2) : c.toDataURL("image/jpeg", .6));
+  }
+  pdf.destroy();
+  return out;
 }
 $("#stuRefIn").addEventListener("change", async e => {
   const files = [...e.target.files]; e.target.value = ""; if(!files.length) return;
   $("#stuRefInfo").textContent = "Reading…";
   try{ const pages = await refPages(files); if(!pages.length) throw new Error("No page or picture found.");
-    S.d.ref = { name: files.length === 1 ? files[0].name.replace(/\.[^.]+$/, "") : files.length + " files", pages }; changed(); drawRefInfo();
+    S.d.ref = { name: (files.find(x => /\.pdf$/i.test(x.name)) || files[0]).name.replace(/\.[^.]+$/, ""), pages }; changed(); drawRefInfo();
     toast(`📄 Reference sheet added (${pages.length} page${pages.length === 1 ? "" : "s"}${pages.length === 8 ? ", the first 8" : ""}).`, 4000); }
   catch(err){ drawRefInfo(); toast("⚠️ " + err.message, 6000); }
 });
 $("#stuRefDel").onclick = () => { delete S.d.ref; changed(); drawRefInfo(); toast("Reference sheet removed."); };
 
 $("#stuRoomGo").onclick = () => { $("#stuModal").classList.remove("open"); openRoom(lastExport && lastExport.examId); };
+
+/* 💻 Computer version window in tabs: Time · Tools · Support · More, each with a one-line summary of what's set */
+function stuTab(k){
+  document.querySelectorAll("#stuModal [data-stutab]").forEach(b => { b.classList.toggle("on", b.dataset.stutab === k); b.setAttribute("aria-selected", b.dataset.stutab === k); });
+  document.querySelectorAll("#stuModal [data-stupane]").forEach(p => p.classList.toggle("hidden", p.dataset.stupane !== k));
+}
+function stuTabsInfo(){
+  const on = id => $(id) && $(id).checked && !($(id).closest("[id$=Row]") || $(id)).classList.contains("hidden");
+  const no = $("#stuNoTime").checked, ex = +$("#stuExtra").value;
+  $("#stuTabTime").textContent = no ? "no limit" : `${$("#stuMin").value || "?"} min${ex ? " +" + ex + "%" : ""}${$("#stuSecOn").checked && !$("#stuSecRow").classList.contains("hidden") ? " · sections" : ""}${$("#stuOpen").value ? " · opens later" : ""}`;
+  const t = [on("#stuRead") ? "🔊" : "", on("#stuDraw") ? "✏️" : "", on("#stuClip") ? "✂" : "", $("#stuCalc").value && !$("#stuCalcRow").classList.contains("hidden") ? "🧮" : "", S.d.ref && S.d.ref.pages && S.d.ref.pages.length ? "📄" : ""].filter(Boolean);
+  $("#stuTabTools").textContent = t.length ? t.join(" ") : "none";
+  const a = ["#accOverlay", "#accRuler", "#accSpacing", "#accHigh", "#accBreaks"].filter(id => $(id).checked).length;
+  $("#stuTabAcc").textContent = `${a} of 5`;
+  const m = [$("#stuVer").value ? "version " + $("#stuVer").value : "", $("#stuLive") && $("#stuLive").checked && !$("#stuLiveRow").classList.contains("hidden") ? "📡 live" : ""].filter(Boolean);
+  $("#stuTabMore").textContent = m.join(" · ") || "—";
+}
+$("#stuModal").addEventListener("click", e => { const b = e.target.closest("[data-stutab]"); if(b) stuTab(b.dataset.stutab); });
+["input", "change"].forEach(ev => $("#stuModal").addEventListener(ev, () => setTimeout(stuTabsInfo, 0)));

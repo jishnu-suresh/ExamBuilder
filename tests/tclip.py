@@ -51,7 +51,7 @@ async def main():
         await sc.close()
         # the teacher switches it off
         await pg.evaluate("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); openStudentDialog()"); await pg.wait_for_timeout(300)
-        await pg.uncheck("#stuClip"); await pg.fill("#stuCode", "CLOF-2345"); await pg.fill("#stuTCode", "TCHR-7531")
+        await pg.evaluate("stuTab('tools')"); await pg.uncheck("#stuClip"); await pg.fill("#stuCode", "CLOF-2345"); await pg.fill("#stuTCode", "TCHR-7531")
         from tstudent import export_student
         d2, _ = await export_student(pg); f2 = os.path.join(OUT, "clip_off.html"); await d2.save_as(f2)
         sc, sp, se2 = await student(b, f2)

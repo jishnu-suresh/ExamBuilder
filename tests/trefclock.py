@@ -11,18 +11,23 @@ def ok(name, cond, info=""):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**chrome())
-        SETUP = """(async () => { const c = document.createElement('canvas'); c.width = 800; c.height = 1000; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,800,1000);
-          x.fillStyle = '#000'; x.font = '40px serif'; x.fillText('F = m a', 100, 200); x.fillText('p = m v', 100, 300);
-          const blob = await new Promise(r => c.toBlob(r)); const f = new File([blob], 'formulas.png', { type: 'image/png' });
+        SETUP = """(async () => { const doc = new jspdf.jsPDF(); doc.setFontSize(22); doc.text('F = m a', 20, 30); doc.text('p = m v', 20, 50);
+          for(let i = 0; i < 30; i++) doc.text('x = x0 + v0 t + 1/2 a t^2   (' + (i + 1) + ')', 20, 70 + i * 7, { baseline: 'top' });
+          doc.addPage(); doc.text('KE = 1/2 m v^2', 20, 30);
+          const f = new File([doc.output('blob')], 'formulas.pdf', { type: 'application/pdf' });
           S.d.ref = { name: 'formulas', pages: await refPages([f]) }; drawRefInfo(); $('#stuMin').value = 60; })()"""
         c, pg, e0, d = await make_student_file(b, code="REFS-2345", tcode="TCHR-7531", extra="0", setup=SETUP)
-        ok("the teacher attaches a reference sheet (a picture made into a page)", await pg.evaluate("S.d.ref.pages.length") == 1 and "1 page" in await pg.inner_text("#stuRefInfo"), await pg.inner_text("#stuRefInfo"))
+        info = await pg.inner_text("#stuRefInfo"); kb = await pg.evaluate("Math.round(S.d.ref.pages.reduce((a, x) => a + x.length * .75, 0) / 1024)")
+        ok("the teacher attaches a reference sheet PDF (2 pages)", await pg.evaluate("S.d.ref.pages.length") == 2 and "2 pages" in info, info)
+        ok(f"…kept tiny: 4-grey pictures, {kb} KB for 2 pages (shown to the teacher)", await pg.evaluate("S.d.ref.pages.every(p => p.startsWith('data:image/png'))") and kb < 80 and "KB in the student file" in info, (kb, info))
+        refused = await pg.evaluate("(async () => { const c = document.createElement('canvas'); c.width = c.height = 50; const f = new File([await new Promise(r => c.toBlob(r))], 'photo.png', { type: 'image/png' }); try{ await refPages([f]); return 'accepted'; }catch(e){ return e.message; } })()")
+        ok("…a photo or picture is refused (PDF only)", "Choose a PDF" in refused, refused)
         f = os.path.join(OUT, "rc_exam.html"); await d.save_as(f)
         sc, sp, se = await student(b, f)
         await sp.fill("#stName", "Ref Tester"); await sp.fill("#stCode", "REFS-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt", timeout=30000); await sp.wait_for_timeout(800)
         ok("students see the 📄 Reference button", await sp.is_visible("#bRef"))
         await sp.click("#bRef"); await sp.wait_for_timeout(400)
-        ok("…it opens the sheet in a panel beside the paper", await sp.is_visible("#refPanel") and await sp.locator("#refBody img").count() == 1 and await sp.is_visible("#paper"))
+        ok("…it opens the sheet in a panel beside the paper", await sp.is_visible("#refPanel") and await sp.locator("#refBody img").count() == 2 and await sp.is_visible("#paper"))
         w0 = await sp.evaluate("document.querySelector('#refBody img').getBoundingClientRect().width"); await sp.click("#refIn"); await sp.wait_for_timeout(200)
         ok("…＋ makes it bigger", await sp.evaluate("document.querySelector('#refBody img').getBoundingClientRect().width") > w0 * 1.2)
         ok("…and the record notes it was opened", await sp.evaluate("ST.log.some(l => /reference sheet/.test(l.kind))"))

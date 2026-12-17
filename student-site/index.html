@@ -3698,6 +3698,8 @@ html.redraw body{opacity:.999}
 #bLive{font-size:.8em;margin-left:6px}#bLive.off{color:#B4452F;font-weight:600}
 .live-seat{margin:8px 0 0;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #DCE6D9}#stRoomRow{display:block;margin-top:8px}#stRoomRow input{display:block;margin-top:4px;max-width:240px}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--blue,#1F4FB8);text-decoration:underline;cursor:pointer}
+.note-pop{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;background:rgba(20,18,14,.25)}.note-pop.hidden{display:none}
+.note-pop .box{background:#FFFBEA;border:2px solid #E2C56B;border-radius:16px;padding:18px 24px;max-width:520px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:1.15em}.note-pop h2{margin:0 0 8px;font-size:1.2em}.note-pop p{margin:0 0 10px}
 
 </style>
 </head>
@@ -3769,6 +3771,7 @@ html.redraw body{opacity:.999}
     <div class="endbox">
       <span class="timer hidden" id="bTimer" title="Time left · tap to hide or show the clock" role="button" tabindex="0"></span>
       <button class="btn" id="bTeacher" title="For the teacher" aria-label="For the teacher">👩‍🏫</button>
+      <button class="btn hidden" id="bLiveIn" title="The Wi-Fi is back: your teacher can sign you in to the live exam room">📡 Sign in</button>
       <button class="btn danger" id="bEnd">End the test</button>
       <button class="btn danger hidden" id="bFinish">Finish</button>
     </div>
@@ -3820,6 +3823,12 @@ html.redraw body{opacity:.999}
 </div></div>
 
 <!-- end the test? -->
+<div class="modal hidden" id="mLiveIn"><div class="box">
+  <h2>📡 Sign in to the live exam room</h2>
+  <p>The Wi-Fi is back. Your <b>teacher types the teacher code</b>, then you sign in with your school account. The test keeps running, and your answers so far are sent too.</p>
+  <input type="password" id="liCode" class="code" autocomplete="off" placeholder="Teacher code"><div class="err" id="liErr"></div>
+  <div class="row"><button class="btn" id="liBack">Back to the test</button><button class="btn primary" id="liGo">Sign in</button></div>
+</div></div>
 <div class="modal hidden" id="mEnd"><div class="box">
   <h2>Check your answers first</h2>
   <div id="endInfo"></div>
@@ -3854,6 +3863,7 @@ html.redraw body{opacity:.999}
 </div></div>
 
 <!-- supervised rest break: the clock is paused and the paper is covered -->
+<div class="note-pop hidden" id="mNote" role="alertdialog" aria-labelledby="noteH"><div class="box"><h2 id="noteH">📣 From your teacher</h2><div id="noteTxt"></div><button class="btn primary" id="noteOk">OK</button></div></div>
 <div class="lockscr hidden" id="scrSecBreak" style="background:#1E3A2F"><div class="box">
   <div class="big">☕</div>
   <h1>Break</h1>
@@ -5393,6 +5403,7 @@ async function liveBeat(force){
     if(!ST.live.row){ const r = await lg(`/sites/${L.site}/lists/${L.list}/items`, { method: "POST", body: { fields: f } }); ST.live.row = r && r.id; changed(); }
     else await lg(`/sites/${L.site}/lists/${L.list}/items/${ST.live.row}/fields`, { method: "PATCH", body: f });
     LIVE.state = st; LIVE.lastBeat = Date.now(); liveDot(true);
+    liveNotes();
     const sig = JSON.stringify([ST.answers, ST.endedAt]).length + ":" + (ST.savedAt || 0);
     if(force === "end" || (Date.now() - LIVE.lastUp > 120000 && sig !== LIVE.upSig)){
       const af = await answersFile(ST.endedBy || "");
@@ -5406,6 +5417,44 @@ async function liveBeat(force){
 }
 function liveDot(ok){ const d = $("#bLive"); if(!d) return; d.classList.remove("hidden"); d.classList.toggle("off", !ok); d.title = ok ? "📡 Connected: your teacher can see your progress" : "📡 Offline: your answers are safe on this computer and will be sent when the Wi-Fi is back"; d.textContent = ok ? "📡" : "📡 offline"; }
 setInterval(() => { try{ liveBeat(); }catch(_){} }, 5000);
+// 📣 notes from the exam office to this laptop's room
+async function liveNotes(){
+  try{
+    const t = await liveGet(`/drives/${EXAM.live.drive}/root:/_notes/${new Date().toLocaleDateString("en-CA")}.json:/content`); if(!t) return;
+    const me = (ST.live && ST.live.id || "").toLowerCase(), room = (ST.live && ST.live.room) || EXAM.live.room || "", seen = ST.live.notes = ST.live.notes || [];
+    const mine = (JSON.parse(t).notes || []).filter(n => !seen.includes(n.id) && +new Date(n.at) >= ST.startedAt - 600000 && ((me && (n.to || []).includes(me)) || (room && n.room === room)));
+    mine.forEach(n => { seen.push(n.id); logEv("note from the exam office: " + n.text); });
+    if(mine.length){ changed(); noteShow(mine.map(n => n.text)); }
+  }catch(_){}
+}
+function noteShow(texts){
+  const m = $("#mNote"); $("#noteTxt").innerHTML = texts.map(x => `<p>${esc(x)}</p>`).join("");
+  m.classList.remove("hidden"); $("#noteOk").focus();
+}
+$("#noteOk").onclick = () => $("#mNote").classList.add("hidden");
+// 📡 a test started offline (teacher code, no Wi-Fi): once the Wi-Fi is back, the teacher can sign the student in, so the
+// laptop joins the live room and sends its answers. The sign-in window would count as leaving the test: the teacher code allows it.
+function liveLaterUI(){
+  const b = $("#bLiveIn"); if(!b) return;
+  b.classList.toggle("hidden", !(liveOn() && liveWeb() && ST && !ST.live && !ST.endedAt && running && navigator.onLine));
+}
+setInterval(liveLaterUI, 5000); window.addEventListener("online", liveLaterUI); window.addEventListener("offline", liveLaterUI);
+$("#bLiveIn").onclick = () => { $("#liCode").value = ""; $("#liErr").textContent = ""; openM("#mLiveIn"); setTimeout(() => $("#liCode").focus(), 50); };
+$("#liBack").onclick = () => closeM("#mLiveIn");
+$("#liCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#liGo").click(); });
+$("#liGo").onclick = async () => {
+  if(!(await teacherOK($("#liCode").value))){ $("#liErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
+  picking = true; $("#liErr").textContent = "";
+  try{
+    const app = await liveMsal(), r = await app.loginPopup({ scopes: LSCOPES, prompt: "select_account" }); LIVE.acct = r.account; app.setActiveAccount(r.account);
+    ST_LIVE = { id: String(r.account.username || "").toLowerCase(), name: r.account.name || r.account.username };
+    await liveSeat().catch(() => {});
+    ST.live = Object.assign({}, ST_LIVE); logEv("signed in later for the live exam room as " + ST_LIVE.id + " (teacher code)");
+    changed(); closeM("#mLiveIn"); liveLaterUI(); LIVE.lastUp = 0; LIVE.lastBeat = 0; liveBeat(true);
+    toast("📡 Signed in: your teacher can now see your progress.", 4000);
+  }catch(e){ $("#liErr").textContent = "Couldn't sign in: " + (e.message || e); }
+  finally{ setTimeout(() => { picking = false; }, 1500); }
+};
 
 /* ---- the student's own choices: how it looks, keyboards, reading aloud ---- */
 function applyPrefs(){

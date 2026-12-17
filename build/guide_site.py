@@ -21,6 +21,8 @@ PAGES = [  # slug, emoji, title, one line for the welcome page
     ("paper", "🎨", "Make the paper yours", "Look, printing, rubric, large print, versions A–D"),
     ("saving", "💾", "Saving & going back", "Where your work is, undo and earlier versions"),
     ("computer", "💻", "Exams on computers", "Make the file, run the exam, mark the answers"),
+    ("exam-room", "📡", "Exam day: live room & seating plan", "Watch every room, one file for everyone, collect the answers"),
+    ("library", "📚", "The BEE Library", "Find, share and review the school's questions"),
     ("students", "🧑‍🎓", "What students see", "Answer boxes, maths, drawing and reading help"),
     ("for-students", "🎒", "For students", "The practice test and a guide to give students"),
     ("read-aloud", "🔊", "Read aloud", "The computer voice, or your own voice"),
@@ -185,7 +187,7 @@ def _cards():
     out = []
     for slug, e, t, line in PAGES[1:]:
         img = {"start": "start_screen", "first-exam": "add_mcq", "questions": "q_subparts", "insert": "ins_row", "ai-photos": "ai_paste", "paper": "look",
-               "saving": "save_chip", "computer": "stu_dialog", "students": "stu_draw", "for-students": "practice_start", "read-aloud": "read_computer", "calculator": "calc_curves", "help": "editor_map", "releases": "overview"}[slug]
+               "saving": "save_chip", "computer": "stu_dialog", "exam-room": "room_all", "library": "lib_from", "students": "stu_draw", "for-students": "practice_start", "read-aloud": "read_computer", "calculator": "calc_curves", "help": "editor_map", "releases": "overview"}[slug]
         out.append(f'<a class="card" href="{slug}.html"><img src="media/{img}.jpg" alt="" loading="lazy"><div><b>{e} {t}</b><span>{line}</span></div></a>')
     return '<div class="cards">' + "".join(out) + "</div>"
 

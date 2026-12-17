@@ -68,6 +68,7 @@
     <div class="endbox">
       <span class="timer hidden" id="bTimer" title="Time left · tap to hide or show the clock" role="button" tabindex="0"></span>
       <button class="btn" id="bTeacher" title="For the teacher" aria-label="For the teacher">👩‍🏫</button>
+      <button class="btn hidden" id="bLiveIn" title="The Wi-Fi is back: your teacher can sign you in to the live exam room">📡 Sign in</button>
       <button class="btn danger" id="bEnd">End the test</button>
       <button class="btn danger hidden" id="bFinish">Finish</button>
     </div>
@@ -119,6 +120,12 @@
 </div></div>
 
 <!-- end the test? -->
+<div class="modal hidden" id="mLiveIn"><div class="box">
+  <h2>📡 Sign in to the live exam room</h2>
+  <p>The Wi-Fi is back. Your <b>teacher types the teacher code</b>, then you sign in with your school account. The test keeps running, and your answers so far are sent too.</p>
+  <input type="password" id="liCode" class="code" autocomplete="off" placeholder="Teacher code"><div class="err" id="liErr"></div>
+  <div class="row"><button class="btn" id="liBack">Back to the test</button><button class="btn primary" id="liGo">Sign in</button></div>
+</div></div>
 <div class="modal hidden" id="mEnd"><div class="box">
   <h2>Check your answers first</h2>
   <div id="endInfo"></div>
@@ -153,6 +160,7 @@
 </div></div>
 
 <!-- supervised rest break: the clock is paused and the paper is covered -->
+<div class="note-pop hidden" id="mNote" role="alertdialog" aria-labelledby="noteH"><div class="box"><h2 id="noteH">📣 From your teacher</h2><div id="noteTxt"></div><button class="btn primary" id="noteOk">OK</button></div></div>
 <div class="lockscr hidden" id="scrSecBreak" style="background:#1E3A2F"><div class="box">
   <div class="big">☕</div>
   <h1>Break</h1>

@@ -451,3 +451,5 @@ html.redraw body{opacity:.999}
 #bLive{font-size:.8em;margin-left:6px}#bLive.off{color:#B4452F;font-weight:600}
 .live-seat{margin:8px 0 0;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #DCE6D9}#stRoomRow{display:block;margin-top:8px}#stRoomRow input{display:block;margin-top:4px;max-width:240px}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--blue,#1F4FB8);text-decoration:underline;cursor:pointer}
+.note-pop{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;background:rgba(20,18,14,.25)}.note-pop.hidden{display:none}
+.note-pop .box{background:#FFFBEA;border:2px solid #E2C56B;border-radius:16px;padding:18px 24px;max-width:520px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:1.15em}.note-pop h2{margin:0 0 8px;font-size:1.2em}.note-pop p{margin:0 0 10px}

@@ -98,6 +98,7 @@ async function liveBeat(force){
     if(!ST.live.row){ const r = await lg(`/sites/${L.site}/lists/${L.list}/items`, { method: "POST", body: { fields: f } }); ST.live.row = r && r.id; changed(); }
     else await lg(`/sites/${L.site}/lists/${L.list}/items/${ST.live.row}/fields`, { method: "PATCH", body: f });
     LIVE.state = st; LIVE.lastBeat = Date.now(); liveDot(true);
+    liveNotes();
     const sig = JSON.stringify([ST.answers, ST.endedAt]).length + ":" + (ST.savedAt || 0);
     if(force === "end" || (Date.now() - LIVE.lastUp > 120000 && sig !== LIVE.upSig)){
       const af = await answersFile(ST.endedBy || "");
@@ -111,3 +112,41 @@ async function liveBeat(force){
 }
 function liveDot(ok){ const d = $("#bLive"); if(!d) return; d.classList.remove("hidden"); d.classList.toggle("off", !ok); d.title = ok ? "📡 Connected: your teacher can see your progress" : "📡 Offline: your answers are safe on this computer and will be sent when the Wi-Fi is back"; d.textContent = ok ? "📡" : "📡 offline"; }
 setInterval(() => { try{ liveBeat(); }catch(_){} }, 5000);
+// 📣 notes from the exam office to this laptop's room
+async function liveNotes(){
+  try{
+    const t = await liveGet(`/drives/${EXAM.live.drive}/root:/_notes/${new Date().toLocaleDateString("en-CA")}.json:/content`); if(!t) return;
+    const me = (ST.live && ST.live.id || "").toLowerCase(), room = (ST.live && ST.live.room) || EXAM.live.room || "", seen = ST.live.notes = ST.live.notes || [];
+    const mine = (JSON.parse(t).notes || []).filter(n => !seen.includes(n.id) && +new Date(n.at) >= ST.startedAt - 600000 && ((me && (n.to || []).includes(me)) || (room && n.room === room)));
+    mine.forEach(n => { seen.push(n.id); logEv("note from the exam office: " + n.text); });
+    if(mine.length){ changed(); noteShow(mine.map(n => n.text)); }
+  }catch(_){}
+}
+function noteShow(texts){
+  const m = $("#mNote"); $("#noteTxt").innerHTML = texts.map(x => `<p>${esc(x)}</p>`).join("");
+  m.classList.remove("hidden"); $("#noteOk").focus();
+}
+$("#noteOk").onclick = () => $("#mNote").classList.add("hidden");
+// 📡 a test started offline (teacher code, no Wi-Fi): once the Wi-Fi is back, the teacher can sign the student in, so the
+// laptop joins the live room and sends its answers. The sign-in window would count as leaving the test: the teacher code allows it.
+function liveLaterUI(){
+  const b = $("#bLiveIn"); if(!b) return;
+  b.classList.toggle("hidden", !(liveOn() && liveWeb() && ST && !ST.live && !ST.endedAt && running && navigator.onLine));
+}
+setInterval(liveLaterUI, 5000); window.addEventListener("online", liveLaterUI); window.addEventListener("offline", liveLaterUI);
+$("#bLiveIn").onclick = () => { $("#liCode").value = ""; $("#liErr").textContent = ""; openM("#mLiveIn"); setTimeout(() => $("#liCode").focus(), 50); };
+$("#liBack").onclick = () => closeM("#mLiveIn");
+$("#liCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#liGo").click(); });
+$("#liGo").onclick = async () => {
+  if(!(await teacherOK($("#liCode").value))){ $("#liErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
+  picking = true; $("#liErr").textContent = "";
+  try{
+    const app = await liveMsal(), r = await app.loginPopup({ scopes: LSCOPES, prompt: "select_account" }); LIVE.acct = r.account; app.setActiveAccount(r.account);
+    ST_LIVE = { id: String(r.account.username || "").toLowerCase(), name: r.account.name || r.account.username };
+    await liveSeat().catch(() => {});
+    ST.live = Object.assign({}, ST_LIVE); logEv("signed in later for the live exam room as " + ST_LIVE.id + " (teacher code)");
+    changed(); closeM("#mLiveIn"); liveLaterUI(); LIVE.lastUp = 0; LIVE.lastBeat = 0; liveBeat(true);
+    toast("📡 Signed in: your teacher can now see your progress.", 4000);
+  }catch(e){ $("#liErr").textContent = "Couldn't sign in: " + (e.message || e); }
+  finally{ setTimeout(() => { picking = false; }, 1500); }
+};
