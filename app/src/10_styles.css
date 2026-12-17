@@ -943,3 +943,6 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .lib-need{color:#B4452F;font-weight:600}
 .lib-nl{margin:6px 0 2px;padding:6px 10px;border-radius:8px;background:#F3F7FC;border:1px solid #D6E2F0;font-size:.88em;line-height:1.5}
 .lib-nl .lib-link{margin-left:6px}
+.lib-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lib-paper{display:grid;gap:8px;background:#fff;border:1px solid var(--lb-line);border-radius:10px;padding:6px;overflow:hidden}
+.lib-paper canvas{display:block;max-width:100%}

@@ -153,6 +153,7 @@ if(LIB) (() => {
         INDEX = saved["index.json"].items; return saved["q/" + id + ".json"];
       },
       async saveSettings(d, msg){ await commit(async () => ({ "settings.json": d }), msg || `Library settings: reviewers updated by ${ME.name}`); },
+      async broken(){ return false; },
       async saveCurriculum(cur){ await commit(async () => ({ "curriculum.json": cur }), `Library: ${ME.name} updates courses, units and topics (v${cur.v || "?"})`); },
       async release(at){
         let n = 0;
@@ -187,7 +188,9 @@ if(LIB) (() => {
         if(r.status === 404 && opt.allow404) return null;
         if(!r.ok){ let m = ""; try{ m = (await r.json()).error.message; }catch(_){} throw Object.assign(new Error(friendly(r.status, m)), { status: r.status }); }
         if(r.status === 204) return null;
-        return opt.blob ? r.blob() : r.json();
+        if(opt.blob) return r.blob();
+        const txt = await r.text(); if(!txt.trim()) return null;   // some answers have no body
+        try{ return JSON.parse(txt); }catch(_){ throw new Error("SharePoint sent an answer BEE couldn't read (" + (opt.method || "GET") + "). Try again."); }
       }
     }
     // up to 20 requests in one round trip (Graph JSON batching)
@@ -203,7 +206,13 @@ if(LIB) (() => {
       return out;
     }
     const file = p => `/sites/${site}/drive/root:/${encodeURIComponent(FOLDER)}/${p.split("/").map(encodeURIComponent).join("/")}:/content`;
-    async function getJSON(p){ const b = await g(file(p), { allow404: true, blob: true }); return b ? JSON.parse(await b.text()) : null; }
+    const EMPTY = "This question's content didn't save when it was shared (a BEE bug, now fixed). Send it back so the author shares it again, or remove it.";
+    async function getJSON(p){
+      const b = await g(file(p), { allow404: true, blob: true }); if(!b) return null;
+      const txt = (await b.text()).replace(/^\uFEFF/, "");
+      if(!txt.trim()) throw Object.assign(new Error(EMPTY), { empty: true });
+      try{ let o = JSON.parse(txt); if(typeof o === "string") o = JSON.parse(o); return o; }catch(_){ throw Object.assign(new Error(EMPTY), { empty: true }); }
+    }
     const putJSON = (p, o) => g(file(p), { method: "PUT", raw: true, body: JSON.stringify(o, null, 1), headers: { "Content-Type": "application/json" } });
     async function ids(){
       if(site && list) return;
@@ -306,19 +315,29 @@ if(LIB) (() => {
       async byFp(fp){ return (await rows({ fp, tag: "fp" }, 1)).items[0] || null; },
       async pool(course, subject){ return (await rows(course ? { course, statuses: ["approved", "pending"], tag: "pool" } : { subject, statuses: ["approved", "pending"], tag: "pool" }, 500)).items; },
       async share(made){
+        await ids();
         for(const m of made) await upPics(m.E);
-        await batch(made.map(m => ({ method: "PUT", url: file("q/" + m.E.id + ".json"), body: m.E })));
-        const res = await batch(made.map(m => ({ method: "POST", url: `/sites/${site}/lists/${list}/items`, body: { fields: toFields(m.ix) } })));
-        res.forEach((r, i) => { if(r.body && r.body.id) ITEM[made[i].ix.id] = r.body.id; });
+        // question files: one direct upload each (a file upload inside a $batch arrives EMPTY on SharePoint)
+        for(let i = 0; i < made.length; i += 4) await Promise.all(made.slice(i, i + 4).map(m => putJSON("q/" + m.E.id + ".json", m.E)));
+        const fresh = made.filter(m => !m.replace), again = made.filter(m => m.replace);
+        if(fresh.length){ const res = await batch(fresh.map(m => ({ method: "POST", url: `/sites/${site}/lists/${list}/items`, body: { fields: toFields(m.ix) } })));
+          res.forEach((r, i) => { if(r.body && r.body.id) ITEM[fresh[i].ix.id] = r.body.id; }); }
+        for(const m of again){ const iid = await itemId(m.ix.id); const f = toFields(m.ix); delete f.Title; delete f.LibId; delete f.UsedIn; delete f.CreatedIso;
+          await g(`/sites/${site}/lists/${list}/items/${iid}/fields`, { method: "PATCH", body: f }); }
         forget();
       },
+      async broken(id){ try{ await getJSON("q/" + id + ".json"); return false; }catch(e){ return !!e.empty; } },
       async update(id, fn){
-        const E = await getJSON("q/" + id + ".json"); if(!E) throw new Error("This question is no longer in the library.");
+        let E, empty = false;
+        try{ E = await getJSON("q/" + id + ".json"); }catch(e){ if(!e.empty) throw e; empty = true; }
+        if(!E && !empty) throw new Error("This question is no longer in the library.");
+        if(empty) E = { id, status: "pending", reports: [], items: [] };   // only the list row can change
         fn(E); E.updatedAt = new Date().toISOString();
+        if(empty && E.status === "approved") throw new Error(EMPTY);
         const iid = await itemId(id);
-        await batch([{ method: "PUT", url: file("q/" + id + ".json"), body: E },
-          { method: "PATCH", url: `/sites/${site}/lists/${list}/items/${iid}/fields`, body: { Status: E.status, Reports: (E.reports || []).length, Note: E.note || "", ReviewedBy: E.reviewedBy || "", ReviewedAt: E.reviewedAt || null } }]);
-        forget(); return resolvePics(E);
+        if(!empty) await putJSON("q/" + id + ".json", E);
+        await g(`/sites/${site}/lists/${list}/items/${iid}/fields`, { method: "PATCH", body: { Status: E.status, Reports: (E.reports || []).length, Note: E.note || "", ReviewedBy: E.reviewedBy || "", ReviewedAt: E.reviewedAt || null } });
+        forget(); return empty ? E : resolvePics(E);
       },
       async saveSettings(d){ await ids(); await putJSON("settings.json", d); },
       // release one import: its rows share one ReviewedAt second (indexed), so only they are asked for
@@ -990,11 +1009,16 @@ if(LIB) (() => {
     if(miss.length) R.push({ lv: "block", m: "Required: " + miss.map(k => ({ dok: "DOK (depth)", standard: "standard (or “None of these fits”)" }[k] || k)).join(", ") + "." });
     const fp = u.fp = libFingerprint(u.items);
     const dup = await BACK.byFp(fp).catch(() => null);
-    if(dup && dup.status !== "removed"){ R.push({ lv: "dup", m: u.items.some(x => x.lib && x.lib.id === dup.id) ? "Already in the library: it came from there and is unchanged." : `Already in the library (shared by ${dup.author && dup.author.name || "someone"}). It won't be shared twice.`, id: dup.id }); return R; }
+    const mineDup = dup && dup.author && ME && dup.author.id === ME.id && (dup.status === "returned" || (dup.status === "pending" && await BACK.broken(dup.id).catch(() => false)));
+    if(mineDup){ u.replace = dup.id; R.push({ lv: "ok", m: dup.status === "returned" ? "Shares it again: it replaces your question the reviewer sent back." : "Shares it again: the first time its content didn't save, so this copy replaces it." }); }
+    else u.replace = u.replace && u.replaceKeep ? u.replace : null;
+    if(dup && dup.status !== "removed" && !mineDup){ R.push({ lv: "dup", m: u.items.some(x => x.lib && x.lib.id === dup.id) ? "Already in the library: it came from there and is unchanged." : `Already in the library (shared by ${dup.author && dup.author.name || "someone"}). It won't be shared twice.`, id: dup.id }); return R; }
     const W = words(libFpText(u.items));
     u.similar = (await poolFor(T)).map(e => ({ e, s: jaccard(W, words(e.words)) })).filter(x => x.s >= .45).sort((a, b) => b.s - a.s).slice(0, 3);
-    const from = u.items.map(x => x.lib && x.lib.id).find(Boolean);
-    if(from && !u.decision){ u.decision = "variant"; u.variantOf = from; }
+    const from = u.items.map(x => x.lib && x.lib.id).find(Boolean), fe = from && SH.from[from];
+    if(fe && fe.status === "returned" && fe.author && ME && fe.author.id === ME.id && !mineDup){   // edited after it was sent back: replaces it
+      u.replace = from; u.replaceKeep = true; if(!R.some(x => x.lv === "ok")) R.push({ lv: "ok", m: "Shares your corrected question: it replaces the one the reviewer sent back." }); }
+    else if(from && !u.decision && !mineDup){ u.decision = "variant"; u.variantOf = from; }
     if(u.similar.length && !u.decision) R.push({ lv: "decide", m: `${u.similar.length} similar ${u.similar.length === 1 ? "question is" : "questions are"} already in this course: skip, or share as a variant.` });
     if(u.decision === "skip") R.push({ lv: "skip", m: "Skipped: not shared." });
     if(u.decision === "variant") R.push({ lv: "ok", m: "Shared as a variant" + (u.variantOf ? " of a library question." : ".") });
@@ -1033,11 +1057,41 @@ if(LIB) (() => {
     const q = u.items.filter(x => x.type === "q"), num = it => { let n = 0; for(const x of S.items){ if(x.type === "q") n++; if(x === it) return n; } return "?"; };
     return u.items.length > 1 ? `Text + Q${num(q[0])}–${num(q[q.length - 1])}` : `Q${num(q[0])}`;
   }
+  /* the question exactly as BEE prints it: a small PDF of these items (answer key on), cropped to them */
+  let PPV = 0;
+  async function paperPreview(items, box){
+    const run = ++PPV;
+    try{
+      if(!window.pdfjsLib || typeof buildPDF !== "function") return;
+      const its = items.map(x => JSON.parse(JSON.stringify(x)));
+      await prepareMath({ items: its, logo: S.logo });
+      if(run !== PPV) return;
+      const keepI = S.items, keepD = S.d; let doc;
+      try{ S.items = its; S.d = Object.assign({}, keepD, { rubricOn: false }); doc = buildPDF({ key: true, noCover: true }); }
+      finally{ S.items = keepI; S.d = keepD; }
+      const ids = new Set(its.map(x => x.id)), R = (doc.__regions || []).filter(r => ids.has(r.id));
+      if(!R.length) return;
+      const pdf = await pdfjsLib.getDocument({ data: doc.output("arraybuffer"), isEvalSupported: false }).promise;
+      const [PW, PH] = doc.__size, out = document.createElement("div"); out.className = "lib-paper";
+      const pages = [...new Set(R.map(r => r.p))].sort((a, b) => a - b), W = Math.max(280, box.clientWidth - 4), dpr = Math.min(2, window.devicePixelRatio || 1);
+      for(const pno of pages){
+        const rr = R.filter(r => r.p === pno), y0 = Math.max(0, Math.min(...rr.map(r => r.y0)) - 3), y1 = Math.min(PH, Math.max(...rr.map(r => r.y1)) + 3);
+        const page = await pdf.getPage(pno), v1 = page.getViewport({ scale: 1 }), sc = W / v1.width * dpr, vp = page.getViewport({ scale: sc });
+        const full = document.createElement("canvas"); full.width = Math.floor(vp.width); full.height = Math.floor(vp.height);
+        await page.render({ canvasContext: full.getContext("2d"), viewport: vp }).promise;
+        const k = full.height / PH, x0 = Math.floor(16 * k), c = document.createElement("canvas"); c.width = full.width - 2 * x0; c.height = Math.max(1, Math.floor((y1 - y0) * k));   // without the page border
+        c.getContext("2d").drawImage(full, -x0, -Math.floor(y0 * k)); c.style.width = Math.floor(c.width / dpr) + "px"; c.style.height = Math.floor(c.height / dpr) + "px";
+        c.setAttribute("role", "img"); c.setAttribute("aria-label", "The question as it prints, with the answer key"); out.appendChild(c);
+      }
+      pdf.destroy();
+      if(run === PPV && box.isConnected) box.replaceChildren(out);
+    }catch(e){ console.warn("paper preview", e); }   // the quick preview stays
+  }
   function drawShare(){
     const U = SH.units, u = U[SH.sel];
     $("#libShList").innerHTML = U.map((x, i) => { const st = state(x), [ic, col, lab] = DOT[st], pri = { dup: 1, skip: 2, block: 3, decide: 4, warn: 5 };
       const first = (x.checks.filter(c => c.lv in pri).sort((a, b) => pri[a.lv] - pri[b.lv])[0] || {}).m;
-      return `<button type="button" class="lib-sh-row${i === SH.sel ? " on" : ""}" data-u="${i}"><span class="lib-dot" style="background:${col}">${ic}</span><span><b>${esc(unitTitle(x))}</b> ${esc(lab)}<br><span class="hint">${esc(first || plain(x.items.find(y => y.type === "q").text).slice(0, 70))}</span></span></button>`; }).join("");
+      return `<button type="button" class="lib-sh-row${i === SH.sel ? " on" : ""}" data-u="${i}"><span class="lib-dot" style="background:${col}">${ic}</span><span><b>${esc(unitTitle(x))}</b> ${esc(lab)}<br>${first ? `<span class="hint">${esc(first)}</span>` : `<span class="hint lib-clamp">${rh(String(x.items.find(y => y.type === "q").text || "").split("\n")[0])}</span>`}</span></button>`; }).join("");
     const T = u.tags, cs = allCourses().filter(c => !T.grade || c.grade === T.grade);
     const subjects = [...new Set(cs.map(c => c.subject))].sort(), courses = [...new Set(cs.filter(c => !T.subject || c.subject === T.subject).map(c => c.course))].sort();
     const UL = unitsOf(T.grade, T.course), SL = standardsOf(T.grade, T.course, T.unit), TL = topicsOf(T.grade, T.course, T.unit), needs = missingTags(T);
@@ -1073,6 +1127,7 @@ if(LIB) (() => {
     $("#libShSim").innerHTML = (u.similar && u.similar.length && state(u) !== "dup") ? `<div class="lib-sh-h"><b>Similar in this course</b></div>` + u.similar.map(s => `<div class="lib-sim">“${esc(s.e.preview.slice(0, 110))}” <span class="hint">· ${Math.round(s.s * 100)}% alike · ${esc(s.e.grade)}</span></div>`).join("")
       + `<div class="lib-sim-btns"><button type="button" class="btn sm${u.decision === "skip" ? " on" : ""}" data-dec="skip">Skip ${esc(unitTitle(u))}</button><button type="button" class="btn sm${u.decision === "variant" ? " on" : ""}" data-dec="variant">Share as a variant</button></div>` : "";
     $("#libShPv").innerHTML = u.items.map((it, i) => itemHTML(it, u.items.length > 1 && it.type === "q" ? u.items.slice(0, i + 1).filter(x => x.type === "q").length : 0, true)).join("");
+    paperPreview(u.items, $("#libShPv"));   // then the real printed look (answer key on), as in the exam preview
     const go = U.filter(x => state(x) === "ready");
     const subj = [...new Set(go.map(x => x.tags.subject))], revs = subj.map(s => reviewersOf(s).filter(n => n !== ME.name)).flat();
     $("#libShWho").innerHTML = go.length ? `${go.length} ${go.length === 1 ? "question goes" : "questions go"} to <b>${revs.length ? esc([...new Set(revs)].join(", ")) : "the admin"}</b> for review.` + (SH.when === "after" && SH.date ? ` They become visible after <b>${esc(SH.date)}</b>.` : "") : "Nothing is ready to share yet.";
@@ -1141,12 +1196,12 @@ if(LIB) (() => {
           if(it.pics) for(const k of Object.keys(it.pics)){ before += String(it.pics[k].src || "").length; it.pics[k] = await shrink(it.pics[k]); after += String(it.pics[k].src || "").length; }
           items.push(it);
         }
-        const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const id = u.replace || ("L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
         const tags = Object.assign({}, u.tags); Object.keys(tags).filter(k => k[0] === "_").forEach(k => delete tags[k]);
         const E = { bee: "library-item", v: 1, id, tags, author: { id: ME.id, name: ME.name }, status: "pending", releaseAt: release, createdAt: now, updatedAt: now,
           fp: libFingerprint(items), variantOf: u.decision === "variant" ? (u.variantOf || null) : null, usedIn: 0, reports: [], items };
         const first = items.find(x => x.type === "q") || items[0];
-        made.push({ u, E, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, topic: tags.topic || "", standard: tags.standard, type: tags.type,
+        made.push({ u, E, replace: !!u.replace, ix: { id, grade: tags.grade, subject: tags.subject, discipline: tags.discipline, course: tags.course, unit: tags.unit, topic: tags.topic || "", standard: tags.standard, type: tags.type,
           difficulty: tags.difficulty, dok: tags.dok, author: E.author, status: "pending", releaseAt: release, createdAt: now, fp: E.fp, usedIn: 0, variantOf: E.variantOf,
           n: items.filter(x => x.type === "q").length, pic: items.some(x => x.img || x.pics), preview: String((tags.type === "group" ? items[0] : first).text || "").replace(/\s+/g, " ").slice(0, 220), words: libFpText(items).slice(0, 400) } });
       }
@@ -1216,13 +1271,13 @@ if(LIB) (() => {
         approved: `<button type="button" class="btn danger" data-act="remove">Remove from the library</button>`
       }[RV.tab];
       return `<article class="lib-card lib-rev" data-rid="${e.id}">
-        <div class="lib-tags"><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
+        <div class="lib-tags"><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.unit ? `<span class="lib-tag">${esc(e.unit)}${e.topic ? " › " + esc(e.topic) : ""}</span>` : ""}${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
         ${(RV.tab === "reported" ? `<div class="lib-reps">Loading the reports…</div>` : "")}
         <div class="lib-notes">${[
           e.variantOf ? `<div class="lib-ck info">Shared as a variant of another library question.</div>` : "",
           e.releaseAt && new Date(e.releaseAt) > new Date() ? `<div class="lib-ck warn">🔒 Other teachers see it only after ${esc(String(e.releaseAt).slice(0, 10))} (the exam date).</div>` : "",
           e.status === "returned" && e.note ? `<div class="lib-ck warn">✍️ Sent back by ${esc(e.reviewedBy || "a reviewer")}: “${esc(e.note)}”</div>` : ""].join("")}</div>
-        <div class="lib-body"><div class="lib-pv">${esc(e.preview)}</div></div>
+        <div class="lib-body"><div class="lib-pv">${rh(e.preview)}</div></div>
         <div class="lib-backbox hidden"><textarea class="lib-in" rows="2" placeholder="What should the author fix? e.g. The answer key says B but it should be C."></textarea><button type="button" class="btn primary" data-act="backgo">Send back</button></div>
         <div class="lib-rbtns">${btns}</div>
       </article>`;
@@ -1232,7 +1287,7 @@ if(LIB) (() => {
         const c = $("#libRevList").querySelector(`[data-rid="${e.id}"]`); if(!c || !E) return;
         c.querySelector(".lib-body").innerHTML = entryHTML(E, true);
         const r = c.querySelector(".lib-reps"); if(r) r.innerHTML = (E.reports || []).map(x => `<div class="lib-ck block">⚠ ${esc(x.name)}: “${esc(x.note)}”</div>`).join("") || "";
-      }).catch(() => {});
+      }).catch(err => { const c = $("#libRevList").querySelector(`[data-rid="${e.id}"]`); if(c) c.querySelector(".lib-notes").insertAdjacentHTML("beforeend", `<div class="lib-ck block">⚠️ ${esc(err.message)}</div>`); });
       // duplicates / similar questions: only among approved questions of the same course
       const k = e.course || ("s:" + e.subject); if(!POOLS[k]) POOLS[k] = BACK.pool(e.course, e.subject).catch(() => []);
       POOLS[k].then(pool => {
