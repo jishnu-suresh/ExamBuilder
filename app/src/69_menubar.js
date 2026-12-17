@@ -35,6 +35,7 @@ const CMDS = {
   "dl-key":   { run: () => dlClick("key") }, "dl-versions": { run: () => dlClick("versions") },
   "dl-student": { key: "ca+c", run: () => dlClick("student") },
   "dl-answers": { key: "ca+r", run: () => dlClick("answers") },
+  progress: { run: () => openResults("prog") },
   look:       { run: () => showPanel("detPanel", "look") },
   printset:   { run: () => showPanel("detPanel", "print") },
   rubric:     { run: () => { $("#rbOn").click(); if($("#rbOn").checked) showPanel("rbPanel"); } },
@@ -51,7 +52,7 @@ const CMDS = {
 };
 const NAMES = { new: "New exam", open: "Open a saved exam", save: "Save", undo: "Undo", redo: "Redo", find: "Find & replace", addq: "Add a question", addmcq: "Add a multiple-choice question",
   adds: "Add a part", addn: "Add text / a passage", addsub: "Add a sub-heading", addbrk: "Add a page break", paste: "Paste from AI", library: "From library", photos: "Add photos",
-  eq: "Equation", graph: "Graph", "dl-full": "Download the full exam (PDF)", "dl-student": "Computer version", "dl-answers": "Student answers", keyview: "Answer key in the preview",
+  eq: "Equation", graph: "Graph", "dl-full": "Download the full exam (PDF)", "dl-student": "Computer version", "dl-answers": "Student answers", progress: "Progress over the year", keyview: "Answer key in the preview",
   preview: "Show / hide the preview", mode: "Basic / All options", shortcuts: "This list of shortcuts" };
 // "ca+q" → "⌃⌥Q" on a Mac, "Ctrl+Alt+Q" elsewhere
 function keyLabel(k){

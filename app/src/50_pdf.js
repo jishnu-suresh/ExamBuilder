@@ -946,6 +946,19 @@ function buildPDF(opt){
         else if(KEY && (sb.answer || "").trim()) parts.push(...answerParts(sb.answer, sx, X + W, sp.reduce((a, p) => a + p.h, 0) - 3));
         else parts.push(...sp);
       });
+      // ✍️ the teacher's mark, ticked points and comment (answers PDF with marks)
+      const MK = isQ && RESP && RESP.marks && RESP.marks[it.id];
+      if(MK){
+        const GR = [27, 110, 62], x0 = tx, x1 = X + W, wl = x1 - x0 - 8;
+        const head = PT("MARK") + "  " + (MK.got == null ? "–" : fmt(MK.got)) + " / " + fmt(MK.max) + (MK.auto ? "  " + PT("(multiple choice, marked by BEE)") : "");
+        const body = [];
+        (MK.pts || []).forEach(t => doc.splitTextToSize("✓ " + String(t).replace(/\$/g, ""), wl).forEach(l => body.push(l)));
+        if(MK.c) String(MK.c).split("\n").forEach(par => doc.splitTextToSize(par || " ", wl).forEach(l => body.push(l)));
+        parts.push({ h: 2, draw: () => {} });
+        parts.push({ h: 6.5, draw: yy => { doc.setFillColor(232, 245, 236); doc.rect(x0, yy, x1 - x0, 6.5 + (body.length ? 0 : 0), "F"); doc.setFillColor(...GR); doc.rect(x0, yy, 1.2, 6.5, "F"); font(SANS, "bold", 8, GR); doc.text(head, x0 + 4, yy + 4.5, { charSpace: .2 }); } });
+        body.forEach(l => parts.push({ h: 4.6, draw: yy => { doc.setFillColor(232, 245, 236); doc.rect(x0, yy, x1 - x0, 4.6, "F"); doc.setFillColor(...GR); doc.rect(x0, yy, 1.2, 4.6, "F"); font(SANS, "normal", fs - 1.5, GR); doc.text(l, x0 + 4, yy + 3.3); } }));
+        parts.push({ h: 1.5, draw: () => {} });
+      }
       if(!parts.length) parts.push({ h: LH, draw: () => {} });
       if(isQ){
         const base0 = lines[0] && lines[0].asc && !lines[0].gap ? lines[0].asc : TASC;

@@ -590,6 +590,7 @@ async function answerPDF(r){
   Object.values(P.answers || {}).forEach(A => Object.values(A.areas || {}).forEach(bl => bl.forEach(b => { if(b.t === "math" && String(b.v || "").trim()){ const m = texSVG(mathColor(b.v, BLUE_HEX), true); if(m.svg && !m.png && !m.err) jobs.push(mathPNG(m).catch(() => {})); } })));
   await Promise.all(jobs);
   const resp = Object.assign({}, P, { title: snap.d.title, version: snap.version });
+  if($("#ansMarks") && $("#ansMarks").checked && typeof marksFor === "function") Object.assign(resp, marksFor(r));   // ✍️ the teacher's marks and comments
   // the student's exam is in place only while the PDF is drawn — no waiting, so nothing can save it over yours
   const saved = S; let doc;
   S = { d: snap.d, logo: snap.logo, items: withTables(snap, P) };
@@ -641,6 +642,7 @@ function qTextResp(it, chosen, key){
     ch.has(i) ? "{color:" + BLUE_HEX + "}**" + L + ". " + o + "  ◀**{/color}" + (co.has(i) ? tick : "") :
     co.has(i) ? "{color:#C0392B}" + L + ". " + o + "{/color}" + tick : L + ". " + o).join("\n");
 }
+const fmtN = n => String(Math.round(n * 10) / 10);
 function respRecord(doc, R, h){
   const { font, SANS, INK, MUTED, PW, PH, ML, MR } = h, BLUE = [31, 79, 184];
   const N0 = doc.getNumberOfPages();
@@ -665,6 +667,7 @@ function respRecord(doc, R, h){
     ...(R.breaks ? [["Rest breaks", R.breaks + " (supervised)"]] : []),
     ["Time allowed", allowed ? allowed + " minutes" + (R.extraPct ? `  (${R.baseMin} + ${R.extraPct}% extra)` : "") + (R.extraMin ? `  + ${R.extraMin} added by the teacher` : "") + (R.backMs ? `  + ${durS(R.backMs)} given back for locks` : "") : "no limit"]
   ];
+  if(R.score) facts.unshift(["Score", `${fmtN(R.score.got)} / ${fmtN(R.score.max)}  (${R.score.max ? Math.round(R.score.got / R.score.max * 100) : 0}%)` + (R.score.ap ? `  ·  AP score ${R.score.ap}` : "") + (R.score.toMark ? `  ·  ${R.score.toMark} answer${R.score.toMark === 1 ? "" : "s"} not marked yet` : "")]);
   facts.forEach(([k, v]) => { font(SANS, "normal", 10, MUTED); doc.text(k, ML, y); font(SANS, "bold", 10, INK); doc.text(String(v), ML + 34, y); y += 6; });
   // what the student used (access arrangements record)
   const p = R.prefs || {}, used2 = [];

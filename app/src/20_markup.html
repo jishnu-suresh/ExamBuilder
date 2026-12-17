@@ -53,7 +53,7 @@
   <details class="qmenu mb beta-only"><summary>Test on computer</summary>
     <div class="qmenu-pop mb-pop">
       <div class="qm-lbl">Students take it on a laptop or iPad</div>
-      <button type="button" class="qm-item mb-item adv" data-cmd="dl-student">💻 Computer version…</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-answers">📥 Student answers…</button>
+      <button type="button" class="qm-item mb-item adv" data-cmd="dl-student">💻 Computer version…</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-answers">📥 Student answers…</button><button type="button" class="qm-item mb-item adv" data-cmd="progress">📈 Progress over the year…</button>
     </div>
   </details>
   <details class="qmenu mb"><summary>View</summary>
@@ -845,9 +845,9 @@ x = 3
 <div class="modal" id="ansModal">
   <div class="box" style="max-width:760px">
     <h3>📥 Student answers</h3>
-    <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="ansKey"> <span>Add the answer key for marking: model answers in red under each student answer, and ✓ on the right MCQ options</span></label>
+    <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="ansKey"> <span>Add the answer key for marking: model answers in red under each student answer, and ✓ on the right MCQ options</span></label> <label class="hint" style="margin-left:12px"><input type="checkbox" id="ansMarks" checked> Add the marks and comments</label>
     <div class="actions" style="justify-content:flex-start;margin:0 0 12px"><button class="btn" id="ansMore">＋ Add more files</button><button class="btn primary" id="ansZip">⬇ All PDFs (ZIP)</button><button class="btn" data-close style="margin-left:auto">Close</button></div>
-    <div class="actions res-acts" style="justify-content:flex-start;margin:-4px 0 12px"><button class="btn" id="ansResults">📊 Class results</button><button class="btn" id="ansMark">✍️ Mark by question</button><button class="btn" id="ansCsv">⬇ Results (CSV)</button></div>
+    <div class="actions res-acts" style="justify-content:flex-start;margin:-4px 0 12px"><button class="btn" id="ansResults">📊 Class results</button><button class="btn" id="ansMark">✍️ Mark by question</button><button class="btn" id="ansCsv">⬇ Results (CSV)</button><button class="btn" id="ansProg">📈 Progress over the year</button></div>
     <div id="ansList"></div>
   </div>
 </div>

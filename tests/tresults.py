@@ -1,6 +1,6 @@
 """📊 Class results from answers files: by question (MCQ marked by BEE, most chosen wrong option), by unit/standard (tags),
 by student, ✍️ mark by question (blind, Enter → next), ⬇ results CSV."""
-import asyncio, os, sys, csv, io
+import asyncio, os, sys, csv, io, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _bee import OUT, chrome
 from tstudent import make_student_file, student
@@ -70,6 +70,29 @@ async def main():
         async with pg.expect_download() as dl: await pg.click("#resCsv")
         raw = open(await (await dl.value).path(), encoding="utf-8-sig").read(); R = list(csv.reader(io.StringIO(raw)))
         ok("⬇ results CSV: a row per student with total, % and each question", len(R) == 4 and R[0][:5] == ["Student", "Class", "Total", "Out of", "%"] and any(r[0] == "Ana" for r in R), R[:2])
+        # ✓ marking points, comments, AP score, marks in the PDF, progress over the year
+        await pg.click('[data-rtab="mark"]'); await pg.wait_for_timeout(400)
+        for t in ["Names the process", "Gives a reason"]:
+            await pg.fill("#resPtT", t); await pg.press("#resPtT", "Enter"); await pg.wait_for_timeout(300)
+        ok("✓ marking points added for the question", await pg.locator("#resBody .res-guide li").count() == 2)
+        st0 = pg.locator("#resBody .res-stu").first
+        for i in range(2): await st0.locator("[data-pt]").nth(i).check(); await pg.wait_for_timeout(150)
+        qmax = await pg.evaluate("resData().Q.find(q => q.id === RES.q).max")
+        ok("…ticking both points adds up by itself (never above the question's marks)", float(await st0.locator("[data-mk]").input_value()) == min(2, qmax), (await st0.locator("[data-mk]").input_value(), qmax))
+        await st0.locator("[data-cm]").fill("Good reasoning, check spelling."); await pg.wait_for_timeout(200)
+        await pg.click('[data-rtab="s"]'); await pg.wait_for_timeout(300); await pg.check("#resApOn"); await pg.wait_for_timeout(400)
+        ap = await pg.evaluate("[...document.querySelectorAll('#resBody .res-apn')].map(x => +x.textContent)")
+        ok("🎓 AP score 1–5 for every student", len(ap) == 3 and all(1 <= x <= 5 for x in ap), ap)
+        who = await pg.evaluate("(() => { const M = resStore(RES.exam); const k = Object.keys(M).find(k => M[k] && M[k]['c:' + RES.q]); return k.split('|')[0]; })()")
+        b64 = await pg.evaluate(f"(async () => {{ const r = ANS.find(r => r.P && r.P.name === {who!r}); const x = await answerPDF(r); return x.doc.output('datauristring').split(',')[1]; }})()")
+        import base64, pypdf; open("/tmp/ans_marks.pdf", "wb").write(base64.b64decode(b64)); txt = " ".join(pg_.extract_text() for pg_ in pypdf.PdfReader(io.BytesIO(base64.b64decode(b64))).pages)
+        ok("answers PDF: score, the mark, ticked points and the comment", "Score" in txt and "AP score" in txt and "Good reasoning" in txt and "Names the process" in txt and "MARK" in txt, txt[:500])
+        await pg.click('[data-rtab="prog"]'); await pg.wait_for_timeout(400)
+        pt = await pg.inner_text("#resBody")
+        ok("📈 progress over the year: this exam and its students are kept", "Ana" in pt and "Ben" in pt and await pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('beeProgress'))).length") == 1, pt[:300])
+        async with pg.expect_download() as dl: await pg.click("#progSave")
+        pj = json.load(open(await (await dl.value).path()))
+        ok("…⬇ Save progress file", pj["bee"] == "progress" and len(pj["exams"]) == 1)
         await pg.reload(); await pg.wait_for_timeout(2500)
         ok("the marks are kept in this browser (per exam)", await pg.evaluate("Object.keys(localStorage).some(k => k.startsWith('beeMarks:'))"))
         ok("no script errors", not e0, e0)
