@@ -17,7 +17,7 @@ function seatParse(txt){
   return out;
 }
 function seatOf(x){
-  const id = seatKey(x.StudentId), nm = seatKey(x.Title);
+  const id = seatKey(x.__by || x.StudentId), nm = seatKey(x.Title);
   return ROOM.plan.find(p => { const k = seatKey(p.who); return k && (k === id || k === nm); }) || null;
 }
 const roomOf = x => { const p = seatOf(x); return p ? p.room : (x.Room || ""); };
@@ -32,12 +32,14 @@ async function roomPoll(){
   const R = ROOMCFG(), day = roomDay();
   try{
     await seatLoad();
-    let url = `/sites/${R.site}/lists/${R.list}/items?$expand=fields($select=Title,ExamId,ExamTitle,Room,Seat,StudentId,Cls,Status,Answered,Questions,Lefts,Section,TimeLeft,Seen,Started)&$filter=fields/Day eq '${day}'&$top=500`, all = [];
-    for(let k = 0; url && k < 10; k++){ const r = await rg(url.replace("https://graph.microsoft.com/v1.0", "")); all.push(...(r.value || []).map(x => x.fields)); url = r["@odata.nextLink"]; }
+    let url = `/sites/${R.site}/lists/${R.list}/items?$select=id,createdBy&$expand=fields($select=Title,ExamId,ExamTitle,Room,Seat,StudentId,Cls,Status,Answered,Questions,Lefts,Section,TimeLeft,Seen,Started)&$filter=fields/Day eq '${day}'&$top=500`, all = [];
+    for(let k = 0; url && k < 10; k++){ const r = await rg(url.replace("https://graph.microsoft.com/v1.0", ""));
+      all.push(...(r.value || []).map(x => { const u = (x.createdBy && x.createdBy.user) || {}; return Object.assign({}, x.fields, { __row: x.id, __by: String(u.email || u.userPrincipalName || "").toLowerCase() }); })); url = r["@odata.nextLink"]; }
     ROOM.rows = all; ROOM.err = ""; ROOM.at = Date.now();
     if(ROOM.focus){ const f = all.find(x => x.ExamId === ROOM.focus); if(f){ ROOM.room = roomOf(f); ROOM.focus = null; } }
   }catch(e){ ROOM.err = e.message; }
   roomDraw(); ROOM.t = setTimeout(roomPoll, 15000);
+  roomTidy();
 }
 const ROOM_ST = { writing: ["✏️ Writing", "w"], locked: ["🔒 Locked", "l"], break: ["☕ Break", "b"], "time up": ["⏰ Time up", "t"], finished: ["✓ Finished", "f"], gone: ["📴 No signal", "g"] };
 const roomSt = x => x.Status !== "finished" && Date.now() - +new Date(x.Seen || 0) > 120000 ? "gone" : x.Status;
@@ -80,7 +82,8 @@ function roomDraw(){
   const exams = [...new Set(L.map(x => x.ExamId))];
   $("#roomGrid").innerHTML = (!L.length && !wait.length ? `<p class="hint">Nobody in this room yet.</p>` : "") + exams.map(id => { const E = L.filter(x => x.ExamId === id).sort((a, b) => String((seatOf(a) || {}).seat || a.Seat || a.Title).localeCompare(String((seatOf(b) || {}).seat || b.Seat || b.Title), undefined, { numeric: true }));
     return `<div class="room-exam"><h4>${esc(E[0].ExamTitle || "Exam")} <span class="hint">${E.length} laptop${E.length === 1 ? "" : "s"}</span></h4><div class="room-cards">${E.map(x => { const s = roomSt(x), S = ROOM_ST[s] || ROOM_ST.gone, age = Math.round((Date.now() - +new Date(x.Seen || 0)) / 1000), seat = (seatOf(x) || {}).seat || x.Seat;
-      return `<div class="room-card ${S[1]}"><div class="room-name">${seat ? `<span class="room-seat">${esc(seat)}</span> ` : ""}${esc(x.Title || "?")}</div><div class="hint">${[x.Cls, x.StudentId].filter(Boolean).map(esc).join(" · ")}</div>
+      const fake = x.__by && x.StudentId && x.__by !== String(x.StudentId).toLowerCase();
+      return `<div class="room-card ${S[1]}${fake ? " l" : ""}">${fake ? `<div class="room-warn">⚠ Sent from another account: ${esc(x.__by)}</div>` : ""}<div class="room-name">${seat ? `<span class="room-seat">${esc(seat)}</span> ` : ""}${esc(x.Title || "?")}</div><div class="hint">${[x.Cls, x.StudentId].filter(Boolean).map(esc).join(" · ")}</div>
         <div class="room-st">${S[0]}${x.Section ? ` · section ${esc(x.Section)}` : ""}</div>
         <div class="room-facts"><span>${+x.Answered || 0}/${+x.Questions || 0} answered</span>${x.TimeLeft >= 0 && s !== "finished" ? `<span>⏱ ${mm(+x.TimeLeft)}</span>` : ""}${+x.Lefts ? `<span class="room-warn">left the test ×${+x.Lefts}</span>` : ""}</div>
         <div class="hint">${s === "gone" ? "last heard " + Math.round(age / 60) + " min ago" : age < 60 ? "just now" : Math.round(age / 60) + " min ago"}</div></div>`; }).join("")}</div></div>`; }).join("")
@@ -104,8 +107,12 @@ $("#seatSave").onclick = async () => {
 $("#roomCollect").onclick = async () => {
   if(ROOM.room === null) return; const R = ROOMCFG(), b = $("#roomCollect"), lbl = b.textContent; b.disabled = true; b.textContent = "Collecting…";
   try{
-    const mine = ROOM.rows.filter(x => (roomOf(x) || (ROOM.plan.length ? NOPLAN : "")) === ROOM.room), ends = new Set(mine.map(x => "_" + +new Date(x.Started) + ".bee-answers")), kids = [];
-    for(const id of new Set(mine.map(x => x.ExamId))) kids.push(...(((await rg(`/drives/${R.drive}/root:/${encodeURIComponent(id)}:/children?$select=id,name&$top=500`, { allow404: true })) || {}).value || []).filter(k => [...ends].some(e => k.name.endsWith(e))));
+    // each laptop adds a new copy every 2 minutes (…_<started>_001, _002…): take the newest per student
+    const mine = ROOM.rows.filter(x => (roomOf(x) || (ROOM.plan.length ? NOPLAN : "")) === ROOM.room), starts = new Set(mine.map(x => String(+new Date(x.Started)))), best = new Map();
+    for(const id of new Set(mine.map(x => x.ExamId))) (((await rg(`/drives/${R.drive}/root:/${encodeURIComponent(id)}:/children?$select=id,name&$top=999`, { allow404: true })) || {}).value || []).forEach(k => {
+      const m = k.name.match(/_(\d{10,})(?:_(\d+))?\.bee-answers$/); if(!m || !starts.has(m[1])) return;
+      const key = k.name.slice(0, m.index) + "_" + m[1], n = +(m[2] || 0); if(!best.has(key) || best.get(key).n < n) best.set(key, { k, n }); });
+    const kids = [...best.values()].map(v => Object.assign({}, v.k, { name: v.k.name.replace(/_\d+\.bee-answers$/, ".bee-answers") }));
     if(!kids.length) return toast("No answers online yet for this room.");
     const files = [];
     for(let i = 0; i < kids.length; i += 4) files.push(...await Promise.all(kids.slice(i, i + 4).map(async k => new File([await rg(`/drives/${R.drive}/items/${k.id}/content`, { text: true })], k.name))));
@@ -130,3 +137,18 @@ $("#noteSend").onclick = async () => {
   finally{ b.disabled = false; }
 };
 $("#noteIn").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#noteSend").click(); } });
+// 🧹 keep the exam-room site small and private: status rows, notes and seating plans after 30 days; answer copies after the
+// school year (from 1 August, last year's are cleared). Once a day, by a teacher's live view; quietly skipped without the rights.
+async function roomTidy(){
+  const K = "beeRoomTidy:" + (ROOMCFG() || {}).site; try{ if(localStorage.getItem(K) === roomDay()) return; localStorage.setItem(K, roomDay()); }catch(_){ return; }
+  const R = ROOMCFG(), cut = new Date(Date.now() - 30 * 864e5).toLocaleDateString("en-CA"), now = new Date();
+  const yearCut = new Date(now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1, 7, 1);
+  try{
+    const old = (await rg(`/sites/${R.site}/lists/${R.list}/items?$select=id&$filter=fields/Day lt '${cut}'&$top=200`)).value || [];
+    for(const x of old) await rg(`/sites/${R.site}/lists/${R.list}/items/${x.id}`, { method: "DELETE" });
+    for(const dir of ["_notes", "_seating"]) for(const f of ((await rg(`/drives/${R.drive}/root:/${dir}:/children?$select=id,name&$top=999`, { allow404: true })) || {}).value || [])
+      if(f.name.slice(0, 10) < cut) await rg(`/drives/${R.drive}/items/${f.id}`, { method: "DELETE" });
+    for(const f of ((await rg(`/drives/${R.drive}/root/children?$select=id,name,lastModifiedDateTime&$top=999`)) || {}).value || [])
+      if(!f.name.startsWith("_") && new Date(f.lastModifiedDateTime) < yearCut) await rg(`/drives/${R.drive}/items/${f.id}`, { method: "DELETE" });
+  }catch(_){}
+}

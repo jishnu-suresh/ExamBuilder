@@ -284,7 +284,7 @@ async function answersFile(by){
     paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
   const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
   const name = fileStem(EXAM.title, ST.name, ST.cls) + ".bee-answers", text = JSON.stringify(file);
-  return { name, text, liveName: fileStem(ST.name, ST.cls) + "_" + ST.startedAt + ".bee-answers" };
+  return { name, text, liveStem: fileStem(ST.name, ST.cls) + "_" + ST.startedAt };
 }
 async function endTest(by){
   if(READ_ONLY()) return finishReading(by);

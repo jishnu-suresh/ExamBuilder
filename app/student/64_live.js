@@ -102,7 +102,9 @@ async function liveBeat(force){
     const sig = JSON.stringify([ST.answers, ST.endedAt]).length + ":" + (ST.savedAt || 0);
     if(force === "end" || (Date.now() - LIVE.lastUp > 120000 && sig !== LIVE.upSig)){
       const af = await answersFile(ST.endedBy || "");
-      await lg(`/drives/${L.drive}/root:/${encodeURIComponent(EXAM.examId)}/${encodeURIComponent(af.liveName)}:/content`, { method: "PUT", body: af.text });
+      const n = (ST.live.upN || 0) + 1, nm = `${af.liveStem}_${String(n).padStart(3, "0")}.bee-answers`;
+      await lg(`/drives/${L.drive}/root:/${encodeURIComponent(EXAM.examId)}/${encodeURIComponent(nm)}:/content?@microsoft.graph.conflictBehavior=fail`, { method: "PUT", body: af.text });
+      ST.live.upN = n;
       LIVE.lastUp = Date.now(); LIVE.upSig = sig; ST.live.upAt = Date.now(); changed();
       if(!ST.endedAt) logEv("answers copied online");
     }

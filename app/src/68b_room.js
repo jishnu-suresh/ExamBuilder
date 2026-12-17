@@ -19,7 +19,13 @@ function roomCard(){
   const tab = $('[data-settab="room"]'); if(tab) tab.classList.toggle("hidden", LIBX.mode !== "sharepoint");
   if(LIBX.mode !== "sharepoint"){ c.classList.add("hidden"); return; }
   const R = LIBX.settings().room; $("#roomSiteIn").value = R ? R.siteUrl : "";
-  $("#roomInfo").innerHTML = R ? `✓ Ready on <b>${esc(R.siteUrl)}</b>. Teachers can tick 📡 Live exam room in 💻 Computer version.` : "Not set up yet.";
+  const L = (p, t) => `<a href="${esc(R.siteUrl + p)}" target="_blank" rel="noopener">${t} ↗</a>`;
+  $("#roomInfo").innerHTML = R ? `✓ Ready on <b>${esc(R.siteUrl)}</b>. Teachers can tick 📡 Live exam room in 💻 Computer version.
+    <div class="room-lock"><b>🔒 Lock it down (once, as the site's owner):</b><ol>
+      <li>${L(`/_layouts/15/advsetng.aspx?List={${R.list}}`, "Status list › Advanced settings")}: Item-level permissions → <i>Read items that were created by the user</i> and <i>Create items and edit items that were created by the user</i> → OK. Students then see and change only their own row.</li>
+      <li>${L("/_layouts/15/role.aspx", "Permission levels")} › Add a Permission Level <i>BEE add only</i>: tick <i>Add Items, View Items, Open Items, View Pages, Browse User Information, Use Remote Interfaces, Open</i> → Create.</li>
+      <li>${R.docs ? L(`/_layouts/15/user.aspx?obj={${R.docs}},doclib&List={${R.docs}}`, "Answers library › Permissions") : "BEE Exam answers › Library settings › Permissions for this document library"}: Stop Inheriting Permissions → tick the students' group → Edit User Permissions → only <i>BEE add only</i> → OK. Students can then add answer copies but never change or delete any, nor change the seating plan or the room notes.</li>
+    </ol><span class="hint">The setup guide (PDF) shows these steps too.</span></div>` : "Not set up yet.";
 }
 $("#roomSetup").onclick = async () => {
   const url = $("#roomSiteIn").value.trim(), b = $("#roomSetup");
@@ -36,7 +42,7 @@ $("#roomSetup").onclick = async () => {
       for(const [name, t, ix] of ROOM_COLS.filter(c => !have.has(c[0]))) await rg(`/sites/${site}/lists/${list}/columns`, { method: "POST", body: Object.assign({ name, indexed: !!ix }, { [t]: {} }) }); }
     if(!docs) docs = (await rg(`/sites/${site}/lists`, { method: "POST", body: { displayName: ROOM_DOCS, list: { template: "documentLibrary" } } })).id;
     const drive = (await rg(`/sites/${site}/lists/${docs}/drive?$select=id`)).id;
-    await LIBX.saveRoom({ siteUrl: u.href.replace(/\/$/, ""), site, list, drive, at: new Date().toISOString() });
+    await LIBX.saveRoom({ siteUrl: u.href.replace(/\/$/, ""), site, list, docs, drive, at: new Date().toISOString() });
     roomCard(); toast("📡 The exam room is ready.", 5000);
   }catch(e){ toast("⚠️ " + e.message, 8000); }
   finally{ b.disabled = false; b.textContent = "Set up the exam room"; }
