@@ -418,7 +418,7 @@ $("#stuGo").onclick = async () => {
     const html = tpl.replace("/*__EXAM" + "__*/null", () => JSON.stringify(EXAM).replace(/<\//g, "<\\/").replace(/<!--/g, "<\\!--"));
     const name = fileStem(examStem(S.d), ver && "Version " + ver, mode === "read" ? "read-aloud" : "computer version") + ".html";
     S.d.stuOpen = $("#stuOpen").value || ""; changed();
-    if(EXAM.live){ roomRemember(EXAM.examId, (S.d.title || "Exam") + (ver ? " · version " + ver : ""), EXAM.live.room); S.d.stuLive = true; } else S.d.stuLive = false;
+    if(EXAM.live){ roomPublish(EXAM, S.d.title || "Exam"); roomRemember(EXAM.examId, (S.d.title || "Exam") + (ver ? " · version " + ver : ""), EXAM.live.room); S.d.stuLive = true; } else S.d.stuLive = false;
     lastExport = { opensAt: EXAM.opensAt, mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", stem: examStem(S.d), ver, base, extraPct, timeMin: EXAM.timeMin, sections: EXAM.sections, live: EXAM.live, examId: EXAM.examId, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
     $("#stuFile").textContent = name; $("#stuShowCode").textContent = code; $("#stuShowTCode").textContent = tcode;
     // show "ready" first, then download: Safari could leave the window blank when both happened at once

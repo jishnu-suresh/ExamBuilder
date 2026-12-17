@@ -210,11 +210,15 @@ $("#lkGo").onclick = async () => {
   soundOn(); goFull();                       // while the click still counts
   const c = $("#lkCode").value;
   if(!c || !(await teacherOK(c))){ $("#lkErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
-  const lockedMs = ST.locked && ST.locked.at ? Math.max(0, now() - ST.locked.at) : 0, giveMin = backMin(lockedMs), give = $("#lkGive").checked && giveMin > 0;
-  ST.locked = null; if(!away()) awaySince = 0; logEv("unlocked by teacher", { ms: lockedMs });
+  unlockNow($("#lkGive").checked, "unlocked by teacher");
+};
+// unlock (here with the teacher code, or by a signed order from the live view)
+function unlockNow(giveBack, why){
+  const lockedMs = ST.locked && ST.locked.at ? Math.max(0, now() - ST.locked.at) : 0, giveMin = backMin(lockedMs), give = giveBack && giveMin > 0;
+  ST.locked = null; if(!away()) awaySince = 0; logEv(why, { ms: lockedMs });
   if(give){ ST.backMs = (ST.backMs || 0) + giveMin * 60000; ST.warned = {}; logEv("time given back after the lock", { min: giveMin, ms: lockedMs }); tick(); setTimeout(() => toast(`${giveMin} minute${giveMin > 1 ? "s" : ""} given back.`, 4000), 300); }
   clearInterval(lkT); lkT = null; flashOff(); $("#scrLock").classList.add("hidden"); if(ST.prefs.accents && !READ_ONLY()) $("#accBar").classList.remove("hidden"); clearInterval(beepT); beepT = null; changed(); saveNow(); soundOn(); goFull(); keepAwake();
-};
+}
 $("#lkCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#lkGo").click(); });
 
 /* no pasting answers in, no copying questions out, no printing */

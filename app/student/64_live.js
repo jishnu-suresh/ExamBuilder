@@ -98,7 +98,7 @@ async function liveBeat(force){
     if(!ST.live.row){ const r = await lg(`/sites/${L.site}/lists/${L.list}/items`, { method: "POST", body: { fields: f } }); ST.live.row = r && r.id; changed(); }
     else await lg(`/sites/${L.site}/lists/${L.list}/items/${ST.live.row}/fields`, { method: "PATCH", body: f });
     LIVE.state = st; LIVE.lastBeat = Date.now(); liveDot(true);
-    liveNotes();
+    liveCmds();
     const sig = JSON.stringify([ST.answers, ST.endedAt]).length + ":" + (ST.savedAt || 0);
     if(force === "end" || (Date.now() - LIVE.lastUp > 120000 && sig !== LIVE.upSig)){
       const af = await answersFile(ST.endedBy || "");
@@ -114,16 +114,43 @@ async function liveBeat(force){
 }
 function liveDot(ok){ const d = $("#bLive"); if(!d) return; d.classList.remove("hidden"); d.classList.toggle("off", !ok); d.title = ok ? "📡 Connected: your teacher can see your progress" : "📡 Offline: your answers are safe on this computer and will be sent when the Wi-Fi is back"; d.textContent = ok ? "📡" : "📡 offline"; }
 setInterval(() => { try{ liveBeat(); }catch(_){} }, 5000);
-// 📣 notes from the exam office to this laptop's room
-async function liveNotes(){
-  try{
-    const t = await liveGet(`/drives/${EXAM.live.drive}/root:/_notes/${new Date().toLocaleDateString("en-CA")}.json:/content`); if(!t) return;
-    const me = (ST.live && ST.live.id || "").toLowerCase(), room = (ST.live && ST.live.room) || EXAM.live.room || "", seen = ST.live.notes = ST.live.notes || [];
-    const mine = (JSON.parse(t).notes || []).filter(n => !seen.includes(n.id) && +new Date(n.at) >= ST.startedAt - 600000 && ((me && (n.to || []).includes(me)) || (room && n.room === room)));
-    mine.forEach(n => { seen.push(n.id); logEv("note from the exam office: " + n.text); });
-    if(mine.length){ changed(); noteShow(mine.map(n => n.text)); }
-  }catch(_){}
+/* 🔓 orders from the live view: unlock, more time, end the test, a note. Each is a small file in _cmd/<exam>/ on the room site,
+   signed with the school's PROCTOR KEY (EXAM.live.proctor.pub, ECDSA P-256): a student can write files there but can't sign,
+   so the laptop only obeys orders signed by a proctor key, for this student and this attempt, less than 15 minutes old. */
+const CMD_FIELDS = ["id", "examId", "to", "started", "act", "min", "give", "text", "at", "by"];
+const cmdStr = c => JSON.stringify(CMD_FIELDS.map(k => c[k] == null ? null : c[k]));
+const sha8 = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s).toLowerCase())))].slice(0, 4).map(b => b.toString(16).padStart(2, "0")).join("");
+async function cmdOK(c){
+  const P = EXAM.live && EXAM.live.proctor; if(!P || !c || !c.sig) return false;
+  try{ const k = await crypto.subtle.importKey("jwk", P.pub, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, BC.b64d(c.sig), new TextEncoder().encode(cmdStr(c))); }catch(_){ return false; }
 }
+let CMD_BUSY = false;
+async function liveCmds(){
+  if(!liveOn() || !ST || !ST.live || !EXAM.live.proctor || CMD_BUSY || ST.endedAt) return;
+  CMD_BUSY = true;
+  try{
+    const me = ST.live.id, pre = await sha8(me), seen = ST.live.cmds = ST.live.cmds || [];
+    const t = await liveGet(`/drives/${EXAM.live.drive}/root:/_cmd/${encodeURIComponent(EXAM.examId)}:/children?$select=id,name&$top=500`); if(!t) return;
+    const files = (JSON.parse(t).value || []).filter(f => f.name.startsWith(pre + "-") && !seen.includes(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+    const notes = [];
+    for(const f of files){
+      seen.push(f.name);
+      let c; try{ c = JSON.parse(await liveGet(`/drives/${EXAM.live.drive}/items/${f.id}/content`)); }catch(_){ continue; }
+      const fresh = Math.abs(Date.now() - +c.at) < 15 * 60000;
+      if(!fresh || c.examId !== EXAM.examId || String(c.to).toLowerCase() !== me || +c.started !== +ST.startedAt || !(await cmdOK(c))){ logEv("ignored an order that wasn't valid"); continue; }
+      const who = String(c.by || "a proctor").slice(0, 60);
+      if(c.act === "unlock" && ST.locked){ unlockNow(c.give !== false, `unlocked remotely by ${who}`); $("#scrLock").classList.add("hidden"); }
+      else if(c.act === "time" && +c.min >= 1 && +c.min <= 240){ logEv(`${+c.min} minutes given remotely by ${who}`); moreTime(+c.min); }
+      else if(c.act === "end"){ logEv(`ended remotely by ${who}`); changed(); endTest("teacher"); break; }
+      else if(c.act === "note" && c.text){ logEv(`note from ${who}: ${String(c.text).slice(0, 200)}`); notes.push(String(c.text).slice(0, 200)); }
+    }
+    changed(); if(notes.length) noteShow(notes);
+  }catch(_){}
+  finally{ CMD_BUSY = false; }
+}
+// a locked laptop looks for an unlock every 5 seconds
+setInterval(() => { if(ST && ST.locked && ST.live && !LIVE.busy) liveCmds(); }, 5000);
 function noteShow(texts){
   const m = $("#mNote"); $("#noteTxt").innerHTML = texts.map(x => `<p>${esc(x)}</p>`).join("");
   m.classList.remove("hidden"); $("#noteOk").focus();

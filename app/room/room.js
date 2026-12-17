@@ -36,6 +36,7 @@ async function rg(path, opt){
   const x = await r.text(); try{ return x ? JSON.parse(x) : null; }catch(_){ return null; }
 }
 let CFG = null; const ROOMCFG = () => CFG;
+const roomMe = () => (MS.account && (MS.account.name || MS.account.username)) || "a proctor";
 /*__VIEW__*/
 function zipStore(files){
   const crcT = zipStore.t || (zipStore.t = Array.from({ length: 256 }, (_, n) => { let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));

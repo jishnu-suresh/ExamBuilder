@@ -30,6 +30,7 @@ async function roomPoll(){
   clearTimeout(ROOM.t);
   const box = ROOM.box && $(ROOM.box); if(box && box.classList.contains("modal") && !box.classList.contains("open")) return;
   const R = ROOMCFG(), day = roomDay();
+  if(!PK.loaded){ PK.loaded = true; pkLoad(); }
   try{
     await seatLoad();
     let url = `/sites/${R.site}/lists/${R.list}/items?$select=id,createdBy&$expand=fields($select=Title,ExamId,ExamTitle,Room,Seat,StudentId,Cls,Status,Answered,Questions,Lefts,Section,TimeLeft,Seen,Started)&$filter=fields/Day eq '${day}'&$top=500`, all = [];
@@ -86,7 +87,8 @@ function roomDraw(){
       return `<div class="room-card ${S[1]}${fake ? " l" : ""}">${fake ? `<div class="room-warn">⚠ Sent from another account: ${esc(x.__by)}</div>` : ""}<div class="room-name">${seat ? `<span class="room-seat">${esc(seat)}</span> ` : ""}${esc(x.Title || "?")}</div><div class="hint">${[x.Cls, x.StudentId].filter(Boolean).map(esc).join(" · ")}</div>
         <div class="room-st">${S[0]}${x.Section ? ` · section ${esc(x.Section)}` : ""}</div>
         <div class="room-facts"><span>${+x.Answered || 0}/${+x.Questions || 0} answered</span>${x.TimeLeft >= 0 && s !== "finished" ? `<span>⏱ ${mm(+x.TimeLeft)}</span>` : ""}${+x.Lefts ? `<span class="room-warn">left the test ×${+x.Lefts}</span>` : ""}</div>
-        <div class="hint">${s === "gone" ? "last heard " + Math.round(age / 60) + " min ago" : age < 60 ? "just now" : Math.round(age / 60) + " min ago"}</div></div>`; }).join("")}</div></div>`; }).join("")
+        <div class="hint">${s === "gone" ? "last heard " + Math.round(age / 60) + " min ago" : age < 60 ? "just now" : Math.round(age / 60) + " min ago"}</div>
+        ${PK.key && s !== "finished" ? `<div class="room-acts">${s === "locked" ? `<button type="button" class="btn sm primary" data-cmd="unlock" data-r="${esc(x.__row)}">🔓 Unlock</button>` : ""}<button type="button" class="btn sm" data-cmd="time" data-r="${esc(x.__row)}" title="Give this student more minutes">＋ Time</button><button type="button" class="btn sm" data-cmd="end" data-r="${esc(x.__row)}" title="End this student's test now">⏹ End</button></div>` : ""}</div>`; }).join("")}</div></div>`; }).join("")
     + (wait.length ? `<div class="room-exam"><h4>⏳ Not started yet <span class="hint">${wait.length} on the seating plan</span></h4><div class="room-cards">${wait.map(p => `<div class="room-card n"><div class="room-name">${p.seat ? `<span class="room-seat">${esc(p.seat)}</span> ` : ""}${esc(p.who)}</div><div class="room-st">⏳ Not signed in yet</div></div>`).join("")}</div></div>` : "");
 }
 $("#roomGrid").addEventListener("click", e => { const r = e.target.closest("[data-room]"); if(r){ ROOM.room = r.dataset.room; roomDraw(); if(ROOM.onRoom) ROOM.onRoom(); } });
@@ -123,17 +125,11 @@ $("#roomCollect").onclick = async () => {
 // 📣 a note to every laptop in a room (_notes/<day>.json on the room site; laptops read it with their 30-second report)
 $("#noteBtn").onclick = () => { const b = $("#noteBox"); b.classList.toggle("hidden"); if(!b.classList.contains("hidden")) $("#noteIn").focus(); };
 $("#noteSend").onclick = async () => {
-  const text = $("#noteIn").value.trim(), R = ROOMCFG(), b = $("#noteSend"); if(!text || ROOM.room === null) return $("#noteIn").focus();
-  const to = [...new Set(ROOM.rows.filter(x => roomOf(x) === ROOM.room).map(x => String(x.StudentId || "").toLowerCase()).filter(Boolean))];
+  const text = $("#noteIn").value.trim(), b = $("#noteSend"); if(!text || ROOM.room === null) return $("#noteIn").focus();
+  const L = ROOM.rows.filter(x => roomOf(x) === ROOM.room && x.Status !== "finished"); if(!L.length) return toast("No laptop is writing in this room.");
   b.disabled = true;
-  try{
-    const path = `/drives/${R.drive}/root:/_notes/${roomDay()}.json:/content`;
-    let L = []; try{ const t = await rg(path, { text: true, allow404: true }); L = (t && JSON.parse(t).notes) || []; }catch(_){}
-    L.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), room: ROOM.room, to, text: text.slice(0, 200), at: new Date().toISOString() });
-    await rg(path, { method: "PUT", raw: true, body: JSON.stringify({ day: roomDay(), notes: L.slice(-100) }) });
-    $("#noteIn").value = ""; $("#noteSent").textContent = `✓ Sent at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} to ${to.length} laptop${to.length === 1 ? "" : "s"}: “${text.slice(0, 60)}”`;
-    toast("📣 Note sent to " + roomLabel(ROOM.room) + ".", 3500);
-  }catch(e){ toast("⚠️ " + e.message, 6000); }
+  try{ let n = 0; for(const x of L){ if(await pkSend(x, { act: "note", text: text.slice(0, 200) })) n++; else break; }
+    if(n){ $("#noteIn").value = ""; $("#noteSent").textContent = `✓ Sent at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} to ${n} laptop${n === 1 ? "" : "s"}: “${text.slice(0, 60)}”`; toast("📣 Note sent to " + roomLabel(ROOM.room) + ".", 3500); } }
   finally{ b.disabled = false; }
 };
 $("#noteIn").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#noteSend").click(); } });
@@ -146,9 +142,87 @@ async function roomTidy(){
   try{
     const old = (await rg(`/sites/${R.site}/lists/${R.list}/items?$select=id&$filter=fields/Day lt '${cut}'&$top=200`)).value || [];
     for(const x of old) await rg(`/sites/${R.site}/lists/${R.list}/items/${x.id}`, { method: "DELETE" });
+    for(const dir of ["_cmd", "_exams"]) for(const f of ((await rg(`/drives/${R.drive}/root:/${dir}:/children?$select=id,name,lastModifiedDateTime&$top=999`, { allow404: true })) || {}).value || [])
+      if(new Date(f.lastModifiedDateTime) < new Date(Date.now() - 30 * 864e5)) await rg(`/drives/${R.drive}/items/${f.id}`, { method: "DELETE" });
     for(const dir of ["_notes", "_seating"]) for(const f of ((await rg(`/drives/${R.drive}/root:/${dir}:/children?$select=id,name&$top=999`, { allow404: true })) || {}).value || [])
       if(f.name.slice(0, 10) < cut) await rg(`/drives/${R.drive}/items/${f.id}`, { method: "DELETE" });
     for(const f of ((await rg(`/drives/${R.drive}/root/children?$select=id,name,lastModifiedDateTime&$top=999`)) || {}).value || [])
       if(!f.name.startsWith("_") && new Date(f.lastModifiedDateTime) < yearCut) await rg(`/drives/${R.drive}/items/${f.id}`, { method: "DELETE" });
   }catch(_){}
 }
+
+/* 🔑 the PROCTOR KEY: an ECDSA key pair made once by the admin. Its public half goes into every live exam file; its private half
+   is a file (…-proctor.beekey) opened once on each proctor's computer and kept in that browser. It signs every order (unlock,
+   more time, end, note); a laptop obeys only signed orders. It can't open anyone's answers (that's the school key).
+   With it, each exam also asks for its teacher code once (checked here, never sent). */
+const PK = { key: null, codes: {} };
+const pkB64e = u8 => { u8 = new Uint8Array(u8); let s = ""; for(let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const pkB64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const PK_FIELDS = ["id", "examId", "to", "started", "act", "min", "give", "text", "at", "by"];
+const pkStr = c => JSON.stringify(PK_FIELDS.map(k => c[k] == null ? null : c[k]));
+const pkSha8 = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s).toLowerCase())))].slice(0, 4).map(b => b.toString(16).padStart(2, "0")).join("");
+const PK_LS = () => "beeProctor:" + ((ROOMCFG() || {}).site || "");
+function pkLoad(){ try{ const o = JSON.parse(localStorage.getItem(PK_LS()) || "null"); PK.key = o && o.priv ? o : null; }catch(_){ PK.key = null; } pkBtnDraw(); }
+function pkBtnDraw(){
+  const b = $("#pkBtn"); if(!b) return; const want = ((ROOMCFG() || {}).proctor || {}).kid;
+  const stale = PK.key && want && PK.key.kid !== want;
+  b.textContent = !PK.key ? "🔑 Proctor key…" : stale ? "🔑 Old proctor key" : "🔑 Proctor ✓";
+  b.title = !PK.key ? "Open the proctor key file on this computer to unlock, give time, end tests and send notes" : stale ? "This key is older than the school's current one: new exams won't obey it. Open the new key file." : "This computer can unlock, give time, end tests and send notes. Click to remove the key from this browser.";
+  b.classList.toggle("primary", !!PK.key && !stale);
+}
+$("#pkBtn").onclick = () => {
+  if(PK.key && confirm("Remove the proctor key from this browser? This computer will then only watch.")){ try{ localStorage.removeItem(PK_LS()); }catch(_){} PK.key = null; PK.codes = {}; pkBtnDraw(); roomDraw(); return; }
+  if(PK.key) return;
+  const i = document.createElement("input"); i.type = "file"; i.accept = ".beekey,.json";
+  i.onchange = async () => { try{ const o = JSON.parse(await i.files[0].text()); if(o.bee !== "proctor" || !o.priv || !o.kid) throw new Error("This isn't a BEE proctor key.");
+    await crypto.subtle.importKey("jwk", o.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    localStorage.setItem(PK_LS(), JSON.stringify({ kid: o.kid, priv: o.priv })); pkLoad(); roomDraw(); toast("🔑 Proctor key opened: this computer can now act on laptops.", 4500);
+  }catch(e){ toast("⚠️ " + e.message, 6000); } };
+  i.click();
+};
+// the exam's teacher code, once per exam on this computer (checked against _exams/<id>.json, made with the student file)
+async function pkCode(examId, title){
+  if(PK.codes[examId]) return true;
+  const R = ROOMCFG(); let V = null;
+  try{ const t = await rg(`/drives/${R.drive}/root:/_exams/${encodeURIComponent(examId)}.json:/content`, { text: true, allow404: true }); V = t ? JSON.parse(t).unlock : null; }catch(_){}
+  if(!V) { toast("This exam was made before remote control: unlock it on the laptop with the teacher code.", 6000); return false; }
+  const code = await pkAsk(`Teacher code for “${title || "this exam"}”`, "Typed once on this computer, checked here; it never leaves this computer.");
+  if(!code) return false;
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(code).toUpperCase().replace(/[^0-9A-Z]/g, "")), "PBKDF2", false, ["deriveBits"]);
+  const h = pkB64e(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: pkB64d(V.salt), iterations: V.iter, hash: "SHA-256" }, base, 256));
+  if(h !== V.hash){ toast("⚠️ That's not this exam's teacher code.", 5000); return false; }
+  PK.codes[examId] = true; return true;
+}
+function pkAsk(title, hint, def, type){
+  return new Promise(res => {
+    const d = document.createElement("div"); d.className = "pk-ask";
+    d.innerHTML = `<div class="pk-box"><b>${esc(title)}</b><p class="hint">${esc(hint)}</p><input type="${type || "password"}" autocomplete="off" value="${esc(def || "")}"><div class="pk-row"><button type="button" class="btn sm" data-x>Cancel</button><button type="button" class="btn sm primary" data-ok>OK</button></div></div>`;
+    document.body.appendChild(d); const inp = d.querySelector("input"); setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    const done = v => { d.remove(); res(v); };
+    d.querySelector("[data-x]").onclick = () => done(null); d.querySelector("[data-ok]").onclick = () => done(inp.value.trim());
+    inp.addEventListener("keydown", e => { if(e.key === "Enter") done(inp.value.trim()); if(e.key === "Escape") done(null); });
+  });
+}
+async function pkSend(x, o){
+  if(!PK.key){ toast("Open the 🔑 proctor key on this computer first.", 5000); return false; }
+  const to = String(x.__by || x.StudentId || "").toLowerCase(); if(!to){ toast("This laptop isn't signed in."); return false; }
+  if(!(await pkCode(x.ExamId, x.ExamTitle))) return false;
+  const c = Object.assign({ id: Math.random().toString(36).slice(2, 10), examId: x.ExamId, to, started: +new Date(x.Started), at: Date.now(), by: roomMe() }, o);
+  const k = await crypto.subtle.importKey("jwk", PK.key.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  c.sig = pkB64e(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, new TextEncoder().encode(pkStr(c))));
+  const R = ROOMCFG(), name = `${await pkSha8(to)}-${c.at}-${c.id}.json`;
+  try{ await rg(`/drives/${R.drive}/root:/_cmd/${encodeURIComponent(x.ExamId)}/${name}:/content`, { method: "PUT", raw: true, body: JSON.stringify(c) }); return true; }
+  catch(e){ toast("⚠️ " + e.message, 6000); return false; }
+}
+$("#roomGrid").addEventListener("click", async e => {
+  const b = e.target.closest("[data-cmd]"); if(!b) return; e.stopPropagation();
+  const x = ROOM.rows.find(r => String(r.__row) === b.dataset.r); if(!x) return;
+  const nm = x.Title || "this student", act = b.dataset.cmd;
+  let o = { act };
+  if(act === "time"){ const m = await pkAsk(`More time for ${nm}`, "Minutes to add (1–240):", "10", "number"); if(!m) return; const n = Math.round(+m); if(!(n >= 1 && n <= 240)) return toast("Type a number of minutes from 1 to 240."); o.min = n; }
+  if(act === "end" && !confirm(`End ${nm}'s test now? Their answers are saved and sent.`)) return;
+  if(act === "unlock") o.give = true;
+  b.disabled = true;
+  if(await pkSend(x, o)) toast(act === "unlock" ? `🔓 Sent: ${nm}'s laptop unlocks within a few seconds (locked time given back).` : act === "time" ? `⏱ Sent: +${o.min} min for ${nm}.` : `⏹ Sent: ${nm}'s test ends within a few seconds.`, 5000);
+  b.disabled = false;
+});

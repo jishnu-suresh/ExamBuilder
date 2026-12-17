@@ -90,7 +90,7 @@ async def main():
         # making a school key is hidden from everyone without the admin link
         cz = await b.new_context(); pz = await cz.new_page(); await pz.goto(WEB + "?beta=bee"); await bee_ready(pz)
         await pz.evaluate("loadDemo()"); await pz.wait_for_timeout(2500); await pz.evaluate("tourAt >= 0 && endTour(); openStudentDialog()")
-        await pz.wait_for_timeout(400); await pz.fill("#stuCode", "ZZZZ-2345"); await pz.fill("#stuTCode", "ZZZZ-1111"); await pz.click("#stuGo"); await pz.wait_for_selector("#needKeyModal.open")
+        await pz.wait_for_timeout(400); await pz.fill("#stuCode", "ZZZZ-2345"); await pz.fill("#stuTCode", "ZZZZ-1111-K2M"); await pz.click("#stuGo"); await pz.wait_for_selector("#needKeyModal.open")
         hid = await pz.evaluate("[!!document.querySelector('#needKeyModal [data-needkey=make]').offsetParent, !!document.querySelector('#needKeyModal summary').offsetParent, getComputedStyle(document.querySelector('#keyModal .key-admin')).display]")
         made = await pz.evaluate("makeSchoolKey()")
         ok("without the admin link: no way to make another school key", hid == [False, False, "none"] and made is None, [hid, made])
