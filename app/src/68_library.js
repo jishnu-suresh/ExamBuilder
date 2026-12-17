@@ -491,11 +491,12 @@ if(LIB) (() => {
       const ok = new Set(it.correct || []);
       opts = `<ol class="lib-opts" type="A">` + it.options.map((o, i) => `<li class="${ans && ok.has(i) ? "ok" : ""}">${rh(o)}${ans && ok.has(i) ? ' <span class="lib-ok" aria-label="correct answer">✓</span>' : ""}</li>`).join("") + `</ol>`;
     }
-    const subs = (it.subs || []).map((sb, i) => `<div class="lib-subq"><b>(${String.fromCharCode(97 + i)})</b> ${rh(sb.text)}${ans && sb.answer ? `<div class="lib-ans"><b>Answer</b> ${rh(sb.answer)}</div>` : ""}</div>`).join("");
+    const subs = (it.subs || []).map((sb, i) => `<div class="lib-subq"><b>(${String.fromCharCode(97 + i)})</b><div class="lib-subb">${rh(sb.text)}${ans && sb.answer ? `<div class="lib-ans"><b>Answer</b> ${rh(sb.answer)}</div>` : ""}</div>${sb.marks ? `<span class="lib-marks">[${esc(sb.marks)}]</span>` : ""}</div>`).join("");
     const hasOpts = Array.isArray(it.options) && it.options.length;
     const answer = !ans || it.type !== "q" ? "" : String(it.answer || "").trim() ? `<div class="lib-ans"><b>Answer</b> ${rh(it.answer)}</div>`
       : (!hasOpts && !(it.subs || []).some(sb => sb.answer) ? `<div class="lib-ans none">No model answer</div>` : "");
-    const marks = it.type === "q" && it.marks ? `<span class="lib-marks">[${esc(it.marks)}]</span>` : "";
+    const tot = it.type !== "q" ? 0 : (it.subs || []).length ? (it.subs || []).reduce((a, sb) => a + (+sb.marks || 0), 0) || +it.marks || 0 : +it.marks || 0;
+    const marks = tot ? `<span class="lib-marks">[${tot}]</span>` : "";
     return `<div class="lib-q">${n ? `<span class="lib-n">${n}.</span>` : ""}<div class="lib-qb">${h}${im}${opts}${subs}${answer}</div>${marks}</div>`;
   }
   function entryHTML(E, ans){
