@@ -22,7 +22,7 @@ async def main():
         files = []
         for name, share in [("Sofia Strong", True), ("Leo Long", False)]:
             sc, sp, se = await student(b, f)
-            await sp.fill("#stName", name); await sp.fill("#stCode", "NINE-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
+            await sp.fill("#stName", name); await sp.fill("#stCode", "NINE-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
             await sp.wait_for_timeout(3500)
             if share:
                 url = sp.url

@@ -16,7 +16,7 @@ async def start(b, f, name, init=None, **kw):
     if init: await ctx.add_init_script(init)
     sp = await ctx.new_page(); errs = []; sp.on("pageerror", lambda e: errs.append(str(e)))
     await sp.goto("file://" + f); await sp.wait_for_timeout(1200)
-    await sp.fill("#stName", name); await sp.fill("#stCode", "SETL-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
+    await sp.fill("#stName", name); await sp.fill("#stCode", "SETL-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
     return ctx, sp, errs
 FOCUS_OFF = "document.hasFocus = () => false; window.dispatchEvent(new Event('blur'))"
 FOCUS_ON = "delete document.hasFocus; window.dispatchEvent(new Event('focus'))"
@@ -58,7 +58,7 @@ async def main():
         ok("iPad with a keyboard: recognised, and BEE doesn't ask for full screen", await sp.evaluate("!touchOnly() && appleTouch() && !fullWanted && !document.fullscreenElement"),
            await sp.evaluate("[touchOnly(), appleTouch(), fullWanted, navigator.maxTouchPoints]"))
         ok("…(as on a real iPad with a keyboard: 5 touch points and a fine pointer)", await sp.evaluate("navigator.maxTouchPoints === 5 && matchMedia('(any-pointer: fine)').matches"))
-        await sp.click("#paper textarea >> nth=0"); await sp.keyboard.type("typing on the keyboard")
+        await sp.click("#paper .rt >> nth=0"); await sp.keyboard.type("typing on the keyboard")
         await sp.evaluate("document.dispatchEvent(new Event('fullscreenchange'))"); await sp.wait_for_timeout(300)
         ok("…clicking an answer box and typing doesn't lock", not await sp.evaluate("!!ST.locked"))
         await sp.evaluate("Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))"); await sp.wait_for_timeout(400)

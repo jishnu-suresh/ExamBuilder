@@ -30,7 +30,7 @@ async def main():
             sc, sp, se = await student(b, f)
             await sp.fill("#stName", name); await sp.fill("#stClass", cls)
             ok(f"start screen ({name}): backup button tucked under Teacher options", not await sp.is_visible("#stBackup") and await sp.is_visible("#stTeach summary")) if name == "Zoe Young" else None
-            await sp.fill("#stCode", "VTHR-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
+            await sp.fill("#stCode", "VTHR-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
             if name == "Zoe Young":
                 await sp.evaluate("document.activeElement && document.activeElement.blur()"); await sp.keyboard.press("Tab")
                 ok("the first Tab shows 'Skip to the first question'", await sp.evaluate("document.activeElement.id") == "bSkip" and await sp.is_visible("#bSkip"))

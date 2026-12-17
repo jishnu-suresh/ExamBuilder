@@ -23,7 +23,7 @@ async def main():
         ok("start screen: PRACTICE badge and both codes", await sp.is_visible("#scrStart .pr-badge") and "ABCD-EFGH" in await sp.text_content(".pr-codes") and "A1B2-C3D4" in await sp.text_content(".pr-codes"))
         ok("…and the PDF, not a file for the teacher, in the rules", "PDF of your answers" in await sp.text_content("#stRules"))
         await sp.screenshot(path=os.path.join(OUT, "practice_start.png"))
-        await sp.fill("#stName", "Maya Test"); await sp.fill("#stCode", "ABCD-EFGH"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea")
+        await sp.fill("#stName", "Maya Test"); await sp.fill("#stCode", "ABCD-EFGH"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt")
         await sp.wait_for_timeout(3500)
         ok("the PRACTICE pill stays on screen during the test", await sp.is_visible(".pr-pill"))
         qs = await sp.evaluate("PAPER.items.filter(i => i.k === 'q').map(i => i.id)")
@@ -31,22 +31,22 @@ async def main():
         await sp.click("#q-p03 .opt >> nth=1"); await sp.click("#q-p04 .opt >> nth=1"); await sp.click("#q-p04 .opt >> nth=2")
         cells = sp.locator("#q-p05 input.cell-in");
         for k, v in enumerate(["4", "10", "18"]): await cells.nth(k).fill(v)
-        await sp.fill("#q-p07 textarea", "1786")
+        await sp.fill("#q-p07 .rt", "1786")
         await sp.evaluate("""() => { const A = ST.answers.p08 = ST.answers.p08 || {}; A.areas = { main: [{ t: "math", v: "\\\\frac{5}{6}" }] }; renderPaper(); }""")
         await sp.evaluate("""() => { const A = ST.answers.p09 = ST.answers.p09 || {}; const cv = document.createElement('canvas'); cv.width = 300; cv.height = 200;
           const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,300,200); x.strokeStyle = '#1a4'; x.lineWidth = 4; x.beginPath(); x.moveTo(20,180); x.lineTo(280,20); x.stroke();
           A.areas = { main: [{ t: "draw", bg: { kind: "axes" }, ops: [{}], png: cv.toDataURL('image/png'), w: 300, h: 200 }, { t: "text", v: "" }] }; renderPaper(); }""")
-        await sp.fill("#q-p13 textarea", "87 years")
-        tas = sp.locator("#q-p14 textarea"); await tas.nth(0).fill("of the people, by the people, for the people"); await tas.nth(1).fill("To make the idea stick in the listener's mind.")
-        await sp.fill("#q-p15 textarea", "He asks them to finish the work the soldiers died for, so that freedom and democracy go on — and that “government of the people” never ends.")
+        await sp.fill("#q-p13 .rt", "87 years")
+        tas = sp.locator("#q-p14 .rt"); await tas.nth(0).fill("of the people, by the people, for the people"); await tas.nth(1).fill("To make the idea stick in the listener's mind.")
+        await sp.fill("#q-p15 .rt", "He asks them to finish the work the soldiers died for, so that freedom and democracy go on — and that “government of the people” never ends.")
         await sp.screenshot(path=os.path.join(OUT, "practice_paper.png"))
         await sp.locator("#q-p12").scroll_into_view_if_needed() if await sp.locator("#q-p12").count() else None
-        await sp.locator("#q-p18 textarea").click(); await sp.keyboard.press("Control"); await sp.keyboard.press("Control+c"); await sp.wait_for_timeout(400)
+        await sp.locator("#q-p18 .rt").click(); await sp.keyboard.press("Control"); await sp.keyboard.press("Control+c"); await sp.wait_for_timeout(400)
         ok("pressing Ctrl locks the practice too, with the teacher code shown", await sp.is_visible("#scrLock") and "A1B2-C3D4" in await sp.text_content("#scrLock"))
         await sp.screenshot(path=os.path.join(OUT, "practice_lock.png"))
         await sp.fill("#lkCode", "A1B2-C3D4"); await sp.keyboard.press("Enter"); await sp.wait_for_timeout(1500)
         ok("the practice teacher code opens it again", not await sp.is_visible("#scrLock"))
-        await sp.fill("#q-p18 textarea", "yes — can I use the calculator in every test?")
+        await sp.fill("#q-p18 .rt", "yes — can I use the calculator in every test?")
         await sp.click("#bEnd"); await sp.wait_for_timeout(300); await sp.fill("#endCode", "A1B2-C3D4"); await sp.click("#endGo")
         await sp.wait_for_selector("#scrEnded:not(.hidden)"); await sp.wait_for_timeout(1500)
         names = [d.suggested_filename for d in downs]

@@ -14,7 +14,7 @@ LEFT = "(ms => { ST.extraMin = (ST.extraMin || 0) + (ms - leftMs()) / 60000; tic
 async def begin(b, f, name, reduce=False):
     sc, sp, se = await student(b, f)
     if reduce: await sp.emulate_media(reduced_motion="reduce")
-    await sp.fill("#stName", name); await sp.fill("#stCode", "TIME-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper textarea"); await sp.wait_for_timeout(3500)
+    await sp.fill("#stName", name); await sp.fill("#stCode", "TIME-2345"); await sp.click("#stGo"); await sp.wait_for_selector("#paper .rt"); await sp.wait_for_timeout(3500)
     return sc, sp, se
 async def main():
     async with async_playwright() as p:
@@ -33,7 +33,7 @@ async def main():
         ok("the teacher sees 'Let them finish: 1 minute / 2 minutes' and a box for any minutes", await sp.is_visible("[data-wrap='1']") and await sp.is_visible("[data-wrap='2']") and await sp.is_visible("#tuAddN"))
         await sp.click("[data-wrap='1']"); await sp.wait_for_timeout(1300)
         ok("1 minute to finish: the student can write again, with a countdown at the bottom", await sp.is_hidden("#scrTimeUp") and await sp.is_visible("#wrapPill") and "ends in" in await sp.text_content("#wrapPill"))
-        await sp.locator("#paper textarea").first.fill("my last sentence"); await sp.locator("#paper textarea").first.dispatch_event("input")
+        await sp.locator("#paper .rt").first.fill("my last sentence"); await sp.locator("#paper .rt").first.dispatch_event("input")
         async with sp.expect_download(timeout=60000) as dl:
             await sp.evaluate(LEFT + "(-500)")
         a = await dl.value
