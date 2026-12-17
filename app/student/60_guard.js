@@ -250,9 +250,28 @@ function tick(){
     if(q < ST.lastCheck && ms > 10 * 60000){ ST.lastCheck = q; timeNote("Time check: " + Math.round(ms / 60000) + " minutes left."); }
   }
   if(ms <= 0 && ST.wrapUp){ ST.wrapUp = false; wp.classList.add("hidden"); logEv("wrap-up time over"); endTest("time"); return; }   // the wrap-up the teacher gave: it ends by itself
-  if(ms <= 0 && $("#scrTimeUp").classList.contains("hidden")) timeUp();   // also after a reload: the screen comes back
+  // ⏳ the last minute: a big countdown, whatever clock the teacher chose
+  const lm = $("#lastMin"), inLast = ms > 0 && ms <= 60000 && !ST.graceAt;
+  lm.classList.toggle("hidden", !inLast); if(inLast) lm.innerHTML = `<span>Last minute</span><b>${Math.ceil(ms / 1000)}</b><span>seconds</span>`;
+  // ✏️ time's up: 30 seconds to finish the sentence, then the test ends and saves by itself (no teacher needed).
+  // The teacher can still give more time (the countdown waits while the teacher screen is open).
+  if(ms <= 0){
+    if(!ST.graceAt){ ST.graceAt = now(); ST.timeUpAt = ST.timeUpAt || ST.graceAt; logEv("time up: 30 seconds to finish"); changed(); saveNow(); }
+    const teacherOpen = !$("#scrTimeUp").classList.contains("hidden");
+    if(teacherOpen){ if(!ST.gracePausedAt) ST.gracePausedAt = now(); $("#graceBar").classList.add("hidden"); return; }
+    if(ST.gracePausedAt){ ST.graceAt += now() - ST.gracePausedAt; ST.gracePausedAt = null; changed(); }
+    const left = GRACE - (now() - ST.graceAt);
+    if(left <= 0){ $("#graceBar").classList.add("hidden"); lm.classList.add("hidden"); logEv("time up: the test ended by itself"); endTest("time"); return; }
+    const gb = $("#graceBar"); gb.classList.remove("hidden");
+    $("#graceN").textContent = Math.ceil(left / 1000); $("#graceFill").style.width = Math.max(0, left / GRACE * 100) + "%";
+    document.title = "✏️ " + Math.ceil(left / 1000) + " s · finish your sentence";
+  }
 }
+const GRACE = 30000;
+$("#graceTeacher").onclick = () => timeUp();
+$("#tuBack").onclick = () => { timeUpDone(); goFull(); tick(); };
 // ⏰ time's up: the paper is covered (no more typing) until the teacher adds time or finishes the test
+// the teacher screen at time-up: more time, a wrap-up, or finish now (opened from "Teacher: more time")
 function timeUp(){
   if(!ST.timeUpAt){ ST.timeUpAt = now(); logEv("time up"); changed(); saveNow(); }
   try{ stopReading(); }catch(_){}
@@ -260,6 +279,7 @@ function timeUp(){
   $$(".modal").forEach(m => m.classList.add("hidden"));
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $("#tuCodeRow").classList.remove("hidden"); $("#tuMenu").classList.add("hidden"); $("#tuCode").value = ""; $("#tuErr").textContent = ""; $("#tuAddN").value = "";
+  $("#graceBar").classList.add("hidden"); if(ST.graceAt && !ST.gracePausedAt){ ST.gracePausedAt = now(); changed(); }   // the countdown waits for the teacher
   $("#scrTimeUp").classList.remove("hidden"); setTimeout(() => $("#tuCode").focus(), 50);
   title0 = title0 || document.title; document.title = "⏰ Time's up · waiting for the teacher";
 }
@@ -273,7 +293,7 @@ $("#tuGo").onclick = async () => {
 // after "time's up": more time (as many minutes as the teacher wants), or a short wrap-up that ends the test by itself
 function moreTime(m, wrap){
   m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
-  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null; ST.wrapUp = !!wrap;
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null; ST.graceAt = null; ST.gracePausedAt = null; ST.wrapUp = !!wrap; $("#graceBar").classList.add("hidden");
   logEv(wrap ? "wrap-up time given" : "time added by teacher", { min: m }); changed(); saveNow(); timeUpDone(); goFull(); tick();
   toast(wrap ? `${m} minute${m > 1 ? "s" : ""} to finish, then the test ends by itself.` : `${m} more minutes.`, 4000);
 }
@@ -304,7 +324,7 @@ function teacherInfo(){
 }
 function addTimeT(m){
   m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
-  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.wrapUp = false; logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`); $("#tAddN").value = "";
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.wrapUp = false; ST.graceAt = null; ST.gracePausedAt = null; ST.timeUpAt = null; $("#graceBar").classList.add("hidden"); logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`); $("#tAddN").value = "";
 }
 document.querySelectorAll("#tMenu [data-add]").forEach(b => b.onclick = () => addTimeT(b.dataset.add));
 $("#tAddGo").onclick = () => addTimeT($("#tAddN").value);

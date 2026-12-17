@@ -1338,15 +1338,25 @@ if(LIB) (() => {
     $("#libRevKey").classList.toggle("hidden", canSave());
     const list = L[RV.tab];
     if(!list.length){ $("#libRevList").innerHTML = `<div class="lib-empty">${{ pending: "Nothing is waiting for review. 🎉", reported: "No reported questions.", returned: "No questions are waiting for their authors.", approved: "Nothing approved in the last 30 days." }[RV.tab]}</div>`; return; }
-    $("#libRevList").innerHTML = list.map(e => {
+    const bulkBtns = {
+      pending: `<button type="button" class="btn sm primary" data-bulk="approve">✓ Approve selected</button><button type="button" class="btn sm" data-bulk="back">✍️ Send back selected</button><button type="button" class="btn sm danger" data-bulk="remove">Remove selected</button>`,
+      reported: `<button type="button" class="btn sm primary" data-bulk="restore">✓ Restore selected</button><button type="button" class="btn sm" data-bulk="back">✍️ Send back selected</button><button type="button" class="btn sm danger" data-bulk="remove">Remove selected</button>`,
+      returned: `<button type="button" class="btn sm" data-bulk="approve">Approve selected anyway</button><button type="button" class="btn sm danger" data-bulk="remove">Remove selected</button>`,
+      approved: `<button type="button" class="btn sm danger" data-bulk="remove">Remove selected</button>`
+    }[RV.tab];
+    RV.sel = new Set([...(RV.sel || [])].filter(id => list.some(e => e.id === id)));
+    const bulk = `<div class="lib-bulk" id="libRevBulk"><label class="lib-bulk-all"><input type="checkbox" id="libRevAll"${RV.sel.size && RV.sel.size === list.length ? " checked" : ""}> Select all (${list.length})</label>
+      <span class="hint" id="libRevSelN">${RV.sel.size} selected</span><span class="lib-bulk-btns">${bulkBtns}</span>
+      <div class="lib-bulkback hidden" id="libRevBulkBack"><textarea class="lib-in" rows="2" placeholder="One note for all the selected questions: what should the authors fix?" aria-label="Note for the authors"></textarea><button type="button" class="btn primary" data-bulk="backgo">Send back</button></div></div>`;
+    $("#libRevList").innerHTML = bulk + list.map(e => {
       const btns = {
         pending: `<button type="button" class="btn primary" data-act="approve">✓ Approve</button><button type="button" class="btn" data-act="back">✍️ Send back with a note</button><button type="button" class="btn danger" data-act="remove">Remove</button>`,
         reported: `<button type="button" class="btn primary" data-act="restore">✓ It's fine: restore</button><button type="button" class="btn" data-act="back">✍️ Send back to the author</button><button type="button" class="btn danger" data-act="remove">Remove</button>`,
         returned: `<button type="button" class="btn" data-act="approve">Approve anyway</button><button type="button" class="btn danger" data-act="remove">Remove</button>`,
         approved: `<button type="button" class="btn danger" data-act="remove">Remove from the library</button>`
       }[RV.tab];
-      return `<article class="lib-card lib-rev" data-rid="${e.id}">
-        <div class="lib-tags"><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.unit ? `<span class="lib-tag">${esc(e.unit)}${e.topic ? " › " + esc(e.topic) : ""}</span>` : ""}${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
+      return `<article class="lib-card lib-rev${RV.sel.has(e.id) ? " sel" : ""}" data-rid="${e.id}">
+        <div class="lib-tags"><label class="lib-rsel" title="Select"><input type="checkbox" data-sel="${e.id}"${RV.sel.has(e.id) ? " checked" : ""} aria-label="Select this question"></label><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.unit ? `<span class="lib-tag">${esc(e.unit)}${e.topic ? " › " + esc(e.topic) : ""}</span>` : ""}${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
         ${(RV.tab === "reported" ? `<div class="lib-reps">Loading the reports…</div>` : "")}
         <div class="lib-notes">${[
           e.variantOf ? `<div class="lib-ck info">Shared as a variant of another library question.</div>` : "",
@@ -1377,6 +1387,8 @@ if(LIB) (() => {
   $("#libRevModal").addEventListener("click", async e => {
     const t = e.target.closest("[data-rt]"); if(t){ RV.tab = t.dataset.rt; drawReview(); return; }
     if(e.target.id === "libRevKeyAdd"){ const k = $("#libRevKeyIn").value.trim(); if(k){ ME.key = k; saveMe(); drawReview(); toast("Key saved in this browser."); } return; }
+    const sb = e.target.closest("[data-bulk]");
+    if(sb) return bulkReview(sb.dataset.bulk);
     const a = e.target.closest("[data-act]"); if(!a) return;
     const card = a.closest("[data-rid]"), id = card.dataset.rid, act = a.dataset.act;
     if(act === "back"){ card.querySelector(".lib-backbox").classList.toggle("hidden"); card.querySelector("textarea").focus(); return; }
@@ -1387,16 +1399,49 @@ if(LIB) (() => {
     card.querySelectorAll("button").forEach(b => { b.disabled = true; });
     const now = new Date().toISOString();
     try{
-      await updateEntry(id, E => {
-        if(act === "approve" || act === "restore"){ E.status = "approved"; E.reports = act === "restore" ? [] : E.reports; E.note = ""; }
-        if(act === "backgo"){ E.status = "returned"; E.note = note; }
-        if(act === "remove") E.status = "removed";
-        E.reviewedBy = ME.name; E.reviewedAt = now;
-      }, `Library: ${ME.name} ${{ approve: "approves", restore: "restores", backgo: "sends back", remove: "removes" }[act]} ${id}`);
+      await reviewOne(id, act, note, now);
       toast({ approve: "✓ Approved: teachers can now find it.", restore: "✓ Restored: the reports are cleared.", backgo: "✍️ Sent back: the author sees your note in My shared questions.", remove: "Removed from the library." }[act], 4500);
       await loadQueue(); drawReview(); refreshAcct();
     }catch(err){ toast("⚠️ " + err.message, 6000); card.querySelectorAll("button").forEach(b => { b.disabled = false; }); }
   });
+
+  function reviewOne(id, act, note, now){
+    return updateEntry(id, E => {
+      if(act === "approve" || act === "restore"){ E.status = "approved"; E.reports = act === "restore" ? [] : E.reports; E.note = ""; }
+      if(act === "backgo"){ E.status = "returned"; E.note = note; }
+      if(act === "remove") E.status = "removed";
+      E.reviewedBy = ME.name; E.reviewedAt = now || new Date().toISOString();
+    }, `Library: ${ME.name} ${{ approve: "approves", restore: "restores", backgo: "sends back", remove: "removes" }[act]} ${id}`);
+  }
+  // ☑️ select several and approve / send back / remove them together
+  $("#libRevModal").addEventListener("change", e => {
+    const t = e.target;
+    if(t.id === "libRevAll"){ const ids = [...$("#libRevList").querySelectorAll("[data-sel]")].map(x => x.dataset.sel); RV.sel = new Set(t.checked ? ids : []);
+      $("#libRevList").querySelectorAll("[data-sel]").forEach(x => { x.checked = t.checked; x.closest(".lib-rev").classList.toggle("sel", t.checked); }); }
+    else if(t.dataset.sel){ RV.sel = RV.sel || new Set(); t.checked ? RV.sel.add(t.dataset.sel) : RV.sel.delete(t.dataset.sel); t.closest(".lib-rev").classList.toggle("sel", t.checked);
+      const all = $("#libRevAll"); if(all) all.checked = RV.sel.size && RV.sel.size === $("#libRevList").querySelectorAll("[data-sel]").length; }
+    else return;
+    const n = $("#libRevSelN"); if(n) n.textContent = RV.sel.size + " selected";
+  });
+  async function bulkReview(act){
+    const ids = [...(RV.sel || [])];
+    if(!ids.length) return toast("Tick the questions first (or Select all).");
+    if(act === "back"){ $("#libRevBulkBack").classList.toggle("hidden"); $("#libRevBulkBack textarea").focus(); return; }
+    if(needKey()) return;
+    const note = act === "backgo" ? $("#libRevBulkBack textarea").value.trim() : "";
+    if(act === "backgo" && !note) return toast("Write a short note so the authors know what to fix.");
+    const word = { approve: "Approve", restore: "Restore", backgo: "Send back", remove: "Remove" }[act];
+    if((act === "remove" || ids.length > 5) && !confirm(`${word} ${ids.length} question${ids.length === 1 ? "" : "s"}?` + (act === "remove" ? " Teachers will no longer find them. (Exams that already use them keep their copy.)" : ""))) return;
+    $("#libRevBulk").querySelectorAll("button, input, textarea").forEach(b => { b.disabled = true; });
+    const now = new Date().toISOString(), bad = []; let done = 0;
+    const one = async id => { try{ await reviewOne(id, act, note, now); }catch(err){ bad.push({ id, m: err.message }); } done++; $("#libRevSelN").textContent = `${word}: ${done} of ${ids.length}…`; };
+    const par = MODE === "sharepoint" ? 3 : 1;   // the test library writes one commit at a time
+    for(let i = 0; i < ids.length; i += par) await Promise.all(ids.slice(i, i + par).map(one));
+    RV.sel = new Set(bad.map(x => x.id));
+    await loadQueue(); drawReview(); refreshAcct();
+    const ok = ids.length - bad.length, verb = { approve: "approved", restore: "restored", backgo: "sent back", remove: "removed" }[act];
+    toast(`${ok ? `✓ ${ok} ${verb}.` : ""}${bad.length ? ` ⚠️ ${bad.length} couldn't be ${verb} (still ticked): ${bad[0].m}` : ""}`, bad.length ? 9000 : 5000);
+  }
 
   /* 📥 Import reviewed exams (admin): BEE exam files that already went through the school's exam review.
      Each question keeps its teacher as author, is saved as approved, and is held (no teacher sees it) until

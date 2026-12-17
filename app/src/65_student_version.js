@@ -398,7 +398,8 @@ $("#stuSheet").onclick = () => {
   { const [t, z] = fit([X.subject, X.ver ? "Version " + X.ver : "", X.nq + " questions"].filter(Boolean).join("   |   "), 10.5, "normal"); T(t, z, "normal", [118, 110, 98]); } y += 6;
   T(X.timeMin ? `Time: ${X.timeMin} minutes` + (X.extraPct ? `  (${X.base} min + ${X.extraPct}% extra time)` : "") : "Time: no limit", 10.5, "bold"); y += 7;
   if(X.opensAt){ T("Opens: " + new Date(X.opensAt).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "  (to start earlier: the teacher code)", 10, "normal", [118, 110, 98]); y += 6; }
-  if(X.mode !== "read"){ T("Students can't end the test before the time is up: only you can, with the teacher code.", 9.5, "normal", [118, 110, 98]); y += 6; }
+  if(X.mode !== "read"){ T("Students can't end the test before the time is up: only you can, with the teacher code.", 9.5, "normal", [118, 110, 98]); y += 6;
+    if(X.timeMin){ T("At the end: 30 seconds to finish the sentence, then it ends and saves by itself. More time: \"Teacher: more time\" + the teacher code.", 9.5, "normal", [118, 110, 98]); y += 6; } }
   // green = can be shared, red = never: the words say it too (black-and-white printers, colour-blind readers)
   const box = (x, label, code, note, col, fill, dashed) => {
     doc.setFillColor(...fill); doc.setDrawColor(...col); doc.setLineWidth(dashed ? .6 : .9); if(dashed) doc.setLineDashPattern([2, 1.4], 0); doc.roundedRect(x, y, 80, 26, 3, 3, "FD"); doc.setLineDashPattern([], 0);

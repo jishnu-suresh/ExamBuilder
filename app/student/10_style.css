@@ -418,3 +418,10 @@ html.redraw body{opacity:.999}
 .rt{display:block;width:100%;border:1px solid var(--line);border-radius:0 0 8px 8px;padding:8px 10px;background:var(--paper);color:var(--blue);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
 .rt:focus{outline:2px solid var(--blue);outline-offset:-1px}
 .rt div{min-height:1em}
+/* ⏳ last minute and ✏️ pencils down */
+.lastmin{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;align-items:center;min-width:110px;padding:10px 16px;border-radius:16px;background:#1F2A37;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+.lastmin b{font-size:2.6em;line-height:1.05;font-variant-numeric:tabular-nums}.lastmin span{font-size:.8em;opacity:.85}
+.gracebar{position:fixed;left:0;right:0;top:0;z-index:70;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px;background:#B4452F;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.gracebar .g-txt{flex:1 1 320px;font-size:1.08em}.gracebar .g-n{font-size:1.5em;font-variant-numeric:tabular-nums}
+.gracebar .g-track{flex:1 1 100%;order:3;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}.gracebar .g-fill{height:100%;background:#fff;width:100%;transition:width 1s linear}
+.gracebar .btn{background:#fff;color:#B4452F;border-color:#fff}

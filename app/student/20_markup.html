@@ -163,15 +163,21 @@
 <div class="ruler hidden" id="rulerTop" aria-hidden="true"></div><div class="ruler hidden" id="rulerBot" aria-hidden="true"></div>
 
 <!-- locked: the student left the test -->
+<div class="lastmin hidden" id="lastMin" role="timer" aria-live="off"></div>
+<div class="gracebar hidden" id="graceBar" role="alert">
+  <div class="g-txt"><b>⏰ Time's up.</b> Finish your sentence: the test ends and saves by itself in <b class="g-n"><span id="graceN">30</span> s</b>.</div>
+  <div class="g-track"><div class="g-fill" id="graceFill"></div></div>
+  <button type="button" class="btn sm" id="graceTeacher">Teacher: more time</button>
+</div>
 <div class="lockscr timeup hidden" id="scrTimeUp" role="alertdialog" aria-labelledby="tuTitle"><div class="box">
   <div class="big">⏰</div>
-  <h1 id="tuTitle">Time's up</h1>
-  <p><b>Please stop and raise your hand.</b> Your teacher will finish the test with you.</p>
+  <h1 id="tuTitle">Teacher: more time</h1>
+  <p>Type the teacher code to give more time or a short wrap-up. <span class="muted">The 30-second countdown waits while this is open.</span></p>
   <p class="muted">Your answers are saved.</p>
   <div id="tuCodeRow">
     <label for="tuCode">Teacher code</label><input type="password" id="tuCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••">
     <div class="err" id="tuErr"></div>
-    <div class="row"><button class="btn primary" id="tuGo">Continue</button></div>
+    <div class="row"><button class="btn" type="button" id="tuBack">← Back</button><span style="flex:1"></span><button class="btn primary" id="tuGo">Continue</button></div>
   </div>
   <div id="tuMenu" class="hidden">
     <label>Let them finish their last sentence, then the test ends by itself</label><div class="seg"><button data-wrap="1">1 minute</button><button data-wrap="2">2 minutes</button></div>

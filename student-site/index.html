@@ -3665,6 +3665,13 @@ html.redraw body{opacity:.999}
 .rt{display:block;width:100%;border:1px solid var(--line);border-radius:0 0 8px 8px;padding:8px 10px;background:var(--paper);color:var(--blue);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
 .rt:focus{outline:2px solid var(--blue);outline-offset:-1px}
 .rt div{min-height:1em}
+/* ⏳ last minute and ✏️ pencils down */
+.lastmin{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;align-items:center;min-width:110px;padding:10px 16px;border-radius:16px;background:#1F2A37;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+.lastmin b{font-size:2.6em;line-height:1.05;font-variant-numeric:tabular-nums}.lastmin span{font-size:.8em;opacity:.85}
+.gracebar{position:fixed;left:0;right:0;top:0;z-index:70;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px;background:#B4452F;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.gracebar .g-txt{flex:1 1 320px;font-size:1.08em}.gracebar .g-n{font-size:1.5em;font-variant-numeric:tabular-nums}
+.gracebar .g-track{flex:1 1 100%;order:3;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}.gracebar .g-fill{height:100%;background:#fff;width:100%;transition:width 1s linear}
+.gracebar .btn{background:#fff;color:#B4452F;border-color:#fff}
 
 </style>
 </head>
@@ -3831,15 +3838,21 @@ html.redraw body{opacity:.999}
 <div class="ruler hidden" id="rulerTop" aria-hidden="true"></div><div class="ruler hidden" id="rulerBot" aria-hidden="true"></div>
 
 <!-- locked: the student left the test -->
+<div class="lastmin hidden" id="lastMin" role="timer" aria-live="off"></div>
+<div class="gracebar hidden" id="graceBar" role="alert">
+  <div class="g-txt"><b>⏰ Time's up.</b> Finish your sentence: the test ends and saves by itself in <b class="g-n"><span id="graceN">30</span> s</b>.</div>
+  <div class="g-track"><div class="g-fill" id="graceFill"></div></div>
+  <button type="button" class="btn sm" id="graceTeacher">Teacher: more time</button>
+</div>
 <div class="lockscr timeup hidden" id="scrTimeUp" role="alertdialog" aria-labelledby="tuTitle"><div class="box">
   <div class="big">⏰</div>
-  <h1 id="tuTitle">Time's up</h1>
-  <p><b>Please stop and raise your hand.</b> Your teacher will finish the test with you.</p>
+  <h1 id="tuTitle">Teacher: more time</h1>
+  <p>Type the teacher code to give more time or a short wrap-up. <span class="muted">The 30-second countdown waits while this is open.</span></p>
   <p class="muted">Your answers are saved.</p>
   <div id="tuCodeRow">
     <label for="tuCode">Teacher code</label><input type="password" id="tuCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••">
     <div class="err" id="tuErr"></div>
-    <div class="row"><button class="btn primary" id="tuGo">Continue</button></div>
+    <div class="row"><button class="btn" type="button" id="tuBack">← Back</button><span style="flex:1"></span><button class="btn primary" id="tuGo">Continue</button></div>
   </div>
   <div id="tuMenu" class="hidden">
     <label>Let them finish their last sentence, then the test ends by itself</label><div class="seg"><button data-wrap="1">1 minute</button><button data-wrap="2">2 minutes</button></div>
@@ -5059,9 +5072,28 @@ function tick(){
     if(q < ST.lastCheck && ms > 10 * 60000){ ST.lastCheck = q; timeNote("Time check: " + Math.round(ms / 60000) + " minutes left."); }
   }
   if(ms <= 0 && ST.wrapUp){ ST.wrapUp = false; wp.classList.add("hidden"); logEv("wrap-up time over"); endTest("time"); return; }   // the wrap-up the teacher gave: it ends by itself
-  if(ms <= 0 && $("#scrTimeUp").classList.contains("hidden")) timeUp();   // also after a reload: the screen comes back
+  // ⏳ the last minute: a big countdown, whatever clock the teacher chose
+  const lm = $("#lastMin"), inLast = ms > 0 && ms <= 60000 && !ST.graceAt;
+  lm.classList.toggle("hidden", !inLast); if(inLast) lm.innerHTML = `<span>Last minute</span><b>${Math.ceil(ms / 1000)}</b><span>seconds</span>`;
+  // ✏️ time's up: 30 seconds to finish the sentence, then the test ends and saves by itself (no teacher needed).
+  // The teacher can still give more time (the countdown waits while the teacher screen is open).
+  if(ms <= 0){
+    if(!ST.graceAt){ ST.graceAt = now(); ST.timeUpAt = ST.timeUpAt || ST.graceAt; logEv("time up: 30 seconds to finish"); changed(); saveNow(); }
+    const teacherOpen = !$("#scrTimeUp").classList.contains("hidden");
+    if(teacherOpen){ if(!ST.gracePausedAt) ST.gracePausedAt = now(); $("#graceBar").classList.add("hidden"); return; }
+    if(ST.gracePausedAt){ ST.graceAt += now() - ST.gracePausedAt; ST.gracePausedAt = null; changed(); }
+    const left = GRACE - (now() - ST.graceAt);
+    if(left <= 0){ $("#graceBar").classList.add("hidden"); lm.classList.add("hidden"); logEv("time up: the test ended by itself"); endTest("time"); return; }
+    const gb = $("#graceBar"); gb.classList.remove("hidden");
+    $("#graceN").textContent = Math.ceil(left / 1000); $("#graceFill").style.width = Math.max(0, left / GRACE * 100) + "%";
+    document.title = "✏️ " + Math.ceil(left / 1000) + " s · finish your sentence";
+  }
 }
+const GRACE = 30000;
+$("#graceTeacher").onclick = () => timeUp();
+$("#tuBack").onclick = () => { timeUpDone(); goFull(); tick(); };
 // ⏰ time's up: the paper is covered (no more typing) until the teacher adds time or finishes the test
+// the teacher screen at time-up: more time, a wrap-up, or finish now (opened from "Teacher: more time")
 function timeUp(){
   if(!ST.timeUpAt){ ST.timeUpAt = now(); logEv("time up"); changed(); saveNow(); }
   try{ stopReading(); }catch(_){}
@@ -5069,6 +5101,7 @@ function timeUp(){
   $$(".modal").forEach(m => m.classList.add("hidden"));
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $("#tuCodeRow").classList.remove("hidden"); $("#tuMenu").classList.add("hidden"); $("#tuCode").value = ""; $("#tuErr").textContent = ""; $("#tuAddN").value = "";
+  $("#graceBar").classList.add("hidden"); if(ST.graceAt && !ST.gracePausedAt){ ST.gracePausedAt = now(); changed(); }   // the countdown waits for the teacher
   $("#scrTimeUp").classList.remove("hidden"); setTimeout(() => $("#tuCode").focus(), 50);
   title0 = title0 || document.title; document.title = "⏰ Time's up · waiting for the teacher";
 }
@@ -5082,7 +5115,7 @@ $("#tuGo").onclick = async () => {
 // after "time's up": more time (as many minutes as the teacher wants), or a short wrap-up that ends the test by itself
 function moreTime(m, wrap){
   m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
-  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null; ST.wrapUp = !!wrap;
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null; ST.graceAt = null; ST.gracePausedAt = null; ST.wrapUp = !!wrap; $("#graceBar").classList.add("hidden");
   logEv(wrap ? "wrap-up time given" : "time added by teacher", { min: m }); changed(); saveNow(); timeUpDone(); goFull(); tick();
   toast(wrap ? `${m} minute${m > 1 ? "s" : ""} to finish, then the test ends by itself.` : `${m} more minutes.`, 4000);
 }
@@ -5113,7 +5146,7 @@ function teacherInfo(){
 }
 function addTimeT(m){
   m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
-  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.wrapUp = false; logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`); $("#tAddN").value = "";
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.wrapUp = false; ST.graceAt = null; ST.gracePausedAt = null; ST.timeUpAt = null; $("#graceBar").classList.add("hidden"); logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`); $("#tAddN").value = "";
 }
 document.querySelectorAll("#tMenu [data-add]").forEach(b => b.onclick = () => addTimeT(b.dataset.add));
 $("#tAddGo").onclick = () => addTimeT($("#tAddN").value);

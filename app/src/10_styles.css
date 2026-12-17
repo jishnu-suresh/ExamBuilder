@@ -947,3 +947,9 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .lib-paper{display:grid;gap:8px;background:#fff;border:1px solid var(--lb-line);border-radius:10px;padding:6px;overflow:hidden}
 .lib-paper canvas{display:block;max-width:100%}
 .lib-subq{display:flex;gap:8px;align-items:flex-start;margin-top:6px}.lib-subq .lib-subb{flex:1}
+/* ☑️ bulk review */
+.lib-bulk{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;margin:0 0 10px;border:1px solid var(--lb-line);border-radius:10px;background:#FBF8F1}
+.lib-bulk-all{display:flex;align-items:center;gap:6px;font-weight:600}.lib-bulk-btns{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.lib-bulkback{flex-basis:100%;display:flex;gap:8px;align-items:flex-start}.lib-bulkback textarea{flex:1}
+.lib-rsel{display:inline-flex;align-items:center;margin-right:4px}.lib-rsel input{width:18px;height:18px;cursor:pointer}
+.lib-rev.sel{outline:2px solid #3B6EA5;outline-offset:-1px;background:#F5F9FE}
