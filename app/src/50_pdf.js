@@ -36,6 +36,22 @@ const TR_FR = { "Part": "Partie", "Other questions": "Autres questions", "DURATI
   "TEACHER COMMENTS": "COMMENTAIRES DE L'ENSEIGNANT", "ANSWER KEY · TEACHER COPY": "CORRIGÉ · EXEMPLAIRE ENSEIGNANT", "NAME": "NOM",
   "(Select all that apply.)": "(Plusieurs réponses possibles.)", " mark]": " point]", " marks]": " points]", " MARK": " POINT", " MARKS": " POINTS",
   "END OF EXAM": "FIN DE L'ÉPREUVE", "(continued)": "(suite)", " of ": " sur ", "MODEL ANSWER": "RÉPONSE ATTENDUE", "Diagram": "Schéma", " points": " points" };
+/* ⚡ jsPDF decodes every PNG (each equation is one) again on every build: remember the decoded image between builds.
+   The key is the picture itself (its alias, size and its first and last bytes), so a changed picture is decoded again. */
+(function(){
+  const API = window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API; if(!API || !API.processPNG || API.processPNG.__memo) return;
+  const orig = API.processPNG, C = new Map();
+  const copy = o => { const c = Object.assign({}, o); if(c.sMask && typeof c.sMask === "object") c.sMask = Object.assign({}, c.sMask); delete c.objectId; return c; };
+  API.processPNG = function(data, index, alias, comp, orig5){
+    const src = typeof orig5 === "string" ? orig5 : typeof data === "string" ? data : null;
+    const k = src ? (alias || "") + "|" + comp + "|" + src.length + "|" + src.slice(0, 64) + src.slice(-512) : null;
+    if(k && C.has(k)) return Object.assign(copy(C.get(k)), { index });
+    const r = orig.apply(this, arguments);
+    if(k && r && typeof r === "object"){ C.set(k, copy(r)); if(C.size > 600) C.delete(C.keys().next().value); }
+    return r;
+  };
+  API.processPNG.__memo = true;
+})();
 function buildPDF(opt){
   const PT = w => (S.d.lang === "fr" && TR_FR[w] != null) ? TR_FR[w] : w;   // words printed on the paper
   const FINAL = !!(opt && opt.final);   // downloads: placeholders print as a plain grey frame, not red
@@ -45,7 +61,7 @@ function buildPDF(opt){
   const M = computeMeta();
   const LARGE = opt.large != null ? !!opt.large : !!D.largePrint;
   const DYS = opt.dys || "";                 // dyslexia-friendly: "atk" (Atkinson Hyperlegible) or "ody" (OpenDyslexic)
-  const doc = new jsPDF({ unit: "mm", format: D.paper === "letter" ? "letter" : "a4", compress: true });
+  const doc = new jsPDF({ unit: "mm", format: D.paper === "letter" ? "letter" : "a4", compress: !opt.fast });   // the on-screen preview skips compression (much faster to build)
   // PDF fonts can't draw emoji (🐝, 😀…): drop them instead of printing garbage
   const noEmoji = t => typeof t === "string" ? printSwap(t).replace(/[\u{1F000}-\u{1FAFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}(?=\S)/g, m => m.length > 2 ? m : " ") : Array.isArray(t) ? t.map(noEmoji) : t;
   ["text", "getTextWidth", "splitTextToSize", "getStringUnitWidth"].forEach(fn => { const orig = doc[fn].bind(doc); doc[fn] = (t, ...rest) => orig(noEmoji(t), ...rest); });
@@ -1196,6 +1212,8 @@ document.getElementById("pv").addEventListener("mousemove", ev => {
   const g = pvLocate(c, ev); c.style.cursor = g ? "pointer" : "";
   if(c.title) c.title = "";
 });
+// ⚡ pages near the screen are drawn first; the others only when they scroll into view (a 10-page exam no longer freezes the page)
+let pvDoc = null, pvObs = null;
 async function showPreview(bytes, jumpPage){
   const run = ++pvRun;
   if(!window.pdfjsLib){ return; }
@@ -1205,6 +1223,15 @@ async function showPreview(bytes, jumpPage){
   const dpr = Math.min(2.5, window.devicePixelRatio || 1);
   const fitW = Math.max(200, box.clientWidth - 26);
   const wrap = document.createElement("div"); wrap.className = "pv-pages";
+  const old = box.querySelector(".pv-pages"), oldC = old ? [...old.children] : [];
+  const draw = async c => {
+    if(c.dataset.done || run !== pvRun) return; c.dataset.done = "1";
+    const page = await pdf.getPage(+c.dataset.page), vp = page.getViewport({ scale: +c.dataset.sc * dpr });
+    const off = document.createElement("canvas"); off.width = c.width; off.height = c.height;
+    await page.render({ canvasContext: off.getContext("2d"), viewport: vp }).promise;
+    if(run !== pvRun) return;
+    c.getContext("2d").drawImage(off, 0, 0);
+  };
   for(let i = 1; i <= pdf.numPages; i++){
     const page = await pdf.getPage(i);
     const v1 = page.getViewport({ scale: 1 });
@@ -1213,16 +1240,30 @@ async function showPreview(bytes, jumpPage){
     const c = document.createElement("canvas");
     c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
     c.style.width = Math.floor(vp.width / dpr) + "px"; c.style.height = Math.floor(vp.height / dpr) + "px";
-    c.dataset.page = i;
-    await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-    if(run !== pvRun){ pdf.destroy(); return; }
+    c.dataset.page = i; c.dataset.sc = cssScale;
+    // until it's drawn, a page shows the old picture of the same page (no white flash while typing)
+    const o = oldC[i - 1]; if(o && o.width === c.width && o.height === c.height) c.getContext("2d").drawImage(o, 0, 0);
     wrap.appendChild(c);
   }
-  pdf.destroy();
+  if(run !== pvRun){ pdf.destroy(); return; }
+  // which pages are on screen now (or the edited question's page)
   const st = box.scrollTop, sl = box.scrollLeft;
+  let tops = [], y = 0; [...wrap.children].forEach(c => { tops.push(y); y += parseFloat(c.style.height) + 12; });
+  let want = new Set(); const vTop = st, vBot = st + box.clientHeight;
+  tops.forEach((t, k) => { const h = parseFloat(wrap.children[k].style.height); if(t + h > vTop - 200 && t < vBot + 200) want.add(k + 1); });
+  if(jumpPage) want.add(jumpPage);
+  for(const p of [...want].sort((a, b) => a - b)) await draw(wrap.children[p - 1]);
+  if(run !== pvRun){ pdf.destroy(); return; }
   box.replaceChildren(wrap);
   box.scrollTop = st; box.scrollLeft = sl;
   pvShownPages = wrap.children.length;
+  if(pvObs) pvObs.disconnect();
+  if(pvDoc && pvDoc !== pdf) try{ pvDoc.destroy(); }catch(_){}
+  pvDoc = pdf;
+  if("IntersectionObserver" in window){
+    pvObs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) draw(e.target); }), { root: box, rootMargin: "600px 0px" });
+    [...wrap.children].forEach(c => { if(!c.dataset.done) pvObs.observe(c); });
+  }else for(const c of wrap.children) await draw(c);
   // bring the edited question's page into view, unless it's already on screen
   if(jumpPage){
     const c = wrap.children[jumpPage - 1];
@@ -1238,7 +1279,7 @@ async function preview(){
   pvBusy = true;
   try{
     await prepareMath();
-    const doc = buildPDF({ key: !!(document.getElementById("pvKey") || {}).checked });
+    const doc = buildPDF({ key: !!(document.getElementById("pvKey") || {}).checked, fast: true });
     lastBytes = doc.output("arraybuffer"); pvMap = { regions: doc.__regions || [], size: doc.__size };
     const pg = (lastEdited && doc.__pageOf && doc.__pageOf[lastEdited]) || (lastEdited === null ? 1 : 0);
     await showPreview(lastBytes, pg);
