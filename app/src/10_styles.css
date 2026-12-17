@@ -954,3 +954,16 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .lib-rsel{display:inline-flex;align-items:center;margin-right:4px}.lib-rsel input{width:18px;height:18px;cursor:pointer}
 .lib-rev.sel{outline:2px solid #3B6EA5;outline-offset:-1px;background:#F5F9FE}
 .stu-ref{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0}
+/* 📊 class results */
+.res-box{max-width:1100px;width:96vw}.res-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}.res-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.res-body{max-height:70vh;overflow:auto}.res-body h4{margin:14px 0 6px}
+.res-table{width:100%;border-collapse:collapse;font-size:.92em}.res-table th{text-align:left;font-weight:600;color:var(--muted,#6b6357);border-bottom:2px solid #e7e1d3;padding:6px 8px;position:sticky;top:0;background:#fff}
+.res-table td{border-bottom:1px solid #eee7d8;padding:7px 8px;vertical-align:top}.res-table .res-q{max-width:460px}.res-hard td{background:#FDF1EE}.res-hard-k{color:#B4452F}
+.res-bar{display:inline-block;width:70px;height:8px;border-radius:9px;background:#eee7d8;vertical-align:middle;overflow:hidden}.res-bar i{display:block;height:100%;background:#3B8A5A}.res-bar.bad i{background:#C2553D}
+.res-tomark{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#FFF4CC;color:#7A5B00;font-size:.85em}
+.res-markhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 10px}
+.res-qbox{padding:10px 12px;border:1px solid #e7e1d3;border-radius:10px;background:#FBF8F1;margin:0 0 12px}.res-model{margin-top:8px;padding:8px 10px;border-left:3px solid #C0392B;background:#FDF3F1}
+.res-stu{display:grid;grid-template-columns:170px 1fr 120px;gap:12px;align-items:start;padding:10px 8px;border-bottom:1px solid #eee7d8}.res-stu.todo{background:#FFFBEA}
+.res-who{font-weight:600}.res-what{color:#1F4FB8}.res-ans{margin:0 0 4px}.res-cell{display:inline-block;padding:1px 6px;border:1px solid #d8d0bf;border-radius:5px;margin:0 4px 4px 0}
+.res-mark input{width:64px}
+.lib-qc{display:inline-flex;align-items:center;gap:4px;margin-left:auto;margin-right:10px}.lib-qc input{width:52px;padding:3px 6px}

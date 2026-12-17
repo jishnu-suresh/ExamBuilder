@@ -658,6 +658,7 @@ if(LIB) (() => {
             it.pics = Object.fromEntries(Object.entries(it.pics).map(([k, v]) => [map[k], v]));
           }
           it.lib = { id: E.id, by: E.author && E.author.name, at: Date.now() };
+          if(E.tags) it.tags = Object.assign({}, it.tags || {}, { grade: E.tags.grade, course: E.tags.course, unit: E.tags.unit, topic: E.tags.topic, standard: E.tags.standard, difficulty: E.tags.difficulty, dok: E.tags.dok });   // 🎯 results by unit/standard
           add.push(it);
         });
       });
@@ -814,6 +815,24 @@ if(LIB) (() => {
   $("#libAns").onchange = e => { F.ans = e.target.checked; draw(); };
   $("#libInsert").onclick = insert;
   $("#libClear").onclick = () => { BASKET = []; draw(); };
+  // 🎲 quick check: N approved questions at random from the current filters, mixed easy / medium / hard
+  async function quickCheck(){
+    const n = Math.max(1, Math.min(40, +$("#libQcN").value || 10)), Q = Object.assign(query(), { statuses: ["approved"] });
+    const b = $("#libQc"); b.disabled = true; b.textContent = "🎲 Picking…";
+    try{
+      const res = await BACK.find(Q, PAGE * 3), pool = res.items.filter(e => !BASKET.includes(e.id));
+      if(!pool.length) return toast("No approved questions left to pick with these filters.");
+      const mix = a => { for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const G = {}; pool.forEach(e => (G[e.difficulty || "other"] = G[e.difficulty || "other"] || []).push(e));
+      const order = (CUR.difficulty || ["easy", "medium", "hard"]).concat("other").filter(d => G[d]).map(d => mix(G[d])), pick = [];
+      while(pick.length < n && order.some(g => g.length)) order.forEach(g => { if(pick.length < n && g.length) pick.push(g.shift()); });
+      BASKET = BASKET.concat(pick.map(e => e.id)); draw();
+      const by = {}; pick.forEach(e => by[e.difficulty || "other"] = (by[e.difficulty || "other"] || 0) + 1);
+      toast(`🎲 ${pick.length} question${pick.length === 1 ? "" : "s"} in the basket (${Object.entries(by).map(([d, k]) => k + " " + d).join(", ")})${pick.length < n ? ": that's all these filters have" : ""}. Choose where, then Insert.`, 6000);
+    }catch(e){ toast(e.needFilter ? "Choose a grade, subject or course first, so the check stays on one topic." : "⚠️ " + e.message, 5000); }
+    finally{ b.disabled = false; b.textContent = "🎲 Quick check"; }
+  }
+  $("#libQc").onclick = quickCheck;
 
   /* ======================= account button and sign-in ======================= */
   let PEND = 0;

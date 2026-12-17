@@ -279,7 +279,7 @@
           <div class="lib-row"><label><input type="checkbox" id="libPending"> Include questions waiting for review</label><label><input type="checkbox" id="libMine"> Only mine</label></div>
         </div>
       </div>
-      <div class="lib-countrow"><div class="lib-count" id="libCount"></div><label class="lib-anstog"><input type="checkbox" id="libAns" checked> Show answers</label></div>
+      <div class="lib-countrow"><div class="lib-count" id="libCount"></div><span class="lib-qc" title="Pick questions at random from these filters, mixed easy / medium / hard, for a quick progress check"><input type="number" id="libQcN" class="lib-in" min="1" max="40" value="10" aria-label="How many questions"><button type="button" class="btn sm" id="libQc">🎲 Quick check</button></span><label class="lib-anstog"><input type="checkbox" id="libAns" checked> Show answers</label></div>
       <div class="lib-list" id="libList"></div>
       <div class="lib-foot hidden" id="libFoot">
         <b>🧺 Basket: <span id="libBasketN">0</span></b><span class="hint">Insert</span><select id="libWhere" class="lib-in lib-where" aria-label="Where to insert"></select>
@@ -845,7 +845,15 @@ x = 3
     <h3>📥 Student answers</h3>
     <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="ansKey"> <span>Add the answer key for marking: model answers in red under each student answer, and ✓ on the right MCQ options</span></label>
     <div class="actions" style="justify-content:flex-start;margin:0 0 12px"><button class="btn" id="ansMore">＋ Add more files</button><button class="btn primary" id="ansZip">⬇ All PDFs (ZIP)</button><button class="btn" data-close style="margin-left:auto">Close</button></div>
+    <div class="actions res-acts" style="justify-content:flex-start;margin:-4px 0 12px"><button class="btn" id="ansResults">📊 Class results</button><button class="btn" id="ansMark">✍️ Mark by question</button><button class="btn" id="ansCsv">⬇ Results (CSV)</button></div>
     <div id="ansList"></div>
+  </div>
+</div>
+<div class="modal" id="resModal" data-sticky>
+  <div class="box wide res-box">
+    <div class="lib-sh-top"><h3>📊 Class results</h3><button type="button" class="btn sm" id="resCsv">⬇ Results (CSV)</button><button class="btn sm" data-close aria-label="Close">✕</button></div>
+    <div class="res-top" id="resTop"></div>
+    <div class="res-body" id="resBody"></div>
   </div>
 </div>
 <!-- 🔑 TEACHER KEY -->
