@@ -33,6 +33,7 @@ ROOTDST = DST
 if SUB:
     DST = os.path.join(ROOTDST, SUB); os.makedirs(DST, exist_ok=True)
     if SP: SP["redirectUri"] = "../auth.html"     # the address registered in Entra (same site, so the popup still works)
+    if SP: SP["takePage"] = "https://jishnu-suresh.github.io/ExamBuilder-test/" + SUB + "/take/"   # 📡 the test copy's own student page (take-a-test is only touched with main)
 PREFIX = "beeSP:" if SUB else "beeTEST:"
 
 SHIM = r"""<script>
@@ -84,5 +85,12 @@ rep('if("serviceWorker" in navigator){', 'if(false){   /* 🧪 test copy: no off
 h = re.sub(r"<title>(.*?)</title>", r"<title>🧪 TEST · \1</title>", h, count=1)
 h = re.sub(r"(<body[^>]*>)", r"\1\n" + BANNER.replace("\\", "\\\\"), h, count=1)
 open(ix, "w", encoding="utf-8").write(h)
+# 📡 the student page for this copy (like take-a-test, which only changes with main): students open live exams here
+SS = os.path.join(ROOT, "student-site", "index.html")
+if os.path.exists(SS):
+    os.makedirs(os.path.join(DST, "take"), exist_ok=True)
+    t = open(SS, encoding="utf-8").read().replace('if("serviceWorker" in navigator)', 'if(false)')
+    t = re.sub(r"<title>(.*?)</title>", r"<title>🧪 TEST · \1</title>", t, count=1)
+    open(os.path.join(DST, "take", "index.html"), "w", encoding="utf-8").write(t)
 open(os.path.join(ROOTDST, ".nojekyll"), "w").close()
 print("test copy written to", DST)

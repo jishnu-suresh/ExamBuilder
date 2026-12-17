@@ -1600,7 +1600,7 @@ if(LIB) (() => {
     try{ await loadAll(true); }catch(e){ return toast("⚠️ " + e.message, 6000); }
     DRAFT = JSON.parse(JSON.stringify(SET)); DRAFT.reviewers = DRAFT.reviewers || {};
     WAIT = {}; (await BACK.pending().catch(() => [])).filter(e => e.status === "pending").forEach(e => { WAIT[e.subject] = (WAIT[e.subject] || 0) + 1; });
-    openModal("#libSetModal"); drawSettings();
+    openModal("#libSetModal"); drawSettings(); if(window.roomCard) roomCard();
   }
   // 🔄 admin: bring in the latest courses, units and topics (BEE's standard catalogue); adds missing list columns too
   let LATEST = null;
@@ -1704,6 +1704,9 @@ if(LIB) (() => {
     finally{ $("#libSetSave").disabled = false; }
   };
 
+  // 📡 for the live exam room (68b_room.js): the same Microsoft sign-in and the library settings
+  window.LIBX = { mode: MODE, ms: MS, cfg: LIB, me: () => ME, settings: () => SET, admin: () => !!(ME && isAdmin(ME.id)),
+    load: () => loadAll(), saveRoom: async room => { SET.room = room; if(DRAFT) DRAFT.room = room; await BACK.saveSettings(SET); } };
   drawAcct();
   loadAll().then(refreshAcct).catch(() => {});
 })();

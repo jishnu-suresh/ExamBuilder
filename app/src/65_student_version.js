@@ -235,7 +235,7 @@ function stuModeUI(){
   $("#stuVoiceRow").classList.toggle("hidden", (S.d.lang || "en") !== "en");
   $("#stuGo").textContent = read ? "⬇ Download the read-aloud file" : "⬇ Download the student file";
   $("#stuRecRow").classList.toggle("hidden", !(read || $("#stuRead").checked));      // 🎙️ only when questions can be read aloud
-  stuTotal();
+  stuTotal(); if(typeof liveRowUI === "function") liveRowUI();
   if(typeof recInfo === "function") recInfo();
 }
 $("#stuRead").addEventListener("change", stuModeUI);
@@ -250,6 +250,7 @@ async function openStudentDialog(){
   drawRefInfo();   // an opening time already past is cleared
   $("#stuMin").value = parseDur(S.d.duration) || 60; $("#stuExtra").value = "0"; $("#stuNoTime").checked = false; $("#stuVer").value = ""; $("#stuCalc").value = "";   // the calculator starts at None each time: the teacher chooses it for this exam
   setCodeMode(dayCodes() ? "day" : "new");      // today's agreed codes, if there are any, else new ones
+  if($("#stuLive")) $("#stuLive").checked = !!S.d.stuLive;
   $("#stuSecs").dataset.built = ""; $("#stuSecOn").checked = !!S.d.stuSecOn && stuParts().length > 1;
   stuTotal(); keyRow(); stuModeUI(); openModal("#stuModal");
 }
@@ -401,7 +402,7 @@ $("#stuGo").onclick = async () => {
       bee: "student-exam", v: 1, examId: BC.b64e(BC.rnd(12)).replace(/[+/=]/g, "x"), title: S.d.title || "Exam", subject: S.d.subject || "", version: ver,
       nq, total: total ? fmt(total) : "", timeMin: noTime ? 0 : Math.round(base * (1 + extraPct / 100)), baseMin: base, extraPct,
       opensAt: $("#stuOpen").value ? +new Date($("#stuOpen").value) : 0,
-      sections,
+      sections, live: typeof liveCfg === "function" ? liveCfg() : null,
       ref: S.d.ref && (S.d.ref.pages || []).length ? { name: S.d.ref.name || "", pages: S.d.ref.pages } : null,   // 📄 reference sheet   // ⏰ can't start before this (the teacher code can)
       acc: { overlay: $("#accOverlay").checked, ruler: $("#accRuler").checked, spacing: $("#accSpacing").checked, highlight: $("#accHigh").checked, breaks: $("#accBreaks").checked, clock: $("#accClock").value },
       mode, accent, readAloud: mode === "read" || $("#stuRead").checked, drawing: mode !== "read" && $("#stuDraw").checked, clip: mode !== "read" && $("#stuClip").checked, calc: $("#stuCalc").value || "", lang: S.d.lang || "en",
@@ -413,9 +414,11 @@ $("#stuGo").onclick = async () => {
     const html = tpl.replace("/*__EXAM" + "__*/null", () => JSON.stringify(EXAM).replace(/<\//g, "<\\/").replace(/<!--/g, "<\\!--"));
     const name = fileStem(examStem(S.d), ver && "Version " + ver, mode === "read" ? "read-aloud" : "computer version") + ".html";
     S.d.stuOpen = $("#stuOpen").value || ""; changed();
-    lastExport = { opensAt: EXAM.opensAt, mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", stem: examStem(S.d), ver, base, extraPct, timeMin: EXAM.timeMin, sections: EXAM.sections, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
+    if(EXAM.live){ roomRemember(EXAM.examId, (S.d.title || "Exam") + (ver ? " · version " + ver : ""), EXAM.live.room); S.d.stuLive = true; } else S.d.stuLive = false;
+    lastExport = { opensAt: EXAM.opensAt, mode, name, code, tcode, shared: CODE_MODE === "day" ? { code: !!typed.code, tcode: !!typed.tcode } : null, title: S.d.title || "Exam", subject: S.d.subject || "", stem: examStem(S.d), ver, base, extraPct, timeMin: EXAM.timeMin, sections: EXAM.sections, live: EXAM.live, examId: EXAM.examId, nq, kid: key.kid, readAloud: EXAM.readAloud, calc: EXAM.calc || "" };
     $("#stuFile").textContent = name; $("#stuShowCode").textContent = code; $("#stuShowTCode").textContent = tcode;
     // show "ready" first, then download: Safari could leave the window blank when both happened at once
+    $("#stuLiveDone").classList.toggle("hidden", !EXAM.live); $("#stuRoomGo").classList.toggle("hidden", !EXAM.live); if(EXAM.live) $("#stuLivePage").textContent = EXAM.live.page;
     $("#stuForm").classList.add("hidden"); $("#stuDone").classList.remove("hidden"); repaint($("#stuModal .box"));
     await new Promise(r => setTimeout(r, 80));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -447,6 +450,7 @@ $("#stuSheet").onclick = () => {
   { const [t, z] = fit([X.subject, X.ver ? "Version " + X.ver : "", X.nq + " questions"].filter(Boolean).join("   |   "), 10.5, "normal"); T(t, z, "normal", [118, 110, 98]); } y += 6;
   T(X.timeMin ? `Time: ${X.timeMin} minutes` + (X.extraPct ? `  (${X.base} min + ${X.extraPct}% extra time)` : "") : "Time: no limit", 10.5, "bold"); y += 7;
   if(X.opensAt){ T("Opens: " + new Date(X.opensAt).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "  (to start earlier: the teacher code)", 10, "normal", [118, 110, 98]); y += 6; }
+  if(X.live){ T("📡 Live exam room" + (X.live.room ? " · " + X.live.room : "") + ": students open the test on " + X.live.page + " and sign in with their school account. No Wi-Fi: start it offline with the teacher code.", 9, "normal", [118, 110, 98]); y += 6; }
   if(X.sections){ T("Timed sections: " + X.sections.map((x, i) => `${i + 1}. ${x.title} ${x.min} min` + (x.breakMin ? ` + ${x.breakMin} min break` : "")).join(" · "), 9.5, "normal", [118, 110, 98]); y += 5;
     T("Students see one section at a time and can't go back. A break starts by itself; the next section starts when it ends.", 9, "normal", [118, 110, 98]); y += 6; }
   if(X.mode !== "read"){ T("Students can't end the test before the time is up: only you can, with the teacher code.", 9.5, "normal", [118, 110, 98]); y += 6;
@@ -734,3 +738,5 @@ $("#stuRefIn").addEventListener("change", async e => {
   catch(err){ drawRefInfo(); toast("⚠️ " + err.message, 6000); }
 });
 $("#stuRefDel").onclick = () => { delete S.d.ref; changed(); drawRefInfo(); toast("Reference sheet removed."); };
+
+$("#stuRoomGo").onclick = () => { $("#stuModal").classList.remove("open"); openRoom(lastExport && lastExport.examId); };

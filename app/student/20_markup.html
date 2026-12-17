@@ -15,6 +15,9 @@
       <li>Stay on this screen. <b>If you leave it, the test locks</b> with a sound and only your teacher can open it again.</li>
       <li>When you have finished, check your answers and raise your hand: <b>your teacher ends the test</b> (it ends by itself when the time is up). Give the answers file to your teacher.</li>
     </ul>
+    <div id="stLive" class="live-box hidden"><p id="stLiveMsg">📡 This test is handed in online. <b>Sign in with your school account</b> first.</p>
+      <button type="button" class="btn primary" id="stLiveIn">Sign in with Microsoft</button><div class="err" id="stLiveErr"></div>
+      <div class="row hidden" id="stLiveOffRow"><input type="password" id="stLiveOffCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stLiveOffGo">Start offline</button></div></div>
     <div id="stNew">
       <label for="stName">Your name</label><input type="text" id="stName" autocomplete="off" spellcheck="false">
       <label for="stClass">Class <span class="muted">(optional)</span></label><input type="text" id="stClass" autocomplete="off" spellcheck="false">
@@ -45,7 +48,7 @@
 <div id="scrExam" class="hidden">
   <a href="#paper" class="skip" id="bSkip">Skip to the first question</a>
   <div class="bar">
-    <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span><span id="bSec" class="hidden"></span></div><span class="saved" id="bSaved"></span></div>
+    <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span><span id="bSec" class="hidden"></span><span id="bLive" class="hidden"></span></div><span class="saved" id="bSaved"></span></div>
     <span class="grow"></span>
     <div class="tools">
       <button class="btn" id="bMathKb" title="Show the maths keyboard when you type maths" aria-label="Maths keyboard">√x<span class="t"> Maths keyboard</span></button>

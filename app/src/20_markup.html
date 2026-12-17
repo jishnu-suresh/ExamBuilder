@@ -53,7 +53,7 @@
   <details class="qmenu mb beta-only"><summary>Test on computer</summary>
     <div class="qmenu-pop mb-pop">
       <div class="qm-lbl">Students take it on a laptop or iPad</div>
-      <button type="button" class="qm-item mb-item adv" data-cmd="dl-student">💻 Computer version…</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-answers">📥 Student answers…</button><button type="button" class="qm-item mb-item adv" data-cmd="progress">📈 Progress over the year…</button>
+      <button type="button" class="qm-item mb-item adv" data-cmd="dl-student">💻 Computer version…</button><button type="button" class="qm-item mb-item adv" data-cmd="dl-answers">📥 Student answers…</button><button type="button" class="qm-item mb-item adv" data-cmd="progress">📈 Progress over the year…</button><button type="button" class="qm-item mb-item adv lib-only" data-cmd="room">📡 Live exam room…</button>
     </div>
   </details>
   <details class="qmenu mb"><summary>View</summary>
@@ -378,6 +378,8 @@
           <button type="button" class="btn sm" id="libSetAddPerson">Add</button></div>
         <div class="lib-card" id="libSetCur"><b>🔄 Courses, units and topics</b><span class="hint" id="libSetCurInfo"></span><button type="button" class="btn sm" id="libSetCurGo">Update units and topics</button></div>
         <div class="lib-card" id="libSetSafe"><b>🩺 Library safety</b><span class="hint">Teachers can edit the library site, so in SharePoint they could also delete questions by hand. BEE hides the list from SharePoint's menus, and this check finds anything missing. Anything deleted in SharePoint stays in the site's <b>Recycle bin</b> for 93 days (site ⚙️ → Site contents → Recycle bin → Restore).</span><button type="button" class="btn sm" id="libSetHealthGo">🩺 Check the library</button><div id="libSetHealth"></div></div>
+        <div class="lib-card" id="libSetRoom"><b>📡 Live exam room</b><span class="hint">Students sign in with their school account; their laptops send their progress and a copy of their sealed answers to a <b>separate SharePoint site</b> (students must never get access to this library's site). Ask IT for a site, e.g. <i>/sites/BEEExamRoom</i>, with: students = Contribute, teachers = Members, and the BEE app allowed on it (like this site). Then:</span>
+          <div class="lib-room-row"><input class="lib-in" id="roomSiteIn" placeholder="https://….sharepoint.com/sites/BEEExamRoom"><button type="button" class="btn sm" id="roomSetup">Set up the exam room</button></div><div id="roomInfo" class="hint"></div></div>
         <div class="lib-card hidden" id="libSetImports"><b>📥 Imported exams</b><span class="hint">Held until you release them: until then only the admin sees these questions.</span><div id="libSetImpList"></div></div>
         <div class="lib-card lib-rules"><b>Rules that always apply</b><span class="hint">Nobody reviews their own questions: they go to the other reviewer, the backup or the admin.</span><span class="hint">Admins can see and approve every subject.</span></div>
       </div>
@@ -795,6 +797,8 @@ x = 3
         <label class="f">Opens at <span class="hint">· optional</span><input type="datetime-local" id="stuOpen" title="Students can't start before this date and time (on their computer's clock). The teacher code can still start it earlier."></label>
         <label class="f">Version<select id="stuVer"><option value="">Same order as the paper</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
       </div>
+      <div id="stuLiveRow" class="hidden" style="margin-top:8px"><label><input type="checkbox" id="stuLive"> 📡 <b>Live exam room</b> <span class="hint">(students sign in with their school account on the test page; you see who is writing, locked or finished, and their answers come to you online. No Wi-Fi: the test carries on as usual.)</span></label>
+        <label class="f hidden" id="stuRoomRow" style="margin:6px 0 0 24px">Room <input type="text" id="stuRoom" class="lib-in" maxlength="40" placeholder="e.g. Room 12, Sports hall" list="stuRoomList" style="max-width:240px"><datalist id="stuRoomList"></datalist> <span class="hint">· groups the laptops in the central view</span></label></div>
       <div id="stuSecRow" class="hidden" style="margin-top:8px"><label><input type="checkbox" id="stuSecOn"> ⏱ <b>Timed sections</b> <span class="hint">(like the AP exam: each part has its own time; students can't see the next part until they finish this one, and can't go back)</span></label>
         <div id="stuSecs" class="hidden"></div></div>
       <div class="checks" style="flex-direction:column;gap:6px;margin-top:8px">
@@ -837,7 +841,8 @@ x = 3
       <p><b id="stuFile"></b> and its <b>invigilator sheet</b> (PDF) are in your Downloads folder. Copy the student file to each student's laptop (USB stick or shared folder).</p>
       <div class="codes"><div class="share"><span>✓ Start code · OK to share</span><b id="stuShowCode"></b><small>give it to the class when the test starts</small></div><div class="secret"><span>✗ Teacher code · do NOT share</span><b id="stuShowTCode"></b><small>keep it to yourself</small></div></div>
       <p class="hint">These codes are also on the invigilator sheet: print it and keep it with you during the test. If your browser asks about downloading several files, choose <b>Allow</b>.</p>
-      <div class="actions" style="justify-content:flex-end"><button class="btn" id="stuSheet">🖨 Invigilator sheet again</button><button class="btn primary" data-close>Done</button></div>
+      <p class="hint hidden" id="stuLiveDone">📡 <b>Live exam room:</b> students open the test on <b id="stuLivePage"></b> (not as a file) and sign in with their school account.</p>
+      <div class="actions" style="justify-content:flex-end"><button class="btn hidden" id="stuRoomGo">📡 Open the live exam room</button><button class="btn" id="stuSheet">🖨 Invigilator sheet again</button><button class="btn primary" data-close>Done</button></div>
     </div>
   </div>
 </div>
@@ -856,6 +861,14 @@ x = 3
     <div class="lib-sh-top"><h3>📊 Class results</h3><button type="button" class="btn sm" id="resCsv">⬇ Results (CSV)</button><button class="btn sm" data-close aria-label="Close">✕</button></div>
     <div class="res-top" id="resTop"></div>
     <div class="res-body" id="resBody"></div>
+  </div>
+</div>
+<div class="modal" id="roomModal" data-sticky>
+  <div class="box wide res-box">
+    <div class="lib-sh-top"><h3>📡 Live exam room</h3><span class="hint" id="roomWhen"></span><button class="btn sm" data-close aria-label="Close">✕</button></div>
+    <div class="res-top" id="roomNav"><button type="button" class="btn sm" id="roomBack">← All rooms</button><b id="roomName"></b><select class="lib-in hidden" id="roomExam" aria-label="Exam"></select><span id="roomSum" class="room-sum"></span><span style="flex:1"></span><button type="button" class="btn sm" id="roomRefresh">↻ Refresh</button><button type="button" class="btn sm primary" id="roomCollect">📥 Collect the answers</button></div>
+    <div id="roomGrid" class="room-grid"></div>
+    <p class="hint">Updates every 15 seconds. A laptop not heard from for 2 minutes shows <b>no signal</b>: the student carries on and their answers are saved on the laptop (Wi-Fi off, laptop closed, or not signed in).</p>
   </div>
 </div>
 <!-- 🔑 TEACHER KEY -->

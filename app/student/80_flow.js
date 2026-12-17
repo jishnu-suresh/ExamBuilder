@@ -77,7 +77,7 @@ async function boot(){
   const run = await DB.get(RUN());
   if(run && !run.ended && !READ_ONLY()) setResume(run, "this computer");
   if(run && !run.ended && READ_ONLY()) RESUME = Object.assign(run, { where: "this computer" });
-  show("#scrStart"); setTimeout(() => (RESUME ? $("#stCode") : $("#stName")).focus(), 60);
+  liveStartUI(); show("#scrStart"); setTimeout(() => (RESUME ? $("#stCode") : $("#stName")).focus(), 60);
   openWait();
 }
 /* ⏰ the teacher's opening time: before it, the test can't start (the teacher code can start it early). A test already started carries on. */
@@ -143,6 +143,7 @@ $("#stGo").onclick = async () => {
     try{ picking = true; if(await saveDir.queryPermission({ mode: "readwrite" }) !== "granted" && await saveDir.requestPermission({ mode: "readwrite" }) !== "granted"){ saveDir = null; $("#stSaveName").textContent = "this computer's Downloads folder"; } }
     catch(_){ } finally{ setTimeout(() => { picking = false; }, 600); }
   }
+  if(liveBlocks()){ err.textContent = "Sign in with your school account first (📡 above). No Wi-Fi? Your teacher can start it offline."; $("#stLiveIn").focus(); return; }
   const name = $("#stName").value.trim();
   if(!RESUME && !READ_ONLY() && name.length < 2){ err.textContent = "Please type your name first."; $("#stName").focus(); return; }
   const code = $("#stCode").value;
@@ -163,6 +164,7 @@ $("#stGo").onclick = async () => {
     }else{
       ST = { v: 1, examId: EXAM.examId, name, cls: $("#stClass").value.trim(), startedAt: now(), extraMin: 0, answers: {}, flags: {}, log: [], prefs: { size: 17, rate: 1, mathKb: true, accents: false }, ua: navigator.userAgent };
       logEv("started");
+      if(liveOn()){ if(ST_LIVE){ ST.live = Object.assign({}, ST_LIVE); logEv("signed in for the live exam room as " + ST_LIVE.id); } else logEv("started offline with the teacher code (live exam room)"); }
       if(SECS()){ secBegin(0); logEv("section 1 started"); }
       if(devOverride) logEv("started with the teacher code although the developer tools looked open");
       if(earlyOK && EXAM.opensAt) logEv("started early with the teacher code (opens " + new Date(EXAM.opensAt).toLocaleString() + ")");
@@ -274,6 +276,16 @@ async function finishReading(by){
   $("#scrEnded p:nth-of-type(2)").textContent = "Hand in your printed paper. You can close this window.";
   $("#enWhere").classList.add("hidden"); $("#enAgain").classList.add("hidden"); $("#enNewRow").classList.add("hidden");
 }
+// the sealed answers file (also copied online every 2 minutes in the live exam room)
+async function answersFile(by){
+  const payload = { examId: EXAM.examId, name: ST.name, cls: ST.cls, startedAt: ST.startedAt, endedAt: ST.endedAt, endedBy: by || null,
+    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, backMs: ST.backMs || 0, log: ST.log, answers: JSON.parse(JSON.stringify(ST.answers, (k, v) => k === "ops" || k === "pid" ? undefined : v)), flags: ST.flags,   // the pictures, without the strokes behind them (only needed to change a drawing)
+    prefs: ST.prefs, ua: ST.ua,
+    paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
+  const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
+  const name = fileStem(EXAM.title, ST.name, ST.cls) + ".bee-answers", text = JSON.stringify(file);
+  return { name, text, liveName: fileStem(ST.name, ST.cls) + "_" + ST.startedAt + ".bee-answers" };
+}
 async function endTest(by){
   if(READ_ONLY()) return finishReading(by);
   if(!ST || ST.endedAt || ELSEWHERE || await otherWindow()) return;
@@ -281,12 +293,7 @@ async function endTest(by){
   if(ST.breakAt){ ST.paused = (ST.paused || 0) + now() - ST.breakAt; ST.breakAt = null; }
   guardStop(); stopReading(); $("#scrLock").classList.add("hidden"); $("#scrBreak").classList.add("hidden"); $$(".modal").forEach(m => m.classList.add("hidden"));
   if(window.mathVirtualKeyboard) try{ mathVirtualKeyboard.hide(); }catch(_){}
-  const payload = { examId: EXAM.examId, name: ST.name, cls: ST.cls, startedAt: ST.startedAt, endedAt: ST.endedAt, endedBy: by,
-    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, backMs: ST.backMs || 0, log: ST.log, answers: JSON.parse(JSON.stringify(ST.answers, (k, v) => k === "ops" || k === "pid" ? undefined : v)), flags: ST.flags,   // the pictures, without the strokes behind them (only needed to change a drawing)
-    prefs: ST.prefs, ua: ST.ua,
-    paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
-  const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
-  const name = fileStem(EXAM.title, ST.name, ST.cls) + ".bee-answers", text = JSON.stringify(file);
+  const { name, text } = await answersFile(by);
   const done = { name, text, who: ST.name, at: ST.endedAt, by, folder: "" };
   // into the chosen folder; if there is none (or it was unplugged), into Downloads
   if(saveDir){ try{ const f = await saveDir.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(text); await w.close(); done.folder = saveDir.name; }catch(e){ console.warn(e); } }
@@ -294,6 +301,7 @@ async function endTest(by){
   await DB.set(DONE(), done);
   await saveNow();
   showEnded(done);
+  if(liveOn() && ST.live){ liveBeat("end").then(() => { const w = $("#enWhere"); if(w && ST.live.upAt >= ST.endedAt){ w.classList.remove("hidden"); w.innerHTML = (w.innerHTML ? w.innerHTML + "<br>" : "") + "📡 <b>Sent to your teacher online.</b>"; } }); }
 }
 /* the same laptop, the next student: the teacher code clears this computer for a new start.
    The finished student's sealed file was already saved; a copy also stays here, just in case. */
