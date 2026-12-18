@@ -9,7 +9,8 @@ function applyPrefs(){
   $$("#mView .seg").forEach(s => { const k = s.dataset.pref, v = String(p[k] == null ? (k === "size" ? 17 : "") : p[k]); s.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); });
   if(!p.accents) $("#accBar").classList.add("hidden");
   applySupport();
-  $$("#paper textarea").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
+  $$("#paper textarea").forEach(t => { if(t.dataset.qnote != null || !t.offsetParent) return;   // notes keep their own size; a hidden box measures 0 and would be squashed to a sliver
+    t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
 }
 $("#bView").onclick = () => openM("#mView");
 $$("#mView .seg").forEach(s => s.addEventListener("click", e => {

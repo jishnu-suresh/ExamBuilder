@@ -39,10 +39,13 @@ async def main():
         ok("…↺ brings it back", not await opt.evaluate("e => e.classList.contains('xed')"))
         await opt.locator(".xout").click(); await sp.wait_for_timeout(200)
         await opt.scroll_into_view_if_needed(); await sp.screenshot(path="/tmp/sec_x.png")
-        # 📝 notes
+        # 📝 notes (the view settings are applied first, as when a student changes the text size: the closed note box must not be squashed)
+        await sp.evaluate("applyPrefs()")
         q1 = sp.locator("#paper .q").first; await q1.locator("[data-note]").click(); await sp.wait_for_timeout(200)
         await q1.locator("[data-qnote]").fill("check units!"); await sp.wait_for_timeout(300)
         ok("📝 a note opens under the question and is kept", await q1.locator(".qnote").is_visible() and await sp.evaluate("Object.values(ST.notes)[0]") == "check units!")
+        h = await q1.locator("[data-qnote]").evaluate("t => t.getBoundingClientRect().height")
+        ok("📝 the note box keeps its height (was squashed to a sliver by the view settings)", h > 40, h)
         # finish section 1
         await sp.click("#bEnd"); await sp.wait_for_timeout(300)
         ok("'Finish section ✓': no teacher code needed, it warns there's no going back", await sp.is_visible("#endSecGo") and await sp.is_hidden("#endGo") and await sp.is_hidden("#endCode") and "can't come back to Section 1" in await sp.inner_text("#mEnd"))
