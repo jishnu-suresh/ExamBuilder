@@ -35,10 +35,11 @@ function v4Scene(){
     ${bee("b1", 40, 60, 66, false)}${bee("b2", 262, 40, 56, true)}${bee("b3", 250, 150, 48, true)}${bee("b4", 30, 160, 44, false)}
   </svg>`;
 }
-function v4Splash(){
+function v4Splash(force){
   if(!(window.LIBX && LIBX.mode === "sharepoint")) return false;   // the opening page is for the Library going live
   let seen = null; try{ seen = localStorage.getItem(V4_KEY); }catch(_){}
-  if(seen) return false;
+  if(seen && !force) return false;
+  if($("#v4Splash")) return true;
   const css = `<style id="v4css">
   #v4Splash{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 30%,#FFF8E6 0,#F3E8CF 60%,#E8D9B6 100%);animation:v4in .5s ease-out}
   #v4Splash .v4-card{max-width:760px;width:100%;max-height:100%;overflow:auto;background:#FFFDF8;border-radius:22px;box-shadow:0 20px 60px rgba(90,60,10,.25);padding:22px 28px 24px;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#2B241E}

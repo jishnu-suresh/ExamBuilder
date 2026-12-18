@@ -541,7 +541,7 @@ function showNews(){
   openModal("#newsModal");
   try{ localStorage.setItem("bee.news", NEWS[0].id); }catch(_){}
 }
-$("#stNews").onclick = e => { e.preventDefault(); showNews(); };
+$("#stNews").onclick = e => { e.preventDefault(); if(!(/-v4/.test(NEWS[0].id) && typeof v4Splash === "function" && v4Splash(true))) showNews(); };   // v4: What's new shows the Library opening page again
 function maybeNews(){
   let seen = null, known = false;
   try{ seen = localStorage.getItem("bee.news"); known = !!(localStorage.getItem("bee.toured") || storedLocal || storedHandle); }catch(_){}
