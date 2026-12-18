@@ -255,7 +255,10 @@ open(os.path.join(OUT, "index.html"), "w").write(index_html)
 # 📖 the illustrated guide (docs/guide/) — guide.html, the old link, goes there when online and is the short text guide offline
 import guide_site
 _ver = re.search(r'BEE_VERSION = "([^"]+)"', src).group(1)
-guide_site.build(OUT, _ver)
+REL = {} if os.environ.get("BEE_ALL") else json.load(open(os.path.join(ROOT, "build", "release.json")))   # 🚦 what the live BEE shows (test copies: BEE_ALL=1)
+HIDDEN = [k for k in ("library", "room") if REL.get(k) is False]
+if HIDDEN: print("🚦 release build: leaving out", ", ".join(HIDDEN), "(BEE_ALL=1 for the test copies)")
+guide_site.build(OUT, _ver, HIDDEN)
 open(os.path.join(OUT, "guide.html"), "w").write(GUIDE_HTML.replace("<head>", '<head><script>if(navigator.onLine !== false && !/[?&]text\\b/.test(location.search)) location.replace("guide/" + location.hash);</script>', 1))
 os.makedirs(os.path.join(OUT, "download"))
 # the offline file carries its own bee tab icon (no icons folder next to it)
@@ -292,9 +295,10 @@ self.addEventListener("fetch", e => {
 open(os.path.join(SS, "README.md"), "w").write("Made by BEE's build (build/build.py) — don't edit here. Published as its own website: the student link for exams outside laptops (ask Jishnu).\n")
 
 # 📡 the live exam room on its own page (…/room/): the central view of BEE (68c_roomview.js) + sign-in
-os.makedirs(os.path.join(OUT, "room"), exist_ok=True)
-room_js = rd(os.path.join(ROOT, "app", "room", "room.js")).replace("/*__VIEW__*/", rd(os.path.join(SRC, "68c_roomview.js")), 1)
-open(os.path.join(OUT, "room", "index.html"), "w").write(rd(os.path.join(ROOT, "app", "room", "page.html")).replace("__JS__", room_js.replace("</script", "<\\/script")))
+if "room" not in HIDDEN:
+  os.makedirs(os.path.join(OUT, "room"), exist_ok=True)
+  room_js = rd(os.path.join(ROOT, "app", "room", "room.js")).replace("/*__VIEW__*/", rd(os.path.join(SRC, "68c_roomview.js")), 1)
+  open(os.path.join(OUT, "room", "index.html"), "w").write(rd(os.path.join(ROOT, "app", "room", "page.html")).replace("__JS__", room_js.replace("</script", "<\\/script")))
 
 # service worker: core files cached on install; photo reader + extra fonts cached in the background
 def h(paths):

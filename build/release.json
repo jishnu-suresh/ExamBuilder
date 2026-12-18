@@ -1,0 +1,5 @@
+{
+  "_": "What the live BEE (main) shows. The test copies show everything: build them with BEE_ALL=1 python3 build/build.py",
+  "library": false,
+  "room": false
+}

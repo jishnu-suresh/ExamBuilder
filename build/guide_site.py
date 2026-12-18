@@ -209,7 +209,7 @@ def _releases(version):
 
 def page(i, version):
     slug, e, title, line = PAGES[i]
-    body = _releases(version) if slug == "releases" else open(os.path.join(SRC, "pages", slug + ".html"), encoding="utf-8").read()
+    body = _releases(version) if slug == "releases" else strip_hidden(open(os.path.join(SRC, "pages", slug + ".html"), encoding="utf-8").read())
     body = body.replace("<chapters/>", _cards())
     body = _expand(body)
     heads = re.findall(r'<h2 id="([^"]+)"[^>]*>(.*?)</h2>', body)
@@ -235,15 +235,26 @@ def page(i, version):
 <script>{JS}</script></body></html>"""
 
 
-def build(out_dir, version):
+HIDE = set()   # parts the live BEE doesn't have yet (build/release.json): their pages and <!--part-->…<!--/part--> blocks are left out
+
+
+def strip_hidden(t):
+    for k in HIDE: t = re.sub(r"<!--" + k + r"-->.*?<!--/" + k + r"-->", "", t, flags=re.S)
+    return re.sub(r"<!--/?[a-z]+-->", "", t)
+
+
+def build(out_dir, version, hide=()):
     """write docs/guide/*.html and copy the clips"""
+    global PAGES
+    HIDE.clear(); HIDE.update(hide)
+    PAGES = [p for p in PAGES if not ({"exam-room": "room", "library": "library"}.get(p[0]) in HIDE)]
     g = os.path.join(out_dir, "guide"); md = os.path.join(g, "media")
     os.makedirs(md, exist_ok=True)
     for i, (slug, *_r) in enumerate(PAGES):
         open(os.path.join(g, slug + ".html"), "w", encoding="utf-8").write(page(i, version))
     want = set()
     for f in sorted(os.listdir(os.path.join(SRC, "media"))):
-        if f.endswith((".mp4", ".jpg", ".png", ".pdf")):
+        if f.endswith((".mp4", ".jpg", ".png", ".pdf")) and not any(f.startswith({"library": "lib_", "room": "room_"}[k]) for k in HIDE):
             want.add(f); src, dst = os.path.join(SRC, "media", f), os.path.join(md, f)
             if not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(src): shutil.copyfile(src, dst)
     for f in os.listdir(md):

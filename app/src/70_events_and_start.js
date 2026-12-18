@@ -413,6 +413,14 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-12-v3.12", title: "v3.12 · December 2026", items: [
+    "🧭 <b>A new look:</b> a menu bar (File · Edit · Insert · Print · Test on computer · View · Help) with every command, and a toolbar underneath, like Word. ＋ between two questions adds one right there, ⇄ changes an item's type, and <b>Ctrl+Alt+letter</b> shortcuts are listed in Help › Keyboard shortcuts.",
+    "🖨 <b>The paper:</b> choose the page border (⬡ Hive, double, single or none), restart numbering on any part, pictures as multiple-choice options, clearer file names (subject, class, title), and long answers in half-width questions no longer run off the page.",
+    "💻 <b>Computer version in tabs</b> (⏱ Time · 🧰 Tools · ♿ Support · 📋 More), with new options: <b>⏱ timed sections</b> with breaks (like the AP exam), an <b>opening time</b>, a <b>📄 reference sheet</b> (a small PDF beside the paper), and stronger teacher codes for new exams.",
+    "✍️ <b>For students:</b> a formatted answer box (bold, italic, underline, cut, copy, paste inside the test), ✕ cross out options, 📝 notes on a question, hide the clock, and 🔊 read aloud just the words they select. Only the teacher can end a test early; when time runs out it gives 30 seconds, then ends and saves by itself.",
+    "📊 <b>After the test:</b> <b>Class results</b> by question, by student and by unit, ✍️ <b>mark by question</b> with marking points and names hidden, comments and marks in the answers PDF, an AP score 1–5, a CSV for Excel, and 📈 <b>progress over the year</b>.",
+    "🛡 <b>Safer and faster:</b> pictures and files are checked so nothing harmful can run in BEE, and the preview is much quicker on slow laptops."
+  ] },
   { id: "2026-12-08-v3.11", title: "v3.11 · December 2026", items: [
     "🎙️ <b>Longer recordings:</b> each recording in your own voice can now be up to 5 minutes (it was 3), with a warning when 1 minute is left.",
     "🧮 <b>Calculator in the read-aloud version:</b> choose a calculator and it's on the screen while students write on paper. The invigilator sheet says so."

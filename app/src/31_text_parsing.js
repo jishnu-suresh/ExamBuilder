@@ -14,7 +14,7 @@ function cleanItems(items){
     if(it.pics && typeof it.pics === "object") for(const k of Object.keys(it.pics)){ if(!/^[\w-]{1,64}$/.test(k) || !cleanPic(it.pics[k])) delete it.pics[k]; }
     if(it.imgAlign && !["left", "center", "right"].includes(it.imgAlign)) it.imgAlign = "left";
     if(it.imgSize != null) it.imgSize = safeNum(it.imgSize, 1, 100, 100);
-    if(it.optCols != null) it.optCols = safeNum(it.optCols, 1, 6, 1);
+    if(it.optCols != null) it.optCols = /^[1-6]$/.test(String(it.optCols)) ? String(it.optCols) : "";   // "" = BEE's default (1 per line, or 2 with pictures)
     if(it.id != null && !/^[\w-]{1,64}$/.test(String(it.id))) it.id = "i" + Math.random().toString(36).slice(2, 10);
     (it.subs || []).forEach(sb => { if(sb && sb.key != null && !/^[\w-]{1,32}$/.test(String(sb.key))) sb.key = "s" + Math.random().toString(36).slice(2, 7); });
   });

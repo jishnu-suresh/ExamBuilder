@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the TEST copy of BEE (library branch) into another folder, for jishnu-suresh.github.io/ExamBuilder-test/.
-   Usage:  python3 build/build.py && python3 build/build_test.py ../exambuilder-test
+   Usage:  BEE_ALL=1 python3 build/build.py && python3 build/build_test.py ../exambuilder-test
            … build_test.py ../exambuilder-test --sharepoint TENANT_ID CLIENT_ID https://school.sharepoint.com/sites/BEELibrary
              (once IT has sent the three details: the test copy then uses the real SharePoint library and Microsoft sign-in)
            … build_test.py ../exambuilder-test --subdir sp --sharepoint …
@@ -22,6 +22,8 @@ args = sys.argv[1:]
 SP = None
 if "--sharepoint" in args:
     k = args.index("--sharepoint"); SP = {"mode": "sharepoint", "tenantId": args[k + 1], "clientId": args[k + 2], "siteUrl": args[k + 3]}; del args[k:k + 4]
+REL = "--release" in args           # 👀 a preview of the NEXT live BEE as teachers will see it (no Library, no live room), e.g. --subdir v312 --release
+if REL: args.remove("--release")
 SUB = None
 if "--subdir" in args:
     k = args.index("--subdir"); SUB = args[k + 1]; del args[k:k + 2]
@@ -29,12 +31,13 @@ if "--subdir" in args:
 DST = os.path.abspath(args[0] if args else os.path.join(ROOT, "..", "exambuilder-test"))
 assert os.path.isdir(os.path.join(DST, ".git")), "the target must be the ExamBuilder-test clone: " + DST
 assert os.path.realpath(DST) != os.path.realpath(ROOT), "refusing to build the test copy into ExamBuilder itself"
+assert REL or os.path.isdir(os.path.join(SRC, "room")), "docs/ is a release build (no Library / live room): build it with  BEE_ALL=1 python3 build/build.py  first"
 ROOTDST = DST
 if SUB:
     DST = os.path.join(ROOTDST, SUB); os.makedirs(DST, exist_ok=True)
     if SP: SP["redirectUri"] = "../auth.html"     # the address registered in Entra (same site, so the popup still works)
     if SP: SP["takePage"] = "https://jishnu-suresh.github.io/ExamBuilder-test/" + SUB + "/take/"   # 📡 the test copy's own student page (take-a-test is only touched with main)
-PREFIX = "beeSP:" if SUB else "beeTEST:"
+PREFIX = ("bee" + SUB.upper() + ":") if REL else "beeSP:" if SUB else "beeTEST:"
 
 SHIM = r"""<script>
 /* 🧪 BEE TEST COPY: keeps its saved data apart from the live BEE on the same site */
@@ -59,13 +62,14 @@ SHIM = r"""<script>
   window.BEE_LIB = __LIBCFG__;
 })();
 </script>"""
-BANNER = ('<div style="background:#B4452F;color:#fff;text-align:center;font:600 13px/1.4 system-ui,sans-serif;padding:5px 12px">'
-          '🧪 TEST VERSION of BEE · ' + ('📚 Library on the school SharePoint' if SP else 'the 📚 Library is public for now: use made-up questions only') + ' · do not use this copy for real exams. '
+_tag = '👀 PREVIEW of the next BEE, exactly as teachers will see it (no Library yet) · its own saved data · do not use it for real exams. ' if REL else \
+       '🧪 TEST VERSION of BEE · ' + ('📚 Library on the school SharePoint' if SP else 'the 📚 Library is public for now: use made-up questions only') + ' · do not use this copy for real exams. '
+BANNER = ('<div style="background:#B4452F;color:#fff;text-align:center;font:600 13px/1.4 system-ui,sans-serif;padding:5px 12px">' + _tag +
           '<a href="https://jishnu-suresh.github.io/ExamBuilder/" style="color:#fff">Live BEE →</a></div>')
 
 # copy docs/ → DST (keeping DST/.git and DST/README.md)
 for n in os.listdir(DST):
-    if n in (".git", "README.md") or (not SUB and os.path.isdir(os.path.join(DST, n)) and n in ("sp",)): continue
+    if n in (".git", "README.md") or (not SUB and os.path.isdir(os.path.join(DST, n)) and (n == "sp" or re.fullmatch(r"v\d+", n))): continue
     p = os.path.join(DST, n); shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 for n in os.listdir(SRC):
     s, d = os.path.join(SRC, n), os.path.join(DST, n)
@@ -74,7 +78,7 @@ for n in ("sw.js", "manifest.webmanifest"):
     if os.path.exists(os.path.join(DST, n)): os.remove(os.path.join(DST, n))
 
 import json
-SHIM = SHIM.replace("__PREFIX__", PREFIX).replace("__LIBCFG__", json.dumps(SP or {"mode": "github", "owner": "jishnu-suresh", "repo": "ExamBuilder", "branch": "library-data"}))
+SHIM = SHIM.replace("__PREFIX__", PREFIX).replace("__LIBCFG__", json.dumps(None) if REL else json.dumps(SP or {"mode": "github", "owner": "jishnu-suresh", "repo": "ExamBuilder", "branch": "library-data"}))
 ix = os.path.join(DST, "index.html"); h = open(ix, encoding="utf-8").read()
 def rep(a, b, count=1):
     global h

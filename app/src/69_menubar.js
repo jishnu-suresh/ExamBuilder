@@ -130,7 +130,7 @@ function showShortcuts(){
   let m = document.getElementById("kbdModal");
   if(!m){
     m = document.createElement("div"); m.className = "modal"; m.id = "kbdModal";
-    const rows = Object.keys(NAMES).filter(n => CMDS[n] && CMDS[n].key).map(n => `<tr><td>${esc(NAMES[n])}</td><td><kbd>${esc(keyLabel(CMDS[n].key))}</kbd></td></tr>`).join("");
+    const rows = Object.keys(NAMES).filter(n => CMDS[n] && CMDS[n].key && (n !== "library" || window.LIBX)).map(n => `<tr><td>${esc(NAMES[n])}</td><td><kbd>${esc(keyLabel(CMDS[n].key))}</kbd></td></tr>`).join("");
     m.innerHTML = `<div class="box" style="max-width:460px"><h3 style="margin:0 0 8px">⌨️ Keyboard shortcuts</h3><table class="kbd-table">${rows}</table>
       <p class="hint" style="margin:10px 0 0">Bold, italic and underline: ${IS_MAC ? "⌘B, ⌘I, ⌘U" : "Ctrl+B, Ctrl+I, Ctrl+U"} in any question.</p>
       <div class="actions" style="justify-content:flex-end"><button class="btn primary" type="button" data-kclose>Done</button></div></div>`;

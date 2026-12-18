@@ -53,7 +53,9 @@ $("#roomSetup").onclick = async () => {
 // 💻 Computer version: the 📡 option, and what the student file needs to know
 function liveRowUI(){
   const r = $("#stuLiveRow"); if(!r) return; r.classList.toggle("hidden", !roomOK() || stuMode() === "read");
-  $("#stuLiveNo").classList.toggle("hidden", roomOK() || stuMode() === "read");
+  const spLib = !!(window.LIBX && LIBX.mode === "sharepoint");   // no SharePoint library (the live BEE): say nothing about the room
+  $("#stuLiveNo").classList.toggle("hidden", roomOK() || stuMode() === "read" || !spLib);
+  document.querySelectorAll(".lib-room-txt").forEach(x => x.classList.toggle("hidden", !spLib));
   $("#stuRoomRow").classList.toggle("hidden", !$("#stuLive").checked);
   let L = []; try{ L = JSON.parse(localStorage.getItem("beeRoomNames") || "[]"); }catch(_){}
   $("#stuRoomList").innerHTML = L.map(n => `<option value="${esc(n)}">`).join("");
