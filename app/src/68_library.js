@@ -817,10 +817,10 @@ if(LIB) (() => {
   $("#libClear").onclick = () => { BASKET = []; draw(); };
   // 🎲 quick check: N approved questions at random from the current filters, mixed easy / medium / hard
   async function quickCheck(){
-    const n = Math.max(1, Math.min(40, +$("#libQcN").value || 10)), Q = Object.assign(query(), { statuses: ["approved"] });
+    const n = Math.max(1, Math.min(88, +$("#libQcN").value || 10)), Q = Object.assign(query(), { statuses: ["approved"] });
     const b = $("#libQc"); b.disabled = true; b.textContent = "🎲 Picking…";
     try{
-      const res = await BACK.find(Q, PAGE * 3), pool = res.items.filter(e => !BASKET.includes(e.id));
+      const res = await BACK.find(Q, PAGE * 6), pool = res.items.filter(e => !BASKET.includes(e.id));
       if(!pool.length) return toast("No approved questions left to pick with these filters.");
       const mix = a => { for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const G = {}; pool.forEach(e => (G[e.difficulty || "other"] = G[e.difficulty || "other"] || []).push(e));
