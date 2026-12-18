@@ -1,5 +1,11 @@
 {
   "_": "What the live BEE (main) shows. The test copies show everything: build them with BEE_ALL=1 python3 build/build.py",
-  "library": false,
-  "room": false
+  "library": true,
+  "room": false,
+  "sharepoint": {
+    "mode": "sharepoint",
+    "tenantId": "5231403e-ba9d-45e1-b077-58480384b6ba",
+    "clientId": "2b4ec184-9608-4377-9a00-a328a0ed2549",
+    "siteUrl": "https://thehiveacademyfrance.sharepoint.com/sites/BEELibrary"
+  }
 }

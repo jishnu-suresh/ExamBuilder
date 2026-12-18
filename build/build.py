@@ -258,6 +258,15 @@ _ver = re.search(r'BEE_VERSION = "([^"]+)"', src).group(1)
 REL = {} if os.environ.get("BEE_ALL") else json.load(open(os.path.join(ROOT, "build", "release.json")))   # 🚦 what the live BEE shows (test copies: BEE_ALL=1)
 HIDDEN = [k for k in ("library", "room") if REL.get(k) is False]
 if HIDDEN: print("🚦 release build: leaving out", ", ".join(HIDDEN), "(BEE_ALL=1 for the test copies)")
+if REL.get("library") and REL.get("sharepoint"):   # 📚 the live BEE's Library: the school's SharePoint, only on its own web address (not the offline copies)
+    _ix = os.path.join(OUT, "index.html"); _h = rd(_ix)
+    _cfg = ('<script>if(window.BEE_LIB === undefined && location.protocol === "https:" && /(^|\\.)(github\\.io|buildeditevaluate\\.com)$/.test(location.hostname)) window.BEE_LIB = '
+            + json.dumps(REL["sharepoint"]) + ';</script>')
+    assert "<head>" in _h; open(_ix, "w").write(_h.replace("<head>", "<head>\n" + _cfg, 1))
+    print("📚 release build: the Library is on (school SharePoint)")
+if "room" in HIDDEN:   # 📡 the code is in BEE, but its menu, tab and hints stay hidden until the room is ready
+    _ix = os.path.join(OUT, "index.html"); _h = rd(_ix)
+    open(_ix, "w").write(_h.replace("<head>", "<head>\n<script>window.BEE_ROOM = false;</script>", 1))
 guide_site.build(OUT, _ver, HIDDEN)
 open(os.path.join(OUT, "guide.html"), "w").write(GUIDE_HTML.replace("<head>", '<head><script>if(navigator.onLine !== false && !/[?&]text\\b/.test(location.search)) location.replace("guide/" + location.hash);</script>', 1))
 os.makedirs(os.path.join(OUT, "download"))

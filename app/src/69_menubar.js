@@ -88,7 +88,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") MENUS.forEach
 // what the menus and the toolbar show depends on the moment: the library, the install button, the key preview, undo
 function syncBars(){
   const lib = !$("#tileLib").classList.contains("hidden");
-  document.querySelectorAll("#menuBar .lib-only, #toolBar .lib-only").forEach(x => x.classList.toggle("hidden", !lib));
+  document.querySelectorAll("#menuBar .lib-only, #toolBar .lib-only").forEach(x => x.classList.toggle("hidden", !lib || (x.dataset.cmd === "room" && window.BEE_ROOM === false)));
 }
 $("#pvKey").addEventListener("change", syncBars);
 setTimeout(syncBars, 0); setTimeout(syncBars, 1500);

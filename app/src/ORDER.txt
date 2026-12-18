@@ -22,5 +22,6 @@
 68c_roomview.js
 68b_room.js
 69_menubar.js
+69b_v4.js
 70_events_and_start.js
 99_end.html

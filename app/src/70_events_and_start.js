@@ -413,6 +413,12 @@ if(window.__PWA__){
 /* ---------------- ✨ what's new (newest first; add an entry at the top for each update teachers should know about) ---------------- */
 document.querySelectorAll(".ver").forEach(e => { e.textContent = BEE_VERSION; });   // the corner pill and the start screen always show the real version
 const NEWS = [
+  { id: "2026-12-v4.0", title: "v4.0 · December 2026 · the BEE Library", items: [
+    "📚 <b>The BEE Library:</b> one shared shelf of questions for the whole school, kept in our own Microsoft 365. Sign in once with your school account.",
+    "🔎 <b>From library:</b> filter by grade, course, unit, topic, difficulty, DOK and standard, or just type a sentence (“hard fraction questions, grade 7”) and press Enter. 🎲 <b>Quick check</b> picks a ready mix for you.",
+    "📤 <b>To library:</b> share your best questions; BEE fills in the course, unit, topic and standard, and a teacher of that subject reviews them before they appear for everyone.",
+    "🤖 Questions made with <b>From AI</b> carry their tags, so sharing them is one click. Not in the Library yet? Ask Jishnu to add you: everything else in BEE works as before."
+  ] },
   { id: "2026-12-v3.12", title: "v3.12 · December 2026", items: [
     "🧭 <b>A new look:</b> a menu bar (File · Edit · Insert · Print · Test on computer · View · Help) with every command, and a toolbar underneath, like Word. ＋ between two questions adds one right there, ⇄ changes an item's type, and <b>Ctrl+Alt+letter</b> shortcuts are listed in Help › Keyboard shortcuts.",
     "🖨 <b>The paper:</b> choose the page border (⬡ Hive, double, single or none), restart numbering on any part, pictures as multiple-choice options, clearer file names (subject, class, title), and long answers in half-width questions no longer run off the page.",
@@ -541,7 +547,7 @@ function maybeNews(){
   try{ seen = localStorage.getItem("bee.news"); known = !!(localStorage.getItem("bee.toured") || storedLocal || storedHandle); }catch(_){}
   if(seen === NEWS[0].id) return;
   if(!known || navigator.webdriver){ try{ localStorage.setItem("bee.news", NEWS[0].id); }catch(_){} return; }   // first visit: the tour comes first
-  setTimeout(showNews, 400);
+  setTimeout(() => { if(!(/-v4/.test(NEWS[0].id) && typeof v4Splash === "function" && v4Splash())) showNews(); }, 400);   // v4: the Library opening page instead
 }
 
 /* ---------------- init ---------------- */

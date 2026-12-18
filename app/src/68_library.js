@@ -33,6 +33,7 @@ function libFingerprint(items){
 
 if(LIB) (() => {
   const MODE = LIB.mode === "sharepoint" ? "sharepoint" : "github";
+  if(MODE === "sharepoint" && $("#libTestTag")) $("#libTestTag").remove();   // the school's real library (the test copies say TEST in their banner)
   const PAGE = 30;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const initials = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).join("").replace(/\./g, "").slice(0, 2).toUpperCase();
@@ -198,7 +199,7 @@ if(LIB) (() => {
   function makeSharePoint(){
     const GR = "https://graph.microsoft.com/v1.0", FOLDER = "BEE Library", LISTNAME = "BEE Questions";
     let site = null, list = null; const ITEM = {}, CURSORS = {};   // libId → list item id; query → { rows, next, done }
-    const friendly = (st, m) => st === 401 ? "Your sign-in has expired: sign in again." : st === 403 ? "SharePoint said no: you may not have access to the BEE Library site (ask the IT admin)." :
+    const friendly = (st, m) => st === 401 ? "Your sign-in has expired: sign in again." : st === 403 ? "You're not in the BEE Library yet: ask the Library admin (Jishnu) to add you. Everything else in BEE works as before." :
       st === 429 || st === 503 ? "SharePoint is busy: try again in a moment." : "SharePoint error " + st + (m ? ": " + m : "");
     // ⚡ at most 6 requests at a time: SharePoint slows down (429) whoever sends bursts
     let RUN = 0; const WAITQ = [];

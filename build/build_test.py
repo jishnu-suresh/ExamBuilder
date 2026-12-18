@@ -62,7 +62,7 @@ SHIM = r"""<script>
   window.BEE_LIB = __LIBCFG__;
 })();
 </script>"""
-_tag = '👀 PREVIEW of the next BEE, exactly as teachers will see it (no Library yet) · its own saved data · do not use it for real exams. ' if REL else \
+_tag = '👀 PREVIEW of the next BEE, exactly as teachers will see it · its own saved data · do not use it for real exams. ' if REL else \
        '🧪 TEST VERSION of BEE · ' + ('📚 Library on the school SharePoint' if SP else 'the 📚 Library is public for now: use made-up questions only') + ' · do not use this copy for real exams. '
 BANNER = ('<div style="background:#B4452F;color:#fff;text-align:center;font:600 13px/1.4 system-ui,sans-serif;padding:5px 12px">' + _tag +
           '<a href="https://jishnu-suresh.github.io/ExamBuilder/" style="color:#fff">Live BEE →</a></div>')
@@ -78,7 +78,10 @@ for n in ("sw.js", "manifest.webmanifest"):
     if os.path.exists(os.path.join(DST, n)): os.remove(os.path.join(DST, n))
 
 import json
-SHIM = SHIM.replace("__PREFIX__", PREFIX).replace("__LIBCFG__", json.dumps(None) if REL else json.dumps(SP or {"mode": "github", "owner": "jishnu-suresh", "repo": "ExamBuilder", "branch": "library-data"}))
+def _relcfg():   # 👀 the preview gets the live BEE's Library (if release.json switches it on), signing in through this copy's ../auth.html
+    r = json.load(open(os.path.join(ROOT, "build", "release.json")))
+    return dict(r["sharepoint"], redirectUri="../auth.html") if r.get("library") and r.get("sharepoint") else None
+SHIM = SHIM.replace("__PREFIX__", PREFIX).replace("__LIBCFG__", json.dumps(_relcfg()) if REL else json.dumps(SP or {"mode": "github", "owner": "jishnu-suresh", "repo": "ExamBuilder", "branch": "library-data"}))
 ix = os.path.join(DST, "index.html"); h = open(ix, encoding="utf-8").read()
 def rep(a, b, count=1):
     global h

@@ -3,7 +3,8 @@
 const ROOM_LIST = "BEE Exam room", ROOM_DOCS = "BEE Exam answers";
 const ROOM_COLS = [["ExamId", "text", 1], ["StudentId", "text"], ["Cls", "text"], ["Status", "text"], ["Answered", "number"], ["Questions", "number"], ["Lefts", "number"],
   ["Section", "text"], ["TimeLeft", "number"], ["Seen", "dateTime"], ["Started", "dateTime"], ["Room", "text"], ["Day", "text", 1], ["ExamTitle", "text"], ["Seat", "text"]];
-const roomOK = () => !!(window.LIBX && LIBX.mode === "sharepoint" && LIBX.settings() && LIBX.settings().room);
+const ROOM_ON = window.BEE_ROOM !== false;   // the live BEE leaves the room off until it is ready (build/release.json)
+const roomOK = () => !!(ROOM_ON && window.LIBX && LIBX.mode === "sharepoint" && LIBX.settings() && LIBX.settings().room);
 async function rg(path, opt){
   opt = opt || {}; const t = await LIBX.ms.token(), raw = opt.raw;
   const r = await fetch("https://graph.microsoft.com/v1.0" + path, { method: opt.method || "GET", body: opt.body == null ? undefined : raw ? opt.body : JSON.stringify(opt.body),
@@ -16,8 +17,8 @@ async function rg(path, opt){
 // ⚙️ admin: the list and the answers library on the room site
 function roomCard(){
   const c = $("#libSetRoom"); if(!c) return;
-  const tab = $('[data-settab="room"]'); if(tab) tab.classList.toggle("hidden", LIBX.mode !== "sharepoint");
-  if(LIBX.mode !== "sharepoint"){ c.classList.add("hidden"); return; }
+  const tab = $('[data-settab="room"]'); if(tab) tab.classList.toggle("hidden", LIBX.mode !== "sharepoint" || !ROOM_ON);
+  if(LIBX.mode !== "sharepoint" || !ROOM_ON){ c.classList.add("hidden"); return; }
   const R = LIBX.settings().room; $("#roomSiteIn").value = R ? R.siteUrl : "";
   const L = (p, t) => `<a href="${esc(R.siteUrl + p)}" target="_blank" rel="noopener">${t} ↗</a>`;
   $("#roomInfo").innerHTML = R ? `✓ Ready on <b>${esc(R.siteUrl)}</b>. Teachers can tick 📡 Live exam room in 💻 Computer version.
@@ -53,7 +54,7 @@ $("#roomSetup").onclick = async () => {
 // 💻 Computer version: the 📡 option, and what the student file needs to know
 function liveRowUI(){
   const r = $("#stuLiveRow"); if(!r) return; r.classList.toggle("hidden", !roomOK() || stuMode() === "read");
-  const spLib = !!(window.LIBX && LIBX.mode === "sharepoint");   // no SharePoint library (the live BEE): say nothing about the room
+  const spLib = ROOM_ON && !!(window.LIBX && LIBX.mode === "sharepoint");   // no SharePoint library (the live BEE): say nothing about the room
   $("#stuLiveNo").classList.toggle("hidden", roomOK() || stuMode() === "read" || !spLib);
   document.querySelectorAll(".lib-room-txt").forEach(x => x.classList.toggle("hidden", !spLib));
   $("#stuRoomRow").classList.toggle("hidden", !$("#stuLive").checked);
