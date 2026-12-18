@@ -3653,6 +3653,53 @@ html{min-height:100%;background:var(--bg,#F3F1EA)}
 body{min-height:100vh;min-height:100dvh}
 html.redraw body{opacity:.999}
 :fullscreen, :-webkit-full-screen{width:100%;height:100%;overflow:auto;background:var(--bg,#F3F1EA)}
+.end-teacher{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px;padding:10px 12px;border-radius:10px;background:#FBF7EE;border:1px dashed #D8C9A8}
+.end-teacher label{font-weight:600}.end-teacher input{flex:1 1 160px;min-width:140px;padding:8px 10px;border:1px solid #CFC6B5;border-radius:8px;font:inherit}
+.end-teacher .err{flex-basis:100%;color:#B4452F;font-size:.9em}
+.open-wait{margin:10px 0;padding:10px 12px;border-radius:10px;background:#EEF4FB;border:1px solid #CFDDF0}
+/* ✍️ formatted answer box */
+.rt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:#F7F4EC}
+.rt-bar button{min-width:32px;height:30px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:#2a2620;cursor:pointer;font-size:.92em}
+.rt-bar button:hover{background:#fff;border-color:var(--line)}.rt-bar button.on{background:#fff;border-color:var(--blue);color:var(--blue)}
+.rt-bar .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.rt{display:block;width:100%;border:1px solid var(--line);border-radius:0 0 8px 8px;padding:8px 10px;background:var(--paper);color:var(--blue);line-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.rt:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.rt div{min-height:1em}
+/* ⏳ last minute and ✏️ pencils down */
+.lastmin{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;align-items:center;min-width:110px;padding:10px 16px;border-radius:16px;background:#1F2A37;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+.lastmin b{font-size:2.6em;line-height:1.05;font-variant-numeric:tabular-nums}.lastmin span{font-size:.8em;opacity:.85}
+.gracebar{position:fixed;left:0;right:0;top:0;z-index:70;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px;background:#B4452F;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.gracebar .g-txt{flex:1 1 320px;font-size:1.08em}.gracebar .g-n{font-size:1.5em;font-variant-numeric:tabular-nums}
+.gracebar .g-track{flex:1 1 100%;order:3;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}.gracebar .g-fill{height:100%;background:#fff;width:100%;transition:width 1s linear}
+.gracebar .btn{background:#fff;color:#B4452F;border-color:#fff}
+/* ⏱ hidden clock · 📄 reference sheet */
+.timer{cursor:pointer;user-select:none}.timer.folded{opacity:.75;font-weight:500;border-style:dashed}
+.refpanel{width:min(520px,94vw);height:min(640px,82vh);left:auto;right:18px;top:90px;bottom:auto}
+.refbody{flex:1;overflow:auto;padding:8px;background:#EEE9DD;--rz:1}.refbody img{display:block;width:calc(100% * var(--rz));max-width:none;margin:0 auto 8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+/* ✕ cross out an option */
+.opt{position:relative}.opt .rich{flex:1}
+.xout{flex:none;align-self:center;margin-left:auto;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);color:var(--muted,#6b6357);font:600 14px/1 system-ui,sans-serif;cursor:pointer;padding:0}
+.xout:hover,.xout:focus-visible{border-color:#C2553D;color:#C2553D}
+.opt.xed{background:#F4F1EA;border-style:dashed}.opt.xed > b,.opt.xed > .rich{opacity:.45;text-decoration:line-through;text-decoration-thickness:2px}
+.opt.xed .xout{border-color:var(--blue);color:var(--blue)}
+/* 📝 my notes */
+.ico[data-note].on{background:#FFF4CC;border-radius:6px}
+.qnote{margin:6px 0 2px 44px;padding:8px 10px;border:1.5px dashed #E2C56B;border-radius:10px;background:#FFFBEA}
+.qnote label{display:block;font-size:.85em;font-weight:600;color:#7A5B00}.qnote label span{font-weight:400}
+.qnote textarea{display:block;width:100%;margin-top:4px;border:0;background:transparent;font:inherit;font-size:1rem;resize:vertical;color:#3d3520}
+.qnote textarea:focus{outline:none}
+/* ⏱ timed sections */
+.secbanner{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:0 0 14px;padding:9px 14px;border-radius:10px;background:#EEF3FB;border:1.5px solid #C9D7EF;color:#1F3B6E}.secbanner span{font-size:.88em;color:#4a5a78}
+#mEnd .end-sec,#mEnd #endSecGo{display:none}#mEnd.secmode .end-sec{display:block}#mEnd.secmode #endSecGo{display:inline-flex}#mEnd.secmode .end-only,#mEnd.secmode .end-teacher,#mEnd.secmode #endGo{display:none}
+.sb-left{font-size:1.4em}.sb-left b{font-variant-numeric:tabular-nums}
+#bSec{font-size:.85em;padding:3px 9px;border-radius:9px;background:#EEF3FB;color:#1F3B6E;white-space:nowrap}
+/* 📡 live exam room */
+.live-box{margin:10px 0;padding:10px 14px;border:1.5px solid #C9D7EF;border-radius:12px;background:#EEF3FB}.live-box.ok{border-color:#B7DCC3;background:#EFF8F2}.live-box p{margin:0 0 8px}
+#bLive{font-size:.8em;margin-left:6px}#bLive.off{color:#B4452F;font-weight:600}
+.live-seat{margin:8px 0 0;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #DCE6D9}#stRoomRow{display:block;margin-top:8px}#stRoomRow input{display:block;margin-top:4px;max-width:240px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--blue,#1F4FB8);text-decoration:underline;cursor:pointer}
+.note-pop{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;background:rgba(20,18,14,.25)}.note-pop.hidden{display:none}
+.note-pop .box{background:#FFFBEA;border:2px solid #E2C56B;border-radius:16px;padding:18px 24px;max-width:520px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:1.15em}.note-pop h2{margin:0 0 8px;font-size:1.2em}.note-pop p{margin:0 0 10px}
 
 </style>
 </head>
@@ -3669,8 +3716,13 @@ html.redraw body{opacity:.999}
     <ul class="rules" id="stRules">
       <li>Your answers save themselves on this computer every few seconds.</li>
       <li>Stay on this screen. <b>If you leave it, the test locks</b> with a sound and only your teacher can open it again.</li>
-      <li>When you have finished, press <b>End the test</b>. Give the answers file to your teacher.</li>
+      <li>When you have finished, check your answers and raise your hand: <b>your teacher ends the test</b> (it ends by itself when the time is up). Give the answers file to your teacher.</li>
     </ul>
+    <div id="stLive" class="live-box hidden"><p id="stLiveMsg">📡 This test is handed in online. <b>Sign in with your school account</b> first.</p>
+      <button type="button" class="btn primary" id="stLiveIn">Sign in with Microsoft</button><div class="err" id="stLiveErr"></div>
+      <div id="stSeat" class="live-seat hidden"></div>
+      <label class="hidden" id="stRoomRow">Room <span class="muted">— your teacher fills this in</span><input type="text" id="stRoom" maxlength="40" list="stRoomList" autocomplete="off"><datalist id="stRoomList"></datalist></label>
+      <div class="row hidden" id="stLiveOffRow"><input type="password" id="stLiveOffCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stLiveOffGo">Start offline</button></div></div>
     <div id="stNew">
       <label for="stName">Your name</label><input type="text" id="stName" autocomplete="off" spellcheck="false">
       <label for="stClass">Class <span class="muted">(optional)</span></label><input type="text" id="stClass" autocomplete="off" spellcheck="false">
@@ -3679,7 +3731,9 @@ html.redraw body{opacity:.999}
     <div class="preview-warn hidden" id="stPreview" role="alert"><b>⚠ This file is open in a preview, not in a web browser.</b> Answers can't be saved here. Open the file in a web browser (Chrome, Edge, Firefox or Safari) on a computer, or ask your teacher.</div>
     <label for="stCode">Start code <span class="muted">— your teacher types this</span></label>
     <input type="password" id="stCode" class="code" autocomplete="off" spellcheck="false" placeholder="••••-••••">
+    <div class="open-wait hidden" id="stOpenWait" role="status" aria-live="polite"></div>
     <div class="err" id="stErr"></div>
+    <div class="row hidden" id="stEarlyRow"><input type="password" id="stEarlyCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stEarlyGo">Start early</button></div>
     <div class="row hidden" id="stDevRow"><input type="password" id="stDevCode" class="code" autocomplete="off" placeholder="Teacher code" style="max-width:180px"><button class="btn" id="stDevGo">Start anyway</button></div>
     <div class="row">
       <button class="btn primary big" id="stGo">Start the test</button>
@@ -3699,13 +3753,14 @@ html.redraw body{opacity:.999}
 <div id="scrExam" class="hidden">
   <a href="#paper" class="skip" id="bSkip">Skip to the first question</a>
   <div class="bar">
-    <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span></div><span class="saved" id="bSaved"></span></div>
+    <div class="idbox"><div class="idline"><span class="ttl" id="bTitle"></span><span class="who" id="bWho"></span><span id="bSec" class="hidden"></span><span id="bLive" class="hidden"></span></div><span class="saved" id="bSaved"></span></div>
     <span class="grow"></span>
     <div class="tools">
       <button class="btn" id="bMathKb" title="Show the maths keyboard when you type maths" aria-label="Maths keyboard">√x<span class="t"> Maths keyboard</span></button>
       <button class="btn" id="bAccents" title="French accents: é è ê à ç …" aria-label="Accents">é<span class="t"> Accents</span></button>
       <button class="btn" id="bView" title="Text size, spacing, colours, easy-read fonts" aria-label="Text and colours">Aa</button>
       <button class="btn hidden" id="bCalc" title="Calculator" aria-label="Calculator">🧮<span class="t"> Calculator</span></button>
+      <button class="btn hidden" id="bRef" title="Reference sheet" aria-label="Reference sheet">📄<span class="t"> Reference</span></button>
       <button class="btn hidden" id="bRuler" title="Reading ruler: a band that follows the line you are reading" aria-label="Reading ruler">📏<span class="t"> Ruler</span></button>
       <button class="btn hidden" id="bHigh" title="Highlighter: select words in a question to highlight them" aria-label="Highlighter">🖍<span class="t"> Highlight</span></button>
       <button class="btn hidden" id="bCut" title="Cut the selected words of your answer" aria-label="Cut">✂<span class="t"> Cut</span></button>
@@ -3714,8 +3769,9 @@ html.redraw body{opacity:.999}
       <button class="btn hidden" id="bReadAll" title="Read the paper aloud from the beginning">▶ Read from the start</button>
     </div>
     <div class="endbox">
-      <span class="timer hidden" id="bTimer" title="Time left"></span>
+      <span class="timer hidden" id="bTimer" title="Time left · tap to hide or show the clock" role="button" tabindex="0"></span>
       <button class="btn" id="bTeacher" title="For the teacher" aria-label="For the teacher">👩‍🏫</button>
+      <button class="btn hidden" id="bLiveIn" title="The Wi-Fi is back: your teacher can sign you in to the live exam room">📡 Sign in</button>
       <button class="btn danger" id="bEnd">End the test</button>
       <button class="btn danger hidden" id="bFinish">Finish</button>
     </div>
@@ -3767,11 +3823,19 @@ html.redraw body{opacity:.999}
 </div></div>
 
 <!-- end the test? -->
+<div class="modal hidden" id="mLiveIn"><div class="box">
+  <h2>📡 Sign in to the live exam room</h2>
+  <p>The Wi-Fi is back. Your <b>teacher types the teacher code</b>, then you sign in with your school account. The test keeps running, and your answers so far are sent too.</p>
+  <input type="password" id="liCode" class="code" autocomplete="off" placeholder="Teacher code"><div class="err" id="liErr"></div>
+  <div class="row"><button class="btn" id="liBack">Back to the test</button><button class="btn primary" id="liGo">Sign in</button></div>
+</div></div>
 <div class="modal hidden" id="mEnd"><div class="box">
-  <h2>Are you sure you want to end the test?</h2>
+  <h2>Check your answers first</h2>
   <div id="endInfo"></div>
-  <p><b>After this you can't change your answers.</b></p>
-  <div class="row"><button class="btn" data-close>← Back to the test</button><span style="flex:1"></span><button class="btn danger" id="endGo">Yes, end the test</button></div>
+  <p class="end-sec" id="endSecTxt"></p>
+  <p class="end-only">Go back and check every question. <b>Only your teacher can end the test before the time is up:</b> when you have really finished, raise your hand.</p>
+  <div class="end-teacher"><label for="endCode">Teacher code</label><input id="endCode" type="password" autocomplete="off" inputmode="text" placeholder="Your teacher types it"><span class="err" id="endErr" role="alert"></span></div>
+  <div class="row"><button class="btn primary" data-close id="endBack">← Back to the test</button><span style="flex:1"></span><button class="btn danger" id="endGo">End the test (teacher)</button><button class="btn danger" id="endSecGo">Finish this section →</button></div>
 </div></div>
 
 <!-- finish (read-aloud version) -->
@@ -3799,6 +3863,15 @@ html.redraw body{opacity:.999}
 </div></div>
 
 <!-- supervised rest break: the clock is paused and the paper is covered -->
+<div class="note-pop hidden" id="mNote" role="alertdialog" aria-labelledby="noteH"><div class="box"><h2 id="noteH">📣 From your teacher</h2><div id="noteTxt"></div><button class="btn primary" id="noteOk">OK</button></div></div>
+<div class="lockscr hidden" id="scrSecBreak" style="background:#1E3A2F"><div class="box">
+  <div class="big">☕</div>
+  <h1>Break</h1>
+  <p id="sbDone"></p>
+  <p class="sb-left">Next section in <b id="sbLeft"></b></p>
+  <p class="muted">Next: <span id="sbNext"></span>. It starts by itself when the break is over: be back at your computer in time.</p>
+  <div class="row"><button class="btn primary" id="sbGo">Start the next section now</button></div>
+</div></div>
 <div class="lockscr hidden" id="scrBreak" style="background:#1E3A2F"><div class="box">
   <div class="big">☕</div>
   <h1>Rest break</h1>
@@ -3813,18 +3886,28 @@ html.redraw body{opacity:.999}
   <div class="calchead" id="calcHead"><b>🧮 Calculator</b><span class="muted" id="calcKind"></span><button class="btn sm" type="button" id="calcClose" aria-label="Close the calculator">✕</button></div>
   <div id="calcBox"></div><div class="calcmsg hidden" id="calcMsg"></div>
 </div>
+<div class="calcpanel refpanel hidden" id="refPanel" role="dialog" aria-label="Reference sheet">
+  <div class="calchead" id="refHead"><b>📄 Reference sheet</b><span class="muted" id="refName"></span><span style="flex:1"></span><button class="btn sm" type="button" id="refOut" aria-label="Smaller">−</button><button class="btn sm" type="button" id="refIn" aria-label="Bigger">＋</button><button class="btn sm" type="button" id="refClose" aria-label="Close the reference sheet">✕</button></div>
+  <div class="refbody" id="refBody" tabindex="0"></div>
+</div>
 <div class="ruler hidden" id="rulerTop" aria-hidden="true"></div><div class="ruler hidden" id="rulerBot" aria-hidden="true"></div>
 
 <!-- locked: the student left the test -->
+<div class="lastmin hidden" id="lastMin" role="timer" aria-live="off"></div>
+<div class="gracebar hidden" id="graceBar" role="alert">
+  <div class="g-txt"><b>⏰ Time's up.</b> Finish your sentence: the test ends and saves by itself in <b class="g-n"><span id="graceN">30</span> s</b>.</div>
+  <div class="g-track"><div class="g-fill" id="graceFill"></div></div>
+  <button type="button" class="btn sm" id="graceTeacher">Teacher: more time</button>
+</div>
 <div class="lockscr timeup hidden" id="scrTimeUp" role="alertdialog" aria-labelledby="tuTitle"><div class="box">
   <div class="big">⏰</div>
-  <h1 id="tuTitle">Time's up</h1>
-  <p><b>Please stop and raise your hand.</b> Your teacher will finish the test with you.</p>
+  <h1 id="tuTitle">Teacher: more time</h1>
+  <p>Type the teacher code to give more time or a short wrap-up. <span class="muted">The 30-second countdown waits while this is open.</span></p>
   <p class="muted">Your answers are saved.</p>
   <div id="tuCodeRow">
     <label for="tuCode">Teacher code</label><input type="password" id="tuCode" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••-••••">
     <div class="err" id="tuErr"></div>
-    <div class="row"><button class="btn primary" id="tuGo">Continue</button></div>
+    <div class="row"><button class="btn" type="button" id="tuBack">← Back</button><span style="flex:1"></span><button class="btn primary" id="tuGo">Continue</button></div>
   </div>
   <div id="tuMenu" class="hidden">
     <label>Let them finish their last sentence, then the test ends by itself</label><div class="seg"><button data-wrap="1">1 minute</button><button data-wrap="2">2 minutes</button></div>
@@ -4053,7 +4136,7 @@ function changed(){ dirty = true; }
 /* ---- time ---- */
 function allowedMs(){ return EXAM.timeMin ? (EXAM.timeMin + (ST.extraMin || 0)) * 60000 + (ST.backMs || 0) : 0; }   // backMs: lock time given back, to the second
 // rest breaks pause the clock: finished breaks are in ST.paused (ms); a break in progress started at ST.breakAt
-function leftMs(){ return ST.startedAt + allowedMs() + (ST.paused || 0) + (ST.breakAt ? now() - ST.breakAt : 0) - now(); }
+function leftMs(){ if(typeof SECS === "function" && SECS() && ST.sec) return secLeftMs(); return ST.startedAt + allowedMs() + (ST.paused || 0) + (ST.breakAt ? now() - ST.breakAt : 0) - now(); }
 
 /* ---- the question paper (the HTML was made by BEE, from the same text as the printed paper) ---- */
 const READ_ONLY = () => EXAM.mode === "read";
@@ -4073,7 +4156,10 @@ function renderPaper(){
   let h = `<div class="cover"><h1>${esc(c.title)}</h1>${c.subtitle ? `<div class="sub">${esc(c.subtitle)}</div>` : ""}
     <div class="meta">${facts.map(([k, v]) => `<span>${esc(k)}: <b>${esc(v)}</b></span>`).join("")}</div>
     ${c.instructionsHTML ? `<div class="instr rich" data-u="${unit(SW().ins, SW().ins + ". " + (c.instructionsPlain || ""), "ins")}">${c.instructionsHTML}<div style="text-align:right">${sayBtn(UNITS.length - 1, "Read the instructions")}</div></div>` : ""}</div>`;
+  secMap();
+  if(SECS()) h += `<div class="secbanner">⏱ <b>${esc(secLabel())}</b>${ST.sec.i ? `<span>Earlier sections are handed in and can't be opened again.</span>` : `<span>The next section opens when you finish this one (or when its time is up).</span>`}</div>`;
   for(const it of P.items){
+    if(!inSec(it)) continue;
     if(it.k === "sec"){ h += `<h2 class="sec rich" data-u="${unit(it.plain.slice(0, 40), it.plain, it.id)}">${it.html}</h2>`; continue; }
     if(it.k === "note"){
       if(it.heading){ h += `<div class="note rich heading" data-u="${unit(it.plain.slice(0, 40), it.plain, it.id)}">${it.html}</div>`; continue; }
@@ -4094,14 +4180,14 @@ function renderPaper(){
         </div>
         <div class="tools">${it.marks ? `<span class="mk">[${esc(it.marks)}]</span>` : ""}
           ${sayBtn(u, "Read the question aloud")}
-          ${RO ? "" : `<button class="ico" data-flag title="Come back to this question later">🚩</button>`}</div>
-      </div></section>`;
+          ${RO ? "" : `<button class="ico" data-flag title="Come back to this question later">🚩</button><button class="ico" data-note title="My notes on this question (not marked)" aria-label="My notes">📝</button>`}</div>
+      </div>${RO ? "" : `<div class="qnote" hidden><label>📝 My notes <span>(only for you: not marked, not handed in)</span><textarea rows="3" data-qnote="${it.id}" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea></label></div>`}</section>`;
   }
   el.innerHTML = h;
   restoreHighlights();
   UNITS.forEach((x, k) => { x.el = el.querySelector(`[data-u="${k}"]`); });
   if(!RO) for(const it of P.items){
-    if(it.k !== "q") continue;
+    if(it.k !== "q" || !inSec(it)) continue;
     if(it.ans) mountArea(it, "main", it.ans);
     (it.subs || []).forEach(sb => mountArea(it, "s:" + sb.key, sb.ans || { kind: "lines", lines: 3 }));
   }
@@ -4125,12 +4211,14 @@ function renderPaper(){
     const pw = img.closest(".picwrap"); if(pw) pw.appendChild(b); else img.after(b);     // under the picture, also when it sits beside text or another picture
   });
   $$("#paper .q").forEach(q => { const f = q.querySelector("[data-flag]"); if(f && ST.flags[q.dataset.q]) f.classList.add("on"); });
+  // 📝 notes and ✕ crossed-out options come back after a reload
+  $$("#paper [data-qnote]").forEach(t => { const v = (ST.notes || {})[t.dataset.qnote]; if(v){ t.value = v; t.closest(".qnote").hidden = false; t.closest(".q").querySelector("[data-note]").classList.add("on"); } });
   renderNav(); creditFit();
 }
 function optsHTML(it){
-  const sel = new Set(((ST.answers[it.id] || {}).choice) || []), type = it.mcq === "multi" ? "checkbox" : "radio";
+  const sel = new Set(((ST.answers[it.id] || {}).choice) || []), xo = new Set(((ST.xout || {})[it.id]) || []), type = it.mcq === "multi" ? "checkbox" : "radio";
   return `${it.mcq === "multi" ? `<div class="multi-hint">Choose all the answers that are right.</div>` : ""}<div class="opts${it.opts.some(o => o.html.includes('class="optpic"')) ? " pics" : ""}" role="${type === "radio" ? "radiogroup" : "group"}">${it.opts.map(o => `
-    <label class="opt ${sel.has(o.i) ? "sel" : ""}"><input type="${type}" name="o-${it.id}" value="${o.i}" ${sel.has(o.i) ? "checked" : ""} data-choice="${it.id}"><b>${esc(o.L)}.</b><span class="rich" data-plain="${esc(o.L + ". " + o.plain)}">${o.html}</span></label>`).join("")}</div>`;
+    <label class="opt ${sel.has(o.i) ? "sel" : ""}${xo.has(o.i) ? " xed" : ""}"><input type="${type}" name="o-${it.id}" value="${o.i}" ${sel.has(o.i) ? "checked" : ""} data-choice="${it.id}"><b>${esc(o.L)}.</b><span class="rich" data-plain="${esc(o.L + ". " + o.plain)}">${o.html}</span><button type="button" class="xout" data-xout="${o.i}" aria-pressed="${xo.has(o.i)}" title="${xo.has(o.i) ? "Bring back option " + esc(o.L) : "Cross out option " + esc(o.L) + " (you think it's wrong)"}" aria-label="${xo.has(o.i) ? "Bring back" : "Cross out"} option ${esc(o.L)}">${xo.has(o.i) ? "↺" : "✕"}</button></label>`).join("")}</div>`;
 }
 document.addEventListener("change", e => {
   const inp = e.target.closest("[data-choice]"); if(!inp || ST.endedAt) return;
@@ -4138,6 +4226,31 @@ document.addEventListener("change", e => {
   A.choice = $$(`input[data-choice="${id}"]`).filter(x => x.checked).map(x => +x.value);
   $$(`input[data-choice="${id}"]`).forEach(x => x.closest(".opt").classList.toggle("sel", x.checked));
   changed(); renderNav();
+});
+// ✕ cross out an option you think is wrong (like Bluebook): greyed and struck through; crossing out the chosen one un-chooses it
+document.addEventListener("click", e => {
+  const x = e.target.closest("[data-xout]"); if(!x || ST.endedAt) return;
+  e.preventDefault(); e.stopPropagation();
+  const lab = x.closest(".opt"), inp = lab.querySelector("[data-choice]"), id = inp.dataset.choice, i = +x.dataset.xout;
+  ST.xout = ST.xout || {}; const L = new Set(ST.xout[id] || []), on = !L.has(i);
+  on ? L.add(i) : L.delete(i); if(L.size) ST.xout[id] = [...L]; else delete ST.xout[id];
+  lab.classList.toggle("xed", on); x.textContent = on ? "↺" : "✕"; x.setAttribute("aria-pressed", on);
+  const nm = lab.querySelector("b").textContent.replace(".", ""); x.title = on ? "Bring back option " + nm : "Cross out option " + nm + " (you think it's wrong)"; x.setAttribute("aria-label", (on ? "Bring back" : "Cross out") + " option " + nm);
+  if(on && inp.checked){ inp.checked = false; inp.dataset.was = ""; inp.dispatchEvent(new Event("change", { bubbles: true })); }
+  changed();
+}, true);
+// 📝 private notes on a question (Bluebook's annotations): kept with the test on this laptop, never handed in
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-note]"); if(!b) return;
+  const box = b.closest(".q").querySelector(".qnote"), t = box.querySelector("textarea");
+  if(box.hidden){ box.hidden = false; t.focus(); } else if(!t.value.trim()){ box.hidden = true; }
+  else t.focus();
+  b.classList.toggle("on", !box.hidden);
+});
+document.addEventListener("input", e => {
+  const t = e.target.closest("[data-qnote]"); if(!t || ST.endedAt) return;
+  ST.notes = ST.notes || {}; if(t.value.trim()) ST.notes[t.dataset.qnote] = t.value; else delete ST.notes[t.dataset.qnote];
+  changed();
 });
 // a radio answer can be taken back: click the chosen one again
 document.addEventListener("click", e => {
@@ -4161,10 +4274,10 @@ document.addEventListener("click", e => {
   e.preventDefault();
   const t = document.getElementById(a.getAttribute("href").slice(1)); if(!t) return;
   t.scrollIntoView({ block: "start", behavior: "smooth" });
-  const f = t.querySelector("textarea, math-field, input"); if(f) setTimeout(() => { try{ f.focus({ preventScroll: true }); }catch(_){} }, 350);
+  const f = t.querySelector(".rt, textarea:not([data-qnote]), math-field, input"); if(f) setTimeout(() => { try{ f.focus({ preventScroll: true }); }catch(_){} }, 350);
 });
 function renderNav(){
-  const qs = PAPER.items.filter(it => it.k === "q");
+  const qs = PAPER.items.filter(it => it.k === "q" && inSec(it));
   const RO = READ_ONLY();
   $("#navGrid").innerHTML = qs.map(it => `<a href="#q-${it.id}" class="${!RO && isAnswered(it) ? "done" : ""} ${ST.flags[it.id] ? "flag" : ""}" title="Question ${esc(it.no || "")}">${esc(it.no || "•")}</a>`).join("");
 }
@@ -4221,7 +4334,7 @@ function addBlock(aid, b, focus){
   const node = el && el.children[k];
   if(focus && node){
     if(b.t === "draw") openPad(aid, b);
-    else { const f = node.querySelector("textarea, math-field"); if(f) setTimeout(() => f.focus(), 30); }
+    else { const f = node.querySelector(".rt, textarea, math-field"); if(f) setTimeout(() => f.focus(), 30); }
   }
 }
 function blockEl(aid, b, i, spec){
@@ -4234,14 +4347,25 @@ function blockEl(aid, b, i, spec){
     changed(); renderArea(aid); renderNav();
   };
   if(b.t === "text"){
-    const ta = document.createElement("textarea");
-    ta.value = b.v || ""; ta.rows = Math.max(2, Math.min(8, +spec.lines || 3));
-    ["spellcheck", "autocorrect", "autocomplete", "autocapitalize"].forEach(a => ta.setAttribute(a, "off")); ta.spellcheck = false;
-    ta.setAttribute("data-gramm", "false"); ta.setAttribute("aria-label", "Your answer");
-    const grow = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
-    ta.addEventListener("input", () => { b.v = ta.value; grow(); changed(); if(!ta.dataset.counted){ ta.dataset.counted = 1; renderNav(); } });
-    ta.addEventListener("blur", () => { ta.dataset.counted = ""; renderNav(); });
-    d.appendChild(ta); requestAnimationFrame(grow);
+    // ✍️ a formatted answer box (like AP Classroom): bold, italic, underline, undo/redo, cut/copy/paste inside the test.
+    // b.v keeps the plain text (marking, older files); b.r the formatting: paragraphs of runs { s, b, i, u }
+    const bar = document.createElement("div"); bar.className = "rt-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Formatting");
+    bar.innerHTML = `<button type="button" data-rt="bold" aria-label="Bold" title="Bold"><b>B</b></button><button type="button" data-rt="italic" aria-label="Italic" title="Italic"><i>I</i></button><button type="button" data-rt="underline" aria-label="Underline" title="Underline"><u>U</u></button>`
+      + `<span class="sep"></span><button type="button" data-rt="undo" aria-label="Undo" title="Undo">↶</button><button type="button" data-rt="redo" aria-label="Redo" title="Redo">↷</button>`
+      + `<span class="sep"></span><button type="button" data-rt="cut" title="Cut the selected words">✂ Cut</button><button type="button" data-rt="copy" title="Copy the selected words (inside the test)">⧉ Copy</button><button type="button" data-rt="paste" title="Paste words you cut or copied in this test">📋 Paste</button>`;
+    const ed = document.createElement("div"); ed.className = "rt"; ed.contentEditable = "true";
+    ["spellcheck", "autocorrect", "autocomplete", "autocapitalize"].forEach(a => ed.setAttribute(a, "off")); ed.spellcheck = false;
+    ed.setAttribute("data-gramm", "false"); ed.setAttribute("role", "textbox"); ed.setAttribute("aria-multiline", "true"); ed.setAttribute("aria-label", "Your answer");
+    ed.style.minHeight = (Math.max(2, Math.min(8, +spec.lines || 3)) * 1.55 + 1.1) + "em";
+    ed.innerHTML = rtHTML(b);
+    const sync = () => { const P = rtRuns(ed); b.r = P.some(p => p.some(r => r.b || r.i || r.u)) ? P : undefined; b.v = P.map(p => p.map(r => r.s).join("")).join("\n"); };
+    ed.addEventListener("input", () => { sync(); changed(); if(!ed.dataset.counted){ ed.dataset.counted = 1; renderNav(); } rtState(bar); });
+    ed.addEventListener("blur", () => { ed.dataset.counted = ""; renderNav(); });
+    ed.addEventListener("keyup", () => rtState(bar)); ed.addEventListener("mouseup", () => rtState(bar));
+    bar.addEventListener("pointerdown", e => { if(e.target.closest("button")) e.preventDefault(); });   // the answer keeps the cursor and the selection
+    bar.addEventListener("mousedown", e => { if(e.target.closest("button")) e.preventDefault(); });
+    bar.addEventListener("click", e => { const k = e.target.closest("[data-rt]"); if(!k || !ST || ST.endedAt) return; rtDo(ed, k.dataset.rt); rtState(bar); });
+    d.appendChild(bar); d.appendChild(ed);
   }else if(b.t === "math"){
     const k = document.createElement("span"); k.className = "kind"; k.textContent = "maths"; d.appendChild(k);
     const mf = document.createElement("math-field");
@@ -4269,6 +4393,50 @@ function blockEl(aid, b, i, spec){
   if(!(areaBlocks(aid, true).length === 1 && b.t === "text")) d.appendChild(rm);
   return d;
 }
+
+/* ---- the formatted answer box ---- */
+const rtEsc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function rtHTML(b){
+  const P = b.r || String(b.v || "").split("\n").map(s => s ? [{ s }] : []);
+  return P.map(p => "<div>" + (p.length ? p.map(r => { let h = rtEsc(r.s); if(r.u) h = "<u>" + h + "</u>"; if(r.i) h = "<i>" + h + "</i>"; if(r.b) h = "<b>" + h + "</b>"; return h; }).join("") : "<br>") + "</div>").join("") || "<div><br></div>";
+}
+// the box's content → paragraphs of runs (whatever tags the browser used for bold/italic/underline and for new lines)
+function rtRuns(root){
+  const out = [[]]; let need = false;
+  const isBlock = n => /^(DIV|P|LI|UL|OL|BLOCKQUOTE|H[1-6])$/.test(n.nodeName);
+  const fmt = n => { const f = { b: false, i: false, u: false };
+    for(let e = n.parentElement; e && e !== root; e = e.parentElement){ const t = e.tagName, st = e.style;
+      if(t === "B" || t === "STRONG") f.b = true; if(t === "I" || t === "EM") f.i = true; if(t === "U") f.u = true;
+      if(st){ if(st.fontWeight === "bold" || +st.fontWeight >= 600) f.b = true; if(st.fontStyle === "italic") f.i = true; if(/underline/.test(st.textDecoration || st.textDecorationLine || "")) f.u = true; } }
+    return f; };
+  const add = n => { const s = n.data.replace(/\u00a0/g, " ").replace(/\u200b/g, ""); if(!s) return; const f = fmt(n), P = out[out.length - 1], L = P[P.length - 1];
+    if(L && L.b === f.b && L.i === f.i && L.u === f.u) L.s += s; else P.push(Object.assign({ s }, f)); };
+  const walk = n => { for(const c of n.childNodes){
+    if(c.nodeType === 3){ if(need){ out.push([]); need = false; } add(c); }
+    else if(c.nodeName === "BR"){ if(need){ out.push([]); need = false; } const last = c === c.parentNode.lastChild && (c.parentNode === root || isBlock(c.parentNode)); if(!last) out.push([]); }
+    else if(isBlock(c)){ if(out[out.length - 1].length || need) out.push([]); need = false; walk(c); need = true; }
+    else if(c.nodeType === 1) walk(c);
+  } };
+  walk(root);
+  while(out.length > 1 && !out[out.length - 1].length) out.pop();
+  return out.map(p => p.map(r => { const o = { s: r.s }; if(r.b) o.b = 1; if(r.i) o.i = 1; if(r.u) o.u = 1; return o; }));
+}
+let rtLast = null, rtRange = null;   // the box being written in, and its selection (the toolbar buttons never take the focus)
+document.addEventListener("selectionchange", () => { const s = getSelection(); if(!s || !s.rangeCount) return; const a = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement); const ed = a && a.closest && a.closest(".rt"); if(ed){ rtLast = ed; rtRange = s.getRangeAt(0).cloneRange(); } });
+function rtFocus(ed){ ed.focus(); if(rtLast === ed && rtRange){ const s = getSelection(); s.removeAllRanges(); s.addRange(rtRange); } }
+function rtDo(ed, cmd){
+  rtFocus(ed);
+  if(cmd === "copy" || cmd === "cut"){
+    const t = getSelection().toString(); if(!t.trim()) return toast("Select some words in your answer first.");
+    CLIP.text = t; CLIP.from = "answer"; if(cmd === "cut") document.execCommand("delete");
+    ST.clipN = (ST.clipN || 0) + 1; if(ST.clipN === 1) logEv("used cut, copy and paste");
+    toast((cmd === "cut" ? "✂ Cut" : "⧉ Copied") + ": “" + t.slice(0, 50) + (t.length > 50 ? "…" : "") + "”. Click where it should go, then 📋 Paste.", 3500); try{ clipUI(); }catch(_){} return;
+  }
+  if(cmd === "paste"){ if(!CLIP.text) return toast("Cut or copy some words in this test first."); document.execCommand("insertText", false, CLIP.text); return; }
+  try{ document.execCommand("styleWithCSS", false, false); }catch(_){}
+  document.execCommand(cmd);
+}
+function rtState(bar){ ["bold", "italic", "underline"].forEach(c => { const b = bar.querySelector(`[data-rt="${c}"]`); let on = false; try{ on = document.queryCommandState(c); }catch(_){} if(b){ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } }); }
 
 /* ✕ Close keyboard: a button on the top edge of the maths keyboard, whatever tab is showing */
 function kbCloseButton(){
@@ -4710,6 +4878,7 @@ function fieldNow(){ const a = document.activeElement; if(isField(a)) return [a,
 const tidy = t => String(t).replace(/ /g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 function clipTake(cut){
   if(!ST || ST.endedAt) return;
+  if(typeof rtLast !== "undefined" && rtLast && document.contains(rtLast) && rtRange && !rtRange.collapsed && (!document.activeElement || !isField(document.activeElement))){ rtDo(rtLast, cut ? "cut" : "copy"); return; }
   const [f, s, e] = fieldNow();
   if(f && e > s){
     CLIP.text = f.value.slice(s, e); CLIP.from = "answer";
@@ -4726,6 +4895,7 @@ function clipTake(cut){
 }
 function clipPaste(){
   if(!ST || ST.endedAt || !CLIP.text) return;
+  if(typeof rtLast !== "undefined" && rtLast && document.contains(rtLast) && (!document.activeElement || !isField(document.activeElement))){ rtDo(rtLast, "paste"); return; }
   const [f, s, e] = fieldNow();
   if(!f) return toast("Click in your answer where the words should go, then 📋 Paste.");
   f.focus(); f.setRangeText(CLIP.text, s, e, "end"); f.dispatchEvent(new Event("input", { bubbles: true }));
@@ -4947,11 +5117,15 @@ $("#lkGo").onclick = async () => {
   soundOn(); goFull();                       // while the click still counts
   const c = $("#lkCode").value;
   if(!c || !(await teacherOK(c))){ $("#lkErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
-  const lockedMs = ST.locked && ST.locked.at ? Math.max(0, now() - ST.locked.at) : 0, giveMin = backMin(lockedMs), give = $("#lkGive").checked && giveMin > 0;
-  ST.locked = null; if(!away()) awaySince = 0; logEv("unlocked by teacher", { ms: lockedMs });
+  unlockNow($("#lkGive").checked, "unlocked by teacher");
+};
+// unlock (here with the teacher code, or by a signed order from the live view)
+function unlockNow(giveBack, why){
+  const lockedMs = ST.locked && ST.locked.at ? Math.max(0, now() - ST.locked.at) : 0, giveMin = backMin(lockedMs), give = giveBack && giveMin > 0;
+  ST.locked = null; if(!away()) awaySince = 0; logEv(why, { ms: lockedMs });
   if(give){ ST.backMs = (ST.backMs || 0) + giveMin * 60000; ST.warned = {}; logEv("time given back after the lock", { min: giveMin, ms: lockedMs }); tick(); setTimeout(() => toast(`${giveMin} minute${giveMin > 1 ? "s" : ""} given back.`, 4000), 300); }
   clearInterval(lkT); lkT = null; flashOff(); $("#scrLock").classList.add("hidden"); if(ST.prefs.accents && !READ_ONLY()) $("#accBar").classList.remove("hidden"); clearInterval(beepT); beepT = null; changed(); saveNow(); soundOn(); goFull(); keepAwake();
-};
+}
 $("#lkCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#lkGo").click(); });
 
 /* no pasting answers in, no copying questions out, no printing */
@@ -4971,9 +5145,13 @@ document.addEventListener("keydown", e => {
 function tick(){
   clockCheck();
   if(!ST || ST.endedAt || !EXAM.timeMin || ELSEWHERE) return;
+  if(ST.secBreak){ secBreakTick(); return; }
   const ms = leftMs(), t = $("#bTimer"), mode = (EXAM.acc && EXAM.acc.clock) || "show";
   t.classList.toggle("hidden", mode === "hide");
-  t.textContent = ST.breakAt ? "☕ paused" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
+  // ⏱ the student may hide the clock (like Bluebook): it comes back by itself for the last 5 minutes
+  const hid = !!ST.clockHidden && ms > 5 * 60000 && !ST.breakAt;
+  t.classList.toggle("folded", hid); t.setAttribute("aria-label", hid ? "Clock hidden: tap to show the time left" : "Time left: " + dur(ms) + ". Tap to hide the clock");
+  t.textContent = ST.breakAt ? "☕ paused" : hid ? "⏱ Show time" : "⏱ " + dur(ms); t.classList.toggle("low", ms < 5 * 60000);
   t.classList.toggle("ending", !ST.breakAt && ms > 0 && ms <= 2 * 60000);          // the last 2 minutes: only the clock pulses, gently
   const wp = $("#wrapPill"); wp.classList.toggle("hidden", !(ST.wrapUp && ms > 0)); if(ST.wrapUp && ms > 0) wp.textContent = "⏱ Finish your last sentence: the test ends in " + dur(ms);
   if(ST.breakAt) return;
@@ -4986,10 +5164,29 @@ function tick(){
     if(ST.lastCheck == null) ST.lastCheck = q;
     if(q < ST.lastCheck && ms > 10 * 60000){ ST.lastCheck = q; timeNote("Time check: " + Math.round(ms / 60000) + " minutes left."); }
   }
-  if(ms <= 0 && ST.wrapUp){ ST.wrapUp = false; wp.classList.add("hidden"); logEv("wrap-up time over"); endTest("time"); return; }   // the wrap-up the teacher gave: it ends by itself
-  if(ms <= 0 && $("#scrTimeUp").classList.contains("hidden")) timeUp();   // also after a reload: the screen comes back
+  if(ms <= 0 && ST.wrapUp){ ST.wrapUp = false; wp.classList.add("hidden"); logEv("wrap-up time over"); if(SECS() && !secLast()) secNext("time"); else endTest("time"); return; }   // the wrap-up the teacher gave: it ends by itself
+  // ⏳ the last minute: a big countdown, whatever clock the teacher chose
+  const lm = $("#lastMin"), inLast = ms > 0 && ms <= 60000 && !ST.graceAt;
+  lm.classList.toggle("hidden", !inLast); if(inLast) lm.innerHTML = `<span>Last minute</span><b>${Math.ceil(ms / 1000)}</b><span>seconds</span>`;
+  // ✏️ time's up: 30 seconds to finish the sentence, then the test ends and saves by itself (no teacher needed).
+  // The teacher can still give more time (the countdown waits while the teacher screen is open).
+  if(ms <= 0){
+    if(!ST.graceAt){ ST.graceAt = now(); ST.timeUpAt = ST.timeUpAt || ST.graceAt; logEv("time up: 30 seconds to finish"); changed(); saveNow(); }
+    const teacherOpen = !$("#scrTimeUp").classList.contains("hidden");
+    if(teacherOpen){ if(!ST.gracePausedAt) ST.gracePausedAt = now(); $("#graceBar").classList.add("hidden"); return; }
+    if(ST.gracePausedAt){ ST.graceAt += now() - ST.gracePausedAt; ST.gracePausedAt = null; changed(); }
+    const left = GRACE - (now() - ST.graceAt);
+    if(left <= 0){ $("#graceBar").classList.add("hidden"); lm.classList.add("hidden"); if(SECS() && !secLast()){ logEv("time up: section handed in by itself"); secNext("time"); return; } logEv("time up: the test ended by itself"); endTest("time"); return; }
+    const gb = $("#graceBar"); gb.classList.remove("hidden");
+    $("#graceN").textContent = Math.ceil(left / 1000); $("#graceFill").style.width = Math.max(0, left / GRACE * 100) + "%";
+    document.title = "✏️ " + Math.ceil(left / 1000) + " s · finish your sentence";
+  }
 }
+const GRACE = 30000;
+$("#graceTeacher").onclick = () => timeUp();
+$("#tuBack").onclick = () => { timeUpDone(); goFull(); tick(); };
 // ⏰ time's up: the paper is covered (no more typing) until the teacher adds time or finishes the test
+// the teacher screen at time-up: more time, a wrap-up, or finish now (opened from "Teacher: more time")
 function timeUp(){
   if(!ST.timeUpAt){ ST.timeUpAt = now(); logEv("time up"); changed(); saveNow(); }
   try{ stopReading(); }catch(_){}
@@ -4997,6 +5194,7 @@ function timeUp(){
   $$(".modal").forEach(m => m.classList.add("hidden"));
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $("#tuCodeRow").classList.remove("hidden"); $("#tuMenu").classList.add("hidden"); $("#tuCode").value = ""; $("#tuErr").textContent = ""; $("#tuAddN").value = "";
+  $("#graceBar").classList.add("hidden"); if(ST.graceAt && !ST.gracePausedAt){ ST.gracePausedAt = now(); changed(); }   // the countdown waits for the teacher
   $("#scrTimeUp").classList.remove("hidden"); setTimeout(() => $("#tuCode").focus(), 50);
   title0 = title0 || document.title; document.title = "⏰ Time's up · waiting for the teacher";
 }
@@ -5010,7 +5208,7 @@ $("#tuGo").onclick = async () => {
 // after "time's up": more time (as many minutes as the teacher wants), or a short wrap-up that ends the test by itself
 function moreTime(m, wrap){
   m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
-  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null; ST.wrapUp = !!wrap;
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.timeUpAt = null; ST.graceAt = null; ST.gracePausedAt = null; ST.wrapUp = !!wrap; $("#graceBar").classList.add("hidden");
   logEv(wrap ? "wrap-up time given" : "time added by teacher", { min: m }); changed(); saveNow(); timeUpDone(); goFull(); tick();
   toast(wrap ? `${m} minute${m > 1 ? "s" : ""} to finish, then the test ends by itself.` : `${m} more minutes.`, 4000);
 }
@@ -5041,7 +5239,7 @@ function teacherInfo(){
 }
 function addTimeT(m){
   m = Math.round(+m); if(!(m >= 1 && m <= 240)) return toast("Type a number of minutes from 1 to 240.");
-  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.wrapUp = false; logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`); $("#tAddN").value = "";
+  ST.extraMin = (ST.extraMin || 0) + m; ST.warned = {}; ST.wrapUp = false; ST.graceAt = null; ST.gracePausedAt = null; ST.timeUpAt = null; $("#graceBar").classList.add("hidden"); logEv("time added by teacher", { min: m }); changed(); saveNow(); tick(); teacherInfo(); toast(`${m} minutes added.`); $("#tAddN").value = "";
 }
 document.querySelectorAll("#tMenu [data-add]").forEach(b => b.onclick = () => addTimeT(b.dataset.add));
 $("#tAddGo").onclick = () => addTimeT($("#tAddN").value);
@@ -5049,6 +5247,247 @@ $("#tAddN").addEventListener("keydown", e => { if(e.key === "Enter") addTimeT($(
 $("#tSave").onclick = async () => { if(await chooseFolder()){ logEv("teacher chose where to save", { folder: saveDir.name }); teacherInfo(); saveNow(); toast("Answers and backups now go to " + saveDir.name + "."); } goFull(); };
 $("#mTeacher").addEventListener("click", e => { if(e.target.closest("[data-close]") && running && ST && !ST.endedAt) goFull(); });
 $("#tEnd").onclick = () => { closeM("#mTeacher"); endTest("teacher"); };
+
+const clockFlip = () => { if(!ST || ST.endedAt || leftMs() <= 5 * 60000) return; ST.clockHidden = !ST.clockHidden; changed(); tick(); };
+$("#bTimer").addEventListener("click", clockFlip);
+$("#bTimer").addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); clockFlip(); } });
+
+/* ---- ⏱ timed sections (like the AP exam): each part has its own time; the next part stays hidden
+   until the current one is handed in, and a finished part can't be opened again. An optional break between parts.
+   EXAM.sections = [{ title, min, breakMin }] (min already includes the class's extra time %).
+   ST.sec = { i, at, p0, x0, b0 }: the current section, when it started, and the pauses / added time / given-back time at that moment */
+const SECS = () => !!(EXAM.sections && EXAM.sections.length > 1 && !READ_ONLY());
+const secLast = () => ST.sec.i >= EXAM.sections.length - 1;
+// which section each item belongs to: EXAM.sections[i].from is the id of the part that opens section i
+function secMap(){
+  if(!SECS() || PAPER.__secs) return; let k = 0;
+  PAPER.items.forEach(it => { if(it.k === "sec"){ const j = EXAM.sections.findIndex(x => x.from === it.id); if(j > 0) k = j; } it.secI = k; });
+  PAPER.__secs = 1;
+}
+const inSec = it => !SECS() || it.secI === ST.sec.i;
+function secBegin(i){
+  ST.sec = { i, at: now(), p0: ST.paused || 0, x0: ST.extraMin || 0, b0: ST.backMs || 0 };
+  ST.secBreak = null; ST.warned = {}; ST.lastCheck = null; ST.timeUpAt = null; ST.graceAt = null; ST.gracePausedAt = null; ST.wrapUp = false;
+}
+function secLeftMs(){
+  const s = ST.sec, S = EXAM.sections[s.i];
+  return s.at + S.min * 60000 + ((ST.extraMin || 0) - s.x0) * 60000 + ((ST.backMs || 0) - s.b0) + ((ST.paused || 0) - s.p0) + (ST.breakAt ? now() - ST.breakAt : 0) - now();
+}
+function secLabel(){ if(!SECS()) return ""; const S = EXAM.sections[ST.sec.i]; return `Section ${ST.sec.i + 1} of ${EXAM.sections.length}${S.title ? ": " + S.title : ""}`; }
+function secHeader(){ const b = $("#bSec"); if(!b) return; b.classList.toggle("hidden", !SECS()); if(SECS()) b.textContent = secLabel(); $("#bEnd").textContent = SECS() && !secLast() ? "Finish section ✓" : "End the test"; }
+// hand in this section: by the student (no teacher code: the next section is still to come) or by the clock
+function secNext(why){
+  if(!SECS() || secLast() || ST.endedAt) return;
+  const i = ST.sec.i, S = EXAM.sections[i];
+  logEv(`section ${i + 1} handed in` + (why === "time" ? " (time up)" : ""), { left: Math.max(0, Math.round(secLeftMs() / 1000)) });
+  ["#graceBar", "#lastMin", "#wrapPill"].forEach(s => $(s) && $(s).classList.add("hidden"));
+  $$(".modal").forEach(m => m.classList.add("hidden")); try{ stopReading(); }catch(_){}
+  if(S.breakMin > 0){
+    ST.sec = Object.assign({}, ST.sec, { done: true }); ST.secBreak = { until: now() + S.breakMin * 60000, next: i + 1 };
+    logEv(`break before section ${i + 2}`, { min: S.breakMin }); changed(); saveNow(); secBreakShow();
+  } else secStart(i + 1);
+}
+function secStart(i){
+  secBegin(i); logEv(`section ${i + 1} started`);
+  $("#scrSecBreak").classList.add("hidden"); renderPaper(); secHeader(); window.scrollTo(0, 0);
+  changed(); saveNow(); tick();
+  const S = EXAM.sections[i]; toast(`${secLabel()} has started: ${S.min} minutes.`, 5000);
+}
+function secBreakShow(){
+  const B = ST.secBreak, n = B.next, S = EXAM.sections[n];
+  $("#sbNext").textContent = `Section ${n + 1}${S.title ? ": " + S.title : ""} (${S.min} minutes)`;
+  $("#sbDone").textContent = `Section ${n} is handed in.`;
+  $("#scrSecBreak").classList.remove("hidden"); secBreakTick();
+}
+function secBreakTick(){
+  const B = ST.secBreak; if(!B) return;
+  const left = B.until - now();
+  if(left <= 0){ logEv("break over"); secStart(B.next); return; }
+  $("#sbLeft").textContent = dur(left);
+}
+$("#sbGo").onclick = () => { if(!ST.secBreak) return; logEv("started the next section early (break " + dur(ST.secBreak.until - now()) + " left)"); secStart(ST.secBreak.next); };
+
+/* ---- 📡 live exam room: the student signs in with their school Microsoft account before the test; during the test the
+   laptop sends a short status (writing / locked / break / section / answered / time left) every 30 s, and a copy of its
+   sealed answers every 2 minutes and at the end, to the school's SharePoint exam-room site (EXAM.live).
+   The test never depends on it: no Wi-Fi → it carries on and saves on the laptop as always, and catches up later.
+   Sign-in happens only on the start screen: during the test only silent token refreshes (a pop-up would leave the test). */
+const LIVE = { app: null, acct: null, tok: null, row: null, busy: false, lastBeat: 0, lastUp: 0, upSig: "", state: "" };
+const liveOn = () => !!(EXAM.live && !READ_ONLY());
+const liveWeb = () => /^https:$/.test(location.protocol) || /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const LSCOPES = ["User.Read", "https://graph.microsoft.com/Sites.Selected"];
+async function liveMsal(){
+  if(LIVE.app) return LIVE.app;
+  if(!window.msal) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = EXAM.live.msal; s.onload = res; s.onerror = () => rej(new Error("The Microsoft sign-in couldn't load: is the Wi-Fi on?")); document.head.appendChild(s); });
+  const app = new msal.PublicClientApplication({ auth: { clientId: EXAM.live.client, authority: "https://login.microsoftonline.com/" + EXAM.live.tenant, redirectUri: EXAM.live.auth }, cache: { cacheLocation: "localStorage" } });
+  await app.initialize(); LIVE.app = app; LIVE.acct = app.getAllAccounts()[0] || null; return app;
+}
+async function liveToken(){
+  if(LIVE.tok && LIVE.tok.exp > Date.now() + 120e3) return LIVE.tok.v;
+  const app = await liveMsal(), a = LIVE.acct || app.getAllAccounts()[0]; if(!a) throw new Error("not signed in");
+  const r = await app.acquireTokenSilent({ scopes: LSCOPES, account: a });
+  LIVE.tok = { v: r.accessToken, exp: r.expiresOn ? +new Date(r.expiresOn) : Date.now() + 30 * 60e3 }; return LIVE.tok.v;
+}
+async function lg(path, opt){
+  opt = opt || {}; const t = await liveToken(), raw = typeof opt.body === "string";
+  const r = await fetch("https://graph.microsoft.com/v1.0" + path, { method: opt.method || "GET", body: opt.body == null ? undefined : raw ? opt.body : JSON.stringify(opt.body),
+    headers: Object.assign({ Authorization: "Bearer " + t }, opt.body == null ? {} : { "Content-Type": raw ? "application/octet-stream" : "application/json" }) });
+  if(!r.ok) throw new Error("Graph " + r.status);
+  const x = await r.text(); try{ return x ? JSON.parse(x) : null; }catch(_){ return null; }
+}
+// the start screen: sign in first (or the teacher code to go without)
+function liveStartUI(){
+  const box = $("#stLive"); if(!box) return;
+  box.classList.toggle("hidden", !liveOn() || !!RESUME);
+  if(!liveOn()) return;
+  if(!liveWeb()){ $("#stLiveMsg").innerHTML = "📡 This test is handed in online, so open it on the <b>test page</b> (ask your teacher for the link), not as a file. Or your teacher can start it offline with the teacher code."; $("#stLiveIn").classList.add("hidden"); $("#stLiveOffRow").classList.remove("hidden"); return; }
+  liveMsal().then(app => { if(LIVE.acct) liveSigned(LIVE.acct); }).catch(() => {});
+}
+function liveSigned(a){
+  ST_LIVE = { id: String(a.username || "").toLowerCase(), name: a.name || a.username };
+  $("#stLiveMsg").innerHTML = `✓ Signed in as <b>${esc(ST_LIVE.name)}</b> <span class="muted">(${esc(ST_LIVE.id)})</span>. Not you? <button type="button" class="linkbtn" id="stLiveOther">Sign in as someone else</button>`;
+  $("#stLiveIn").classList.add("hidden"); $("#stLiveOffRow").classList.add("hidden");
+  const n = $("#stName"); if(n && !n.value.trim()) n.value = ST_LIVE.name;
+  $("#stLive").classList.add("ok");
+  liveSeat();
+}
+// 🪑 today's seating plan (on the exam-room site): "Your room: Room 12 · seat A3", or a Room box for the invigilator
+async function liveSeat(){
+  const day = new Date().toLocaleDateString("en-CA"), K = s => { s = String(s || "").trim().toLowerCase(); return s.includes("@") ? s : s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
+  let plan = [];
+  try{ const t = await liveGet(`/drives/${EXAM.live.drive}/root:/_seating/${day}.json:/content`); plan = (t && JSON.parse(t).rows) || []; }catch(_){}
+  const me = plan.find(p => [K(ST_LIVE.id), K(ST_LIVE.name)].includes(K(p.who)));
+  if(me){ ST_LIVE.room = me.room; ST_LIVE.seat = me.seat || "";
+    $("#stSeat").innerHTML = `🪑 Your room: <b>${esc(me.room)}</b>${me.seat ? ` · seat <b>${esc(me.seat)}</b>` : ""}. <span class="muted">Wrong room? Tell your teacher before you start.</span>`; $("#stSeat").classList.remove("hidden"); $("#stRoomRow").classList.add("hidden"); return; }
+  $("#stSeat").classList.toggle("hidden", !plan.length);
+  if(plan.length) $("#stSeat").innerHTML = `🪑 You're not on today's seating plan: your teacher types the room below.`;
+  if(plan.length || !EXAM.live.room){ $("#stRoomList").innerHTML = [...new Set(plan.map(p => p.room))].map(r => `<option value="${esc(r)}">`).join(""); $("#stRoomRow").classList.remove("hidden"); if(!$("#stRoom").value) $("#stRoom").value = EXAM.live.room || ""; }
+}
+async function liveGet(path){
+  const t = await liveToken(), r = await fetch("https://graph.microsoft.com/v1.0" + path, { headers: { Authorization: "Bearer " + t } });
+  if(r.status === 404) return null; if(!r.ok) throw new Error("Graph " + r.status); return r.text();
+}
+let ST_LIVE = null, LIVE_OFF = false;
+$("#stLiveIn").onclick = async () => {
+  const b = $("#stLiveIn"); b.disabled = true; $("#stLiveErr").textContent = "";
+  try{ const app = await liveMsal(); const r = await app.loginPopup({ scopes: LSCOPES, prompt: "select_account" }); LIVE.acct = r.account; app.setActiveAccount(r.account); liveSigned(r.account); }
+  catch(e){ $("#stLiveErr").textContent = /user_cancelled|popup/i.test(String(e && (e.errorCode || e.message))) ? "The sign-in window was closed. Try again." : "Couldn't sign in: " + (e.message || e) + ". No Wi-Fi? Your teacher can start it offline."; $("#stLiveOffRow").classList.remove("hidden"); }
+  finally{ b.disabled = false; }
+};
+document.addEventListener("click", e => { if(e.target.id === "stLiveOther"){ ST_LIVE = null; LIVE.acct = null; $("#stLive").classList.remove("ok"); $("#stLiveIn").classList.remove("hidden"); $("#stLiveMsg").textContent = "📡 This test is handed in online. Sign in with your school account first."; $("#stLiveIn").click(); } });
+$("#stLiveOffGo").onclick = async () => {
+  if(!(await teacherOK($("#stLiveOffCode").value))){ $("#stLiveErr").textContent = "That's not the teacher code."; return; }
+  LIVE_OFF = true; $("#stLiveOffRow").classList.add("hidden"); $("#stLiveMsg").textContent = "Offline: the answers are saved on this computer (and in the answers file) as usual."; toast("OK — now press Start the test.", 4000);
+};
+$("#stLiveOffCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#stLiveOffGo").click(); });
+const liveBlocks = () => liveOn() && !RESUME && !ST_LIVE && !LIVE_OFF;
+// what the teacher's exam room shows for this student
+function liveStatus(){
+  if(ST.endedAt) return "finished";
+  if(ST.locked) return "locked";
+  if(ST.breakAt || ST.secBreak) return "break";
+  if(ST.graceAt || ST.timeUpAt) return "time up";
+  return "writing";
+}
+function liveFields(){
+  const qs = PAPER.items.filter(it => it.k === "q"), lefts = (ST.log || []).filter(l => /^left the test/.test(l.kind)).length;
+  return { ExamId: EXAM.examId, Title: (ST.name || "").slice(0, 200), StudentId: ST.live ? ST.live.id : "", Cls: ST.cls || "", Status: liveStatus(),
+    Answered: qs.filter(it => isAnswered(it)).length, Questions: qs.length, Lefts: lefts, Section: typeof SECS === "function" && SECS() && ST.sec ? String(ST.sec.i + 1) + "/" + EXAM.sections.length : "",
+    TimeLeft: EXAM.timeMin ? Math.max(0, Math.round(leftMs() / 1000)) : -1, Seen: new Date().toISOString(), Started: new Date(ST.startedAt).toISOString(),
+    Room: (ST.live && ST.live.room) || EXAM.live.room || "", Seat: (ST.live && ST.live.seat) || "", Day: new Date(ST.startedAt).toLocaleDateString("en-CA"), ExamTitle: (EXAM.title || "").slice(0, 200) };
+}
+// every few seconds: a heartbeat every 30 s (at once when the status changes), the answers every 2 minutes and at the end
+async function liveBeat(force){
+  if(!liveOn() || !ST || !ST.live || LIVE.busy || ELSEWHERE) return;
+  const st = liveStatus(), due = force || st !== LIVE.state || Date.now() - LIVE.lastBeat > 30000;
+  if(!due) return;
+  LIVE.busy = true;
+  try{
+    const L = EXAM.live, f = liveFields();
+    if(!ST.live.row){ const r = await lg(`/sites/${L.site}/lists/${L.list}/items`, { method: "POST", body: { fields: f } }); ST.live.row = r && r.id; changed(); }
+    else await lg(`/sites/${L.site}/lists/${L.list}/items/${ST.live.row}/fields`, { method: "PATCH", body: f });
+    LIVE.state = st; LIVE.lastBeat = Date.now(); liveDot(true);
+    liveCmds();
+    const sig = JSON.stringify([ST.answers, ST.endedAt]).length + ":" + (ST.savedAt || 0);
+    if(force === "end" || (Date.now() - LIVE.lastUp > 120000 && sig !== LIVE.upSig)){
+      const af = await answersFile(ST.endedBy || "");
+      const n = (ST.live.upN || 0) + 1, nm = `${af.liveStem}_${String(n).padStart(3, "0")}.bee-answers`;
+      await lg(`/drives/${L.drive}/root:/${encodeURIComponent(EXAM.examId)}/${encodeURIComponent(nm)}:/content?@microsoft.graph.conflictBehavior=fail`, { method: "PUT", body: af.text });
+      ST.live.upN = n;
+      LIVE.lastUp = Date.now(); LIVE.upSig = sig; ST.live.upAt = Date.now(); changed();
+      if(!ST.endedAt) logEv("answers copied online");
+    }
+  }catch(e){ liveDot(false); if(!ST.live.offSince){ ST.live.offSince = Date.now(); } }
+  finally{ LIVE.busy = false; }
+  if(ST.live.offSince && LIVE.lastBeat > ST.live.offSince){ logEv("online again", { ms: Date.now() - ST.live.offSince }); ST.live.offSince = 0; changed(); }
+}
+function liveDot(ok){ const d = $("#bLive"); if(!d) return; d.classList.remove("hidden"); d.classList.toggle("off", !ok); d.title = ok ? "📡 Connected: your teacher can see your progress" : "📡 Offline: your answers are safe on this computer and will be sent when the Wi-Fi is back"; d.textContent = ok ? "📡" : "📡 offline"; }
+setInterval(() => { try{ liveBeat(); }catch(_){} }, 5000);
+/* 🔓 orders from the live view: unlock, more time, end the test, a note. Each is a small file in _cmd/<exam>/ on the room site,
+   signed with the school's PROCTOR KEY (EXAM.live.proctor.pub, ECDSA P-256): a student can write files there but can't sign,
+   so the laptop only obeys orders signed by a proctor key, for this student and this attempt, less than 15 minutes old. */
+const CMD_FIELDS = ["id", "examId", "to", "started", "act", "min", "give", "text", "at", "by"];
+const cmdStr = c => JSON.stringify(CMD_FIELDS.map(k => c[k] == null ? null : c[k]));
+const sha8 = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s).toLowerCase())))].slice(0, 4).map(b => b.toString(16).padStart(2, "0")).join("");
+async function cmdOK(c){
+  const P = EXAM.live && EXAM.live.proctor; if(!P || !c || !c.sig) return false;
+  try{ const k = await crypto.subtle.importKey("jwk", P.pub, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, BC.b64d(c.sig), new TextEncoder().encode(cmdStr(c))); }catch(_){ return false; }
+}
+let CMD_BUSY = false;
+async function liveCmds(){
+  if(!liveOn() || !ST || !ST.live || !EXAM.live.proctor || CMD_BUSY || ST.endedAt) return;
+  CMD_BUSY = true;
+  try{
+    const me = ST.live.id, pre = await sha8(me), seen = ST.live.cmds = ST.live.cmds || [];
+    const t = await liveGet(`/drives/${EXAM.live.drive}/root:/_cmd/${encodeURIComponent(EXAM.examId)}:/children?$select=id,name&$top=500`); if(!t) return;
+    const files = (JSON.parse(t).value || []).filter(f => f.name.startsWith(pre + "-") && !seen.includes(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+    const notes = [];
+    for(const f of files){
+      seen.push(f.name);
+      let c; try{ c = JSON.parse(await liveGet(`/drives/${EXAM.live.drive}/items/${f.id}/content`)); }catch(_){ continue; }
+      const fresh = Math.abs(Date.now() - +c.at) < 15 * 60000;
+      if(!fresh || c.examId !== EXAM.examId || String(c.to).toLowerCase() !== me || +c.started !== +ST.startedAt || !(await cmdOK(c))){ logEv("ignored an order that wasn't valid"); continue; }
+      const who = String(c.by || "a proctor").slice(0, 60);
+      if(c.act === "unlock" && ST.locked){ unlockNow(c.give !== false, `unlocked remotely by ${who}`); $("#scrLock").classList.add("hidden"); }
+      else if(c.act === "time" && +c.min >= 1 && +c.min <= 240){ logEv(`${+c.min} minutes given remotely by ${who}`); moreTime(+c.min); }
+      else if(c.act === "end"){ logEv(`ended remotely by ${who}`); changed(); endTest("teacher"); break; }
+      else if(c.act === "note" && c.text){ logEv(`note from ${who}: ${String(c.text).slice(0, 200)}`); notes.push(String(c.text).slice(0, 200)); }
+    }
+    changed(); if(notes.length) noteShow(notes);
+  }catch(_){}
+  finally{ CMD_BUSY = false; }
+}
+// a locked laptop looks for an unlock every 5 seconds
+setInterval(() => { if(ST && ST.locked && ST.live && !LIVE.busy) liveCmds(); }, 5000);
+function noteShow(texts){
+  const m = $("#mNote"); $("#noteTxt").innerHTML = texts.map(x => `<p>${esc(x)}</p>`).join("");
+  m.classList.remove("hidden"); $("#noteOk").focus();
+}
+$("#noteOk").onclick = () => $("#mNote").classList.add("hidden");
+// 📡 a test started offline (teacher code, no Wi-Fi): once the Wi-Fi is back, the teacher can sign the student in, so the
+// laptop joins the live room and sends its answers. The sign-in window would count as leaving the test: the teacher code allows it.
+function liveLaterUI(){
+  const b = $("#bLiveIn"); if(!b) return;
+  b.classList.toggle("hidden", !(liveOn() && liveWeb() && ST && !ST.live && !ST.endedAt && running && navigator.onLine));
+}
+setInterval(liveLaterUI, 5000); window.addEventListener("online", liveLaterUI); window.addEventListener("offline", liveLaterUI);
+$("#bLiveIn").onclick = () => { $("#liCode").value = ""; $("#liErr").textContent = ""; openM("#mLiveIn"); setTimeout(() => $("#liCode").focus(), 50); };
+$("#liBack").onclick = () => closeM("#mLiveIn");
+$("#liCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#liGo").click(); });
+$("#liGo").onclick = async () => {
+  if(!(await teacherOK($("#liCode").value))){ $("#liErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
+  picking = true; $("#liErr").textContent = "";
+  try{
+    const app = await liveMsal(), r = await app.loginPopup({ scopes: LSCOPES, prompt: "select_account" }); LIVE.acct = r.account; app.setActiveAccount(r.account);
+    ST_LIVE = { id: String(r.account.username || "").toLowerCase(), name: r.account.name || r.account.username };
+    await liveSeat().catch(() => {});
+    ST.live = Object.assign({}, ST_LIVE); logEv("signed in later for the live exam room as " + ST_LIVE.id + " (teacher code)");
+    changed(); closeM("#mLiveIn"); liveLaterUI(); LIVE.lastUp = 0; LIVE.lastBeat = 0; liveBeat(true);
+    toast("📡 Signed in: your teacher can now see your progress.", 4000);
+  }catch(e){ $("#liErr").textContent = "Couldn't sign in: " + (e.message || e); }
+  finally{ setTimeout(() => { picking = false; }, 1500); }
+};
 
 /* ---- the student's own choices: how it looks, keyboards, reading aloud ---- */
 function applyPrefs(){
@@ -5061,7 +5500,8 @@ function applyPrefs(){
   $$("#mView .seg").forEach(s => { const k = s.dataset.pref, v = String(p[k] == null ? (k === "size" ? 17 : "") : p[k]); s.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); });
   if(!p.accents) $("#accBar").classList.add("hidden");
   applySupport();
-  $$("#paper textarea").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
+  $$("#paper textarea").forEach(t => { if(t.dataset.qnote != null || !t.offsetParent) return;   // notes keep their own size; a hidden box measures 0 and would be squashed to a sliver
+    t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; });
 }
 $("#bView").onclick = () => openM("#mView");
 $$("#mView .seg").forEach(s => s.addEventListener("click", e => {
@@ -5082,11 +5522,12 @@ function accBar(){
     ACC.map(c => { const C = accShift ? c.toUpperCase() : c; return `<button data-ch="${C}">${C}</button>`; }).join("");
 }
 $("#bAccents").onclick = () => { ST.prefs.accents = !ST.prefs.accents; changed(); applyPrefs(); if(ST.prefs.accents){ accBar(); $("#accBar").classList.remove("hidden"); toast("Click a letter to add it where you are typing."); } };
-document.addEventListener("focusin", e => { if(e.target.matches && e.target.matches("textarea, .txtin, #stName, #stClass")) lastText = e.target; });
+document.addEventListener("focusin", e => { if(e.target.matches && e.target.matches("textarea, .txtin, #stName, #stClass, .rt")) lastText = e.target; });
 $("#accBar").addEventListener("mousedown", e => e.preventDefault());
 $("#accBar").addEventListener("click", e => {
   if(e.target.closest("[data-shift]")){ accShift = !accShift; accBar(); return; }
   const b = e.target.closest("[data-ch]"); if(!b || !lastText || !document.body.contains(lastText)) return toast("Click in your answer first.");
+  if(lastText.classList.contains("rt")){ rtFocus(lastText); document.execCommand("insertText", false, b.dataset.ch); return; }
   const t = lastText, s = t.selectionStart, en = t.selectionEnd;
   t.setRangeText(b.dataset.ch, s, en, "end"); t.dispatchEvent(new Event("input", { bubbles: true })); t.focus();
   if(accShift){ accShift = false; accBar(); }
@@ -5437,7 +5878,7 @@ document.addEventListener("keydown", e => {
   let i = cur ? qs.indexOf(cur) : qs.findIndex(q => q.getBoundingClientRect().top > 70) - (e.key === "ArrowDown" ? 1 : 0);
   i = Math.max(0, Math.min(qs.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
   qs[i].scrollIntoView({ block: "start" });
-  const f = qs[i].querySelector("textarea, math-field, input, [data-say]"); if(f) f.focus({ preventScroll: true });
+  const f = qs[i].querySelector(".rt, textarea:not([data-qnote]), math-field, input, [data-say]"); if(f) f.focus({ preventScroll: true });
 });
 
 /* ---------------- 🧮 the calculator: the one the teacher chose ----------------
@@ -5500,6 +5941,7 @@ $("#calcClose").onclick = closeCalc;
 function setupCalc(){
   const k = calcKind(), on = !!CALC_NAMES[k];   // the read-aloud version too: students write on paper and can still use it
   $("#bCalc").classList.toggle("hidden", !on);
+  $("#bRef").classList.toggle("hidden", !(EXAM.ref && (EXAM.ref.pages || []).length));
   $("#bCalc").title = on ? CALC_NAMES[k] : "Calculator";
   if(!on) closeCalc();
 }
@@ -5511,6 +5953,25 @@ $("#tCalc").addEventListener("change", e => {
   changed(); saveNow(); closeCalc(); CALC.kind = null; setupCalc();
   toast(v ? CALC_NAMES[v] + " is on for this student." : "The calculator is off for this student.");
 });
+
+/* 📄 reference sheet: what the teacher attached (formula or data sheet), as pictures; it moves and resizes like the calculator */
+let refZoom = 1;
+function openRef(){
+  const P = $("#refPanel"), B = $("#refBody");
+  if(!B.dataset.done){ B.dataset.done = 1; $("#refName").textContent = EXAM.ref.name || "";
+    B.innerHTML = EXAM.ref.pages.filter(src => /^data:image\/(png|jpe?g);base64,[A-Za-z0-9+\/=]+$/.test(src)).map((src, i) => `<img src="${src}" alt="Reference sheet, page ${i + 1}" draggable="false">`).join(""); }
+  P.classList.remove("hidden"); B.focus();
+  if(!ST.refN){ logEv("opened the reference sheet"); } ST.refN = (ST.refN || 0) + 1; changed();
+}
+function refSize(f){ refZoom = Math.max(.6, Math.min(3, refZoom * f)); $("#refBody").style.setProperty("--rz", refZoom); }
+$("#bRef").onclick = () => { if($("#refPanel").classList.contains("hidden")) openRef(); else $("#refPanel").classList.add("hidden"); };
+$("#refClose").onclick = () => $("#refPanel").classList.add("hidden");
+$("#refIn").onclick = () => refSize(1.25); $("#refOut").onclick = () => refSize(.8);
+(() => { const P = $("#refPanel"), H = $("#refHead"); let d = null;
+  H.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; const r = P.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; H.setPointerCapture(e.pointerId); });
+  H.addEventListener("pointermove", e => { if(!d) return; P.style.left = Math.max(0, Math.min(innerWidth - 120, e.clientX - d.x)) + "px"; P.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - d.y)) + "px"; P.style.right = "auto"; P.style.bottom = "auto"; });
+  H.addEventListener("pointerup", () => { d = null; });
+})();
 
 /* ---------------- 🧮 BEEcalc: an offline calculator inside the student file ----------------
    One small maths engine (tokenise → parse → a tree of plain JavaScript closures; nothing typed is ever run
@@ -6517,8 +6978,28 @@ async function boot(){
   const run = await DB.get(RUN());
   if(run && !run.ended && !READ_ONLY()) setResume(run, "this computer");
   if(run && !run.ended && READ_ONLY()) RESUME = Object.assign(run, { where: "this computer" });
-  show("#scrStart"); setTimeout(() => (RESUME ? $("#stCode") : $("#stName")).focus(), 60);
+  liveStartUI(); show("#scrStart"); setTimeout(() => (RESUME ? $("#stCode") : $("#stName")).focus(), 60);
+  openWait();
 }
+/* ⏰ the teacher's opening time: before it, the test can't start (the teacher code can start it early). A test already started carries on. */
+let earlyOK = false, openT = null;
+const notYet = () => !!EXAM.opensAt && Date.now() < EXAM.opensAt && !earlyOK && !RESUME;
+function openWait(){
+  clearInterval(openT); const box = $("#stOpenWait");
+  const tick = () => {
+    if(!notYet()){ box.classList.add("hidden"); $("#stEarlyRow").classList.add("hidden"); clearInterval(openT); return; }
+    const d = new Date(EXAM.opensAt), ms = EXAM.opensAt - Date.now(), m = Math.ceil(ms / 60000);
+    const when = d.toLocaleString([], { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    box.innerHTML = `⏰ This test opens on <b>${esc(when)}</b> <span class="muted">(${m > 90 ? Math.round(m / 60) + " hours" : m + " min"} from now)</span>.`;
+    box.classList.remove("hidden");
+  };
+  tick(); if(EXAM.opensAt) openT = setInterval(tick, 15000);
+}
+$("#stEarlyGo").onclick = async () => {
+  if(!(await teacherOK($("#stEarlyCode").value))){ $("#stErr").textContent = "That's not the teacher code."; return; }
+  earlyOK = true; $("#stEarlyRow").classList.add("hidden"); $("#stErr").textContent = ""; openWait(); toast("OK — now press Start the test.", 4000); $("#stGo").focus();
+};
+$("#stEarlyCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#stEarlyGo").click(); });
 function setResume(run, where){
   RESUME = run; RESUME.where = where;
   $("#stNew").classList.add("hidden"); $("#stResume").classList.remove("hidden"); $("#stResName").textContent = run.name || "";
@@ -6545,6 +7026,8 @@ $("#stDevGo").onclick = async () => {
 $("#stDevCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#stDevGo").click(); });
 $("#stGo").onclick = async () => {
   const err = $("#stErr"); err.textContent = "";
+  if(notYet()){ err.textContent = "It's not time yet: the test opens at " + new Date(EXAM.opensAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". Your teacher can type the teacher code to start earlier.";
+    $("#stEarlyRow").classList.remove("hidden"); return; }
   if(!devOK && devtoolsLikely()){
     err.textContent = "The browser's developer tools look open (F12). Close them, then press Start again. If they aren't open (for example the page is zoomed), the teacher can type the teacher code to start anyway.";
     $("#stDevRow").classList.remove("hidden"); return;
@@ -6561,6 +7044,7 @@ $("#stGo").onclick = async () => {
     try{ picking = true; if(await saveDir.queryPermission({ mode: "readwrite" }) !== "granted" && await saveDir.requestPermission({ mode: "readwrite" }) !== "granted"){ saveDir = null; $("#stSaveName").textContent = "this computer's Downloads folder"; } }
     catch(_){ } finally{ setTimeout(() => { picking = false; }, 600); }
   }
+  if(liveBlocks()){ err.textContent = "Sign in with your school account first (📡 above). No Wi-Fi? Your teacher can start it offline."; $("#stLiveIn").focus(); return; }
   const name = $("#stName").value.trim();
   if(!RESUME && !READ_ONLY() && name.length < 2){ err.textContent = "Please type your name first."; $("#stName").focus(); return; }
   const code = $("#stCode").value;
@@ -6581,7 +7065,10 @@ $("#stGo").onclick = async () => {
     }else{
       ST = { v: 1, examId: EXAM.examId, name, cls: $("#stClass").value.trim(), startedAt: now(), extraMin: 0, answers: {}, flags: {}, log: [], prefs: { size: 17, rate: 1, mathKb: true, accents: false }, ua: navigator.userAgent };
       logEv("started");
+      if(liveOn()){ if(ST_LIVE){ ST.live = Object.assign({}, ST_LIVE); if(!ST.live.room && $("#stRoom").value.trim()) ST.live.room = $("#stRoom").value.trim().slice(0, 40); logEv("signed in for the live exam room as " + ST_LIVE.id); } else logEv("started offline with the teacher code (live exam room)"); }
+      if(SECS()){ secBegin(0); logEv("section 1 started"); }
       if(devOverride) logEv("started with the teacher code although the developer tools looked open");
+      if(earlyOK && EXAM.opensAt) logEv("started early with the teacher code (opens " + new Date(EXAM.opensAt).toLocaleString() + ")");
     }
     startExam();
   }catch(e){
@@ -6609,6 +7096,7 @@ function startExam(){
   safe(guardStart, "the exam lock"); tick(); changed(); saveNow();
   window.scrollTo(0, 0);
   if(ST.breakAt) showBreak();          // carried on during a rest break: still paused
+  secHeader(); if(SECS() && ST.secBreak) secBreakShow();
 }
 
 /* ---- backup copy on a USB stick or folder (Chrome / Edge) ---- */
@@ -6655,13 +7143,26 @@ $("#stBackup").onclick = () => {
 
 /* ---- end the test ---- */
 $("#bEnd").onclick = () => {
-  const qs = PAPER.items.filter(it => it.k === "q"), miss = qs.filter(it => !isAnswered(it)), fl = qs.filter(it => ST.flags[it.id]);
+  const qs = PAPER.items.filter(it => it.k === "q" && inSec(it)), miss = qs.filter(it => !isAnswered(it)), fl = qs.filter(it => ST.flags[it.id]);
   $("#endInfo").innerHTML = (miss.length ? `<p>You haven't answered <b>${miss.length}</b> question${miss.length === 1 ? "" : "s"}:</p><div class="list-miss">${miss.map(it => `<a href="#q-${it.id}" data-close>${esc(it.no || "•")}</a>`).join("")}</div>` : "<p>✓ You have answered every question.</p>") +
     (fl.length ? `<p>🚩 You wanted to come back to:</p><div class="list-miss">${fl.map(it => `<a class="f" href="#q-${it.id}" data-close>${esc(it.no || "•")}</a>`).join("")}</div>` : "") +
     (EXAM.timeMin && leftMs() > 0 ? `<p class="muted">You still have ${dur(leftMs())} left.</p>` : "");
-  openM("#mEnd");
+  $("#endCode").value = ""; $("#endErr").textContent = "";
+  const sec = SECS() && !secLast(); $("#mEnd").classList.toggle("secmode", sec);
+  $("#mEnd h2").textContent = sec ? `Finish ${secLabel().split(":")[0]}?` : "Check your answers first";
+  $("#endSecTxt").innerHTML = sec ? `<b>You can't come back to Section ${ST.sec.i + 1} after this.</b> ${EXAM.sections[ST.sec.i].breakMin ? `Then a ${EXAM.sections[ST.sec.i].breakMin}-minute break, and ` : ""}Section ${ST.sec.i + 2} starts.` : "";
+  openM("#mEnd"); setTimeout(() => $("#endBack").focus(), 50);
 };
-$("#endGo").onclick = () => { closeM("#mEnd"); endTest("student"); };
+// finishing a section (not the last): the student may go on without the teacher (like Bluebook's "Next section")
+$("#endSecGo").onclick = () => { closeM("#mEnd"); secNext("student"); };
+// ending before the time is up: only with the teacher code (the student goes back to the paper otherwise)
+$("#endGo").onclick = async () => {
+  const c = $("#endCode").value.trim();
+  if(!c){ $("#endErr").textContent = "Ask your teacher: only they can end the test early."; $("#endCode").focus(); return; }
+  if(!(await teacherOK(c))){ $("#endErr").textContent = "That's not the teacher code."; logEv("wrong teacher code"); return; }
+  closeM("#mEnd"); logEv("ended early by the teacher (student asked)"); endTest("teacher");
+};
+$("#endCode").addEventListener("keydown", e => { if(e.key === "Enter") $("#endGo").click(); });
 $("#bFinish").onclick = () => openM("#mFinish");
 $("#finGo").onclick = () => { closeM("#mFinish"); finishReading("student"); };
 async function finishReading(by){
@@ -6676,6 +7177,16 @@ async function finishReading(by){
   $("#scrEnded p:nth-of-type(2)").textContent = "Hand in your printed paper. You can close this window.";
   $("#enWhere").classList.add("hidden"); $("#enAgain").classList.add("hidden"); $("#enNewRow").classList.add("hidden");
 }
+// the sealed answers file (also copied online every 2 minutes in the live exam room)
+async function answersFile(by){
+  const payload = { examId: EXAM.examId, name: ST.name, cls: ST.cls, startedAt: ST.startedAt, endedAt: ST.endedAt, endedBy: by || null,
+    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, backMs: ST.backMs || 0, log: ST.log, answers: JSON.parse(JSON.stringify(ST.answers, (k, v) => k === "ops" || k === "pid" ? undefined : v)), flags: ST.flags,   // the pictures, without the strokes behind them (only needed to change a drawing)
+    prefs: ST.prefs, ua: ST.ua,
+    paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
+  const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
+  const name = fileStem(EXAM.title, ST.name, ST.cls) + ".bee-answers", text = JSON.stringify(file);
+  return { name, text, liveStem: fileStem(ST.name, ST.cls) + "_" + ST.startedAt };
+}
 async function endTest(by){
   if(READ_ONLY()) return finishReading(by);
   if(!ST || ST.endedAt || ELSEWHERE || await otherWindow()) return;
@@ -6683,12 +7194,7 @@ async function endTest(by){
   if(ST.breakAt){ ST.paused = (ST.paused || 0) + now() - ST.breakAt; ST.breakAt = null; }
   guardStop(); stopReading(); $("#scrLock").classList.add("hidden"); $("#scrBreak").classList.add("hidden"); $$(".modal").forEach(m => m.classList.add("hidden"));
   if(window.mathVirtualKeyboard) try{ mathVirtualKeyboard.hide(); }catch(_){}
-  const payload = { examId: EXAM.examId, name: ST.name, cls: ST.cls, startedAt: ST.startedAt, endedAt: ST.endedAt, endedBy: by,
-    timeMin: EXAM.timeMin, baseMin: EXAM.baseMin, extraPct: EXAM.extraPct, extraMin: ST.extraMin || 0, backMs: ST.backMs || 0, log: ST.log, answers: JSON.parse(JSON.stringify(ST.answers, (k, v) => k === "ops" || k === "pid" ? undefined : v)), flags: ST.flags,   // the pictures, without the strokes behind them (only needed to change a drawing)
-    prefs: ST.prefs, ua: ST.ua,
-    paused: ST.paused || 0, breaks: ST.breaks || 0, hlCount: ST.hlCount || 0, acc: EXAM.acc || {} };
-  const file = { bee: "answers", v: 1, kid: EXAM.kid, examId: EXAM.examId, title: EXAM.title, created: now(), sealed: await BC.seal(payload, EXAM.pub), teacher: EXAM.teacher };
-  const name = fileStem(EXAM.title, ST.name, ST.cls) + ".bee-answers", text = JSON.stringify(file);
+  const { name, text } = await answersFile(by);
   const done = { name, text, who: ST.name, at: ST.endedAt, by, folder: "" };
   // into the chosen folder; if there is none (or it was unplugged), into Downloads
   if(saveDir){ try{ const f = await saveDir.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(text); await w.close(); done.folder = saveDir.name; }catch(e){ console.warn(e); } }
@@ -6696,6 +7202,7 @@ async function endTest(by){
   await DB.set(DONE(), done);
   await saveNow();
   showEnded(done);
+  if(liveOn() && ST.live){ liveBeat("end").then(() => { const w = $("#enWhere"); if(w && ST.live.upAt >= ST.endedAt){ w.classList.remove("hidden"); w.innerHTML = (w.innerHTML ? w.innerHTML + "<br>" : "") + "📡 <b>Sent to your teacher online.</b>"; } }); }
 }
 /* the same laptop, the next student: the teacher code clears this computer for a new start.
    The finished student's sealed file was already saved; a copy also stays here, just in case. */
