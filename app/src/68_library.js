@@ -1541,7 +1541,7 @@ if(LIB) (() => {
     MINE.list = res.items; MINE.more = !!res.more;
     MINE.list.forEach(x => { if(x.author && x.author.id) SEEN_AUTH[x.author.id] = x.author.name || x.author.id; });
     const cnt = { all: MINE.list.length }; MINE.list.forEach(x => { cnt[x.status] = (cnt[x.status] || 0) + 1; });
-    $("#libMineTabs").innerHTML = Object.keys(MST).filter(k => k === "all" || cnt[k]).map(k => `<button type="button" class="lib-chip${MINE.st === k ? " on" : ""}" data-mst="${k}">${MST[k]} <b>${cnt[k] || 0}${k === "all" && MINE.more ? "+" : ""}</b></button>`).join("");
+    $("#libMineTabs").innerHTML = Object.keys(MST).filter(k => k === "all" || cnt[k]).map(k => `<button type="button" class="lib-chip${MINE.st === k ? " on" : ""}" data-mst="${k}">${MST[k]} <b>${cnt[k] || 0}${MINE.more ? "+" : ""}</b></button>`).join("");
     const q = $("#libMineQ").value.trim().toLowerCase();
     const list = MINE.list.filter(x => (MINE.st === "all" || x.status === MINE.st) && (!q || [x.preview, x.words, x.unit, x.topic, x.course, x.standard].join(" ").toLowerCase().includes(q)));
     if(!MINE.list.length){ $("#libMineList").innerHTML = `<div class="lib-empty">${me ? "You haven't shared any questions yet. In an exam, click 📤 To library." : "No questions by this teacher yet."}</div>`; return; }
