@@ -1564,12 +1564,24 @@ if(LIB) (() => {
           const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           const tags = { grade: x.grade, subject: x.subject, discipline: x.discipline || "", course: x.course, unit: x.unit || "", topic: "", standard: "", type: guessType(items), difficulty: x.difficulty, dok: "" };
           let sugd = [];
+          // 🏷 tags written on the question in the file (e.g. prepared before the import): matched to our lists only; they win over the exam's row
+          const raw = u.items.map(y => y.tags).find(y => y && typeof y === "object");
+          if(raw && CUR){
+            const t2 = { grade: "", subject: "", discipline: "", course: "", unit: "", topic: "", standard: "", type: tags.type, difficulty: "", dok: "" };
+            if(!raw.grade && !raw.course){ t2.grade = tags.grade; t2.subject = tags.subject; t2.discipline = tags.discipline; t2.course = tags.course; }
+            applyRawTags(raw, t2);
+            if(t2.grade && t2.course){ ["grade", "subject", "discipline", "course"].forEach(k => { tags[k] = t2[k]; }); tags.unit = t2.unit || (t2.course === x.course ? tags.unit : ""); }
+            ["unit", "topic", "standard"].forEach(k => { if(t2[k]) tags[k] = t2[k]; });
+            const df = lc(raw.difficulty); if(["easy", "medium", "hard"].includes(df)) tags.difficulty = df;
+            const dk = +raw.dok; if(dk >= 1 && dk <= 4) tags.dok = dk;
+            sugd.push("file");
+          }
           if($("#libImpSug").checked){   // ✨ #23: a unit and standard for each question, when the exam gives none
             const r = await suggestTags(items, Object.assign({}, tags)).catch(() => null);
             if(r){ if(!tags.unit && r.unit && r.unit.conf >= .3){ tags.unit = r.unit.v; sugd.push("unit"); }
-              if(r.standard && r.standard.conf >= .3 && standardsOf(tags.grade, tags.course, tags.unit).some(s2 => s2.code === r.standard.v)){ tags.standard = r.standard.v; sugd.push("standard"); }
-              if(r.dok && r.dok.conf >= .4){ tags.dok = +r.dok.v; sugd.push("dok"); }
-              if(tags.unit && r.topic && r.topic.conf >= .3 && topicsOf(tags.grade, tags.course, tags.unit).includes(r.topic.v)){ tags.topic = r.topic.v; sugd.push("topic"); } }
+              if(!tags.standard && r.standard && r.standard.conf >= .3 && standardsOf(tags.grade, tags.course, tags.unit).some(s2 => s2.code === r.standard.v)){ tags.standard = r.standard.v; sugd.push("standard"); }
+              if(!tags.dok && r.dok && r.dok.conf >= .4){ tags.dok = +r.dok.v; sugd.push("dok"); }
+              if(!tags.topic && tags.unit && r.topic && r.topic.conf >= .3 && topicsOf(tags.grade, tags.course, tags.unit).includes(r.topic.v)){ tags.topic = r.topic.v; sugd.push("topic"); } }
             if(sugd.length) IMP.sugN = (IMP.sugN || 0) + 1;
           }
           const reviewedBy = "School exam review", note = "Imported from " + (x.d.title || x.file);
