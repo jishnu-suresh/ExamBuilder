@@ -281,9 +281,17 @@
           <div class="lib-row"><span class="lib-cap">Standard</span><input id="libStd" class="lib-in lib-std" placeholder="e.g. 8.EE or MS-LS1" aria-label="Standard starts with"></div>
           <div class="lib-row"><span class="lib-cap">Depth</span><span id="libDok" class="lib-chips"></span></div>
           <div class="lib-row"><label><input type="checkbox" id="libPending"> Include questions waiting for review</label><label><input type="checkbox" id="libMine"> Only mine</label></div>
+          <div class="lib-row lib-adm hidden" id="libAuthRow"><span class="lib-cap">Author</span><input id="libAuthor" class="lib-in" list="libAuthList" placeholder="Any teacher: name or school email" aria-label="Show one teacher's questions (admin)"><datalist id="libAuthList"></datalist></div>
         </div>
       </div>
       <div class="lib-countrow"><div class="lib-count" id="libCount"></div><span class="lib-qc" title="Pick questions at random from these filters, mixed easy / medium / hard, for a quick progress check"><input type="number" id="libQcN" class="lib-in" min="1" max="88" value="10" aria-label="How many questions"><button type="button" class="btn sm" id="libQc">🎲 Quick check</button></span><label class="lib-anstog"><input type="checkbox" id="libAns" checked> Show answers</label></div>
+      <div class="lib-bulk hidden" id="libBulk" role="region" aria-label="Retag the selected questions">
+        <b id="libBkN">0 selected</b>
+        <select id="libBkCourse" class="lib-in" aria-label="Course"></select><select id="libBkUnit" class="lib-in" aria-label="Unit"></select><select id="libBkTopic" class="lib-in" aria-label="Topic"></select>
+        <select id="libBkDiff" class="lib-in" aria-label="Difficulty"><option value="">Difficulty: keep</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+        <select id="libBkDok" class="lib-in" aria-label="DOK"><option value="">DOK: keep</option><option value="1">DOK 1</option><option value="2">DOK 2</option><option value="3">DOK 3</option><option value="4">DOK 4</option></select>
+        <button type="button" class="btn primary sm" id="libBkGo">🏷 Apply</button><button type="button" class="btn sm" id="libBkClear">Clear</button>
+      </div>
       <div class="lib-list" id="libList"></div>
       <div class="lib-foot hidden" id="libFoot">
         <b>🧺 Basket: <span id="libBasketN">0</span></b><span class="hint">Insert</span><select id="libWhere" class="lib-in lib-where" aria-label="Where to insert"></select>
@@ -342,6 +350,20 @@
     </div>
   </div>
 </div>
+<div class="modal" id="libMineModal" role="dialog" aria-modal="true" aria-labelledby="libMineT"><div class="box lib-minebox">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="libMineT" style="margin:0">📤 My shared questions</h3><button type="button" class="btn sm" data-close aria-label="Close">✕ Close</button></div>
+  <div class="lib-row hidden" id="libMineWho"><span class="lib-cap">Author</span><input id="libMineAuth" class="lib-in" list="libMineAuthList" placeholder="You: or type a teacher's name or school email" aria-label="Whose questions (admin)"><datalist id="libMineAuthList"></datalist></div>
+  <div class="lib-row"><span id="libMineTabs" class="lib-chips"></span><input id="libMineQ" class="lib-in" placeholder="Search these questions" aria-label="Search these questions" style="flex:1;min-width:140px"></div>
+  <div class="lib-list" id="libMineList"></div>
+</div></div>
+<div class="modal" id="libChaModal" role="dialog" aria-modal="true" aria-labelledby="libChaT"><div class="box" style="max-width:520px">
+  <h3 id="libChaT">👤 Change author</h3>
+  <p class="hint" id="libChaWhat"></p>
+  <label class="lib-lab">Teacher's name<input id="libChaName" class="lib-in" list="libChaList" autocomplete="off"><datalist id="libChaList"></datalist></label>
+  <label class="lib-lab">School email<input id="libChaEmail" class="lib-in" type="email" placeholder="name@school" autocomplete="off"></label>
+  <p class="hint">The question then shows under this teacher in My shared questions, even if they join the library later.</p>
+  <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="libChaGo">Change author</button></div>
+</div></div>
 <div class="modal" id="libRepModal">
   <div class="box" style="max-width:520px">
     <h3>⚠️ Report a mistake</h3>

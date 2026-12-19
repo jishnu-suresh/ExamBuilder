@@ -193,7 +193,7 @@ document.addEventListener("click", async e => {
 let BROWSER_SAVE = "ok";      // how much of the exam this browser could keep: ok · noaudio · nopics · none
 const BROWSER_LOST = { noaudio: "your voice recordings", nopics: "your pictures and recordings", none: "your exam" };
 function saveLocal(clean){
-  if(window.__wiped) return;
+  if(window.__wiped || window.__libEdit) return;   // ✏️ a library question is in the editor: the exam is put aside, untouched
   S.savedAt = Date.now(); if(!clean) proj.dirty = true; updateChip();
   clearTimeout(saveT);
   saveT = setTimeout(async () => {
@@ -278,6 +278,7 @@ setInterval(updateChip, 30000);
 // ask the browser to keep BEE's storage (it can otherwise clear it when the disk is full)
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()); }catch(_){}
 async function writeProject(force){
+  if(window.__libEdit) return;
   if(!proj.handle || proj.writing) return false;
   if(!force && !proj.dirty) return true;
   // take the file and the exam together, right now: if the teacher switches to another exam while this

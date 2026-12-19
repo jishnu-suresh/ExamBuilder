@@ -146,7 +146,7 @@ if(LIB) (() => {
       async find(Q, want){ const all = INDEX.filter(e => inQ(e, Q) && (!Q.extra || Q.extra(e))).sort(sortUsed); return { items: all.slice(0, want), more: all.length > want, total: all.length }; },
       async get(id){ return read("q/" + id + ".json"); },
       async summaries(ids){ return INDEX.filter(e => ids.includes(e.id)); },
-      async byFp(fp){ return INDEX.find(e => e.fp === fp) || null; },
+      async byFp(fp){ const m = INDEX.filter(e => e.fp === fp); return m.find(e => e.status !== "removed") || m[0] || null; },
       async pool(course, subject){ return INDEX.filter(e => (course ? e.course === course : e.subject === subject) && (e.status === "approved" || e.status === "pending")); },
       async share(made){
         const now = new Date().toISOString();
@@ -350,11 +350,11 @@ if(LIB) (() => {
       find: rows,
       async get(id){ const E = await getJSON("q/" + id + ".json"); return E ? resolvePics(E) : null; },
       async summaries(libIds){ return libIds.length ? (await rows({ libIds: libIds.slice(0, 20), statuses: [], tag: "ids" + libIds.length }, 20)).items : []; },
-      async byFp(fp){ if(fp in FPS) return FPS[fp]; return (await rows({ fp, tag: "fp" }, 1)).items[0] || null; },
+      async byFp(fp){ if(fp in FPS) return FPS[fp]; const m = (await rows({ fp, tag: "fp" }, 5)).items; return m.find(e => e.status !== "removed") || m[0] || null; },
       // ⚡ To library: the duplicate check for every question, 12 fingerprints per query
       async prefetchFps(fps){ fps = [...new Set(fps)].filter(f => !(f in FPS));
         for(let i = 0; i < fps.length; i += 12){ const part = fps.slice(i, i + 12), r = await rows({ fps: part, statuses: [], tag: "fps" + Date.now() + i }, 100);
-          part.forEach(f => { FPS[f] = r.items.find(x => x.fp === f) || null; }); } },
+          part.forEach(f => { const m = r.items.filter(x => x.fp === f); FPS[f] = m.find(x => x.status !== "removed") || m[0] || null; }); } },
       async pool(course, subject){ return (await rows(course ? { course, statuses: ["approved", "pending"], tag: "pool" } : { subject, statuses: ["approved", "pending"], tag: "pool" }, 500)).items; },
       async share(made){
         await ids();
@@ -474,7 +474,7 @@ if(LIB) (() => {
   const allCourses = () => { const o = []; (CUR.grades || []).forEach(g => g.courses.forEach(c => o.push(Object.assign({ grade: g.grade }, c)))); return o; };
 
   /* ======================= the drawer ======================= */
-  const F = { q: "", grades: new Set(), subject: "", course: "", unit: "", topic: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, showIn: false, limit: PAGE, ans: true, seeded: false };
+  const F = { q: "", grades: new Set(), subject: "", course: "", unit: "", topic: "", type: "", diff: new Set(), std: "", dok: new Set(), pending: false, mine: false, author: "", showIn: false, limit: PAGE, ans: true, seeded: false };
   let BASKET = [];
   function coursesFor(){
     const out = [];
@@ -518,9 +518,10 @@ if(LIB) (() => {
     const me = ME && ME.id, now = new Date();
     return {
       course: F.course || "", subject: F.subject || "", grades: [...F.grades],
-      statuses: F.mine ? ["approved", "pending", "returned", "hidden"] : F.pending ? ["approved", "pending"] : ["approved"],
-      authorId: F.mine ? me : "",
+      statuses: F.mine || F.author ? ["approved", "pending", "returned", "hidden"] : F.pending ? ["approved", "pending"] : ["approved"],
+      authorId: F.mine ? me : F.author || "",
       extra: e => {
+        if(isEditRev(e) && !F.mine && !F.author) return false;   // ✏️ a change waiting for review shows only to its author (and the admin's author view)
         if(e.releaseAt && new Date(e.releaseAt) > now && !(e.author && e.author.id === me) && !isAdmin(me)) return false;
         if(F.unit && e.unit !== F.unit) return false;
         if(F.topic && e.topic !== F.topic) return false;
@@ -588,6 +589,7 @@ if(LIB) (() => {
     try{
       await loadAll();
       if(SETUP){ $("#libList").innerHTML = `<div class="lib-empty">📚 The library isn't set up on SharePoint yet.${isAdmin(ME.id) || !(SET.admins || []).length ? ` <br><button type="button" class="btn primary" id="libSetupGo">Set up the library</button>` : " Ask the admin to set it up."}</div>`; const b = $("#libSetupGo"); if(b) b.onclick = setup; return; }
+      $("#libAuthRow").classList.toggle("hidden", !(ME && isAdmin(ME.id)));
       seedFilters(); fillSelects(); chips(); draw(); setTimeout(() => $("#libQ").focus({ preventScroll: true }), 50);
     }catch(e){ $("#libList").innerHTML = `<div class="lib-empty">⚠️ ${esc(e.message)}<br><button type="button" class="btn sm" id="libRetry">Try again</button></div>`; $("#libRetry").onclick = () => { loading = null; open(); }; }
   }
@@ -610,6 +612,7 @@ if(LIB) (() => {
     }
     if(my !== drawN) return;   // a newer search started meanwhile
     const list = res.items; SHOWN = list; if(F.course) fillSelects();
+    list.forEach(x => { if(x.author && x.author.id) SEEN_AUTH[x.author.id] = x.author.name || x.author.id; }); drawBulk();
     const total = res.total !== undefined ? res.total : null;
     $("#libCount").innerHTML = `<b>${total !== null ? total : list.length + (res.more ? "+" : "")}</b> ${(total !== null ? total : list.length) === 1 ? "question" : "questions"}`
       + (!F.showIn && IN.size ? ` <span class="lib-hid">· questions already in this exam are hidden <a href="#" id="libShowIn">show them</a></span>` : "");
@@ -635,12 +638,15 @@ if(LIB) (() => {
       e.status === "pending" ? `<span class="lib-tag p">Pending review</span>` : "", e.status === "returned" ? `<span class="lib-tag r">Sent back to you</span>` : "",
       e.status === "hidden" ? `<span class="lib-tag r">Hidden: reported</span>` : "",
       isHeld(e) ? `<span class="lib-tag p">🔒 Held: imported, not released yet</span>` : e.releaseAt && new Date(e.releaseAt) > new Date() ? `<span class="lib-tag p">🔒 Visible after ${esc(String(e.releaseAt).slice(0, 10))}</span>` : "",
-      e.reports ? `<span class="lib-tag p">⚠ ${e.reports} report${e.reports === 1 ? "" : "s"}</span>` : "", isIn ? `<span class="lib-tag o">Already in this exam</span>` : ""].join("");
+      e.reports ? `<span class="lib-tag p">⚠ ${e.reports} report${e.reports === 1 ? "" : "s"}</span>` : "", isIn ? `<span class="lib-tag o">Already in this exam</span>` : "",
+      isEditRev(e) ? `<span class="lib-tag p">✏️ A change to an approved question</span>` : ""].join("");
+    const admin = ME && isAdmin(ME.id);
     return `<article class="lib-card${inB ? " inb" : ""}" data-id="${e.id}">
-      <div class="lib-tags">${tags}</div>
+      <div class="lib-tags">${admin ? `<label class="lib-rsel" title="Select to retag several at once"><input type="checkbox" data-bpick="${e.id}"${PICK.has(e.id) ? " checked" : ""} aria-label="Select this question"></label>` : ""}${tags}</div>
       ${e.status === "returned" && e.note ? `<div class="lib-ck block">✍️ ${esc(e.reviewedBy || "The reviewer")}: “${esc(e.note)}” Fix it in your exam and share it again.</div>` : ""}
       <div class="lib-body"><div class="lib-pv">${rh(e.preview)}</div></div>
       <div class="lib-meta"><span>By ${esc(e.author && e.author.name || "?")}${e.unit ? " · " + esc(e.unit) : ""}${e.topic ? " › " + esc(e.topic) : ""}</span>${e.usedIn ? `<span>Used in ${e.usedIn} exam${e.usedIn === 1 ? "" : "s"}</span>` : ""}
+        ${canEdit(e) ? `<button type="button" class="btn sm" data-edit="${e.id}">✏️ Edit</button>` : ""}${admin ? `<a href="#" class="lib-report" data-chauth="${e.id}">👤 Change author</a>` : ""}
         <a href="#" class="lib-report" data-rep="${e.id}">Report a mistake</a>
         <button type="button" class="btn sm ${inB ? "lib-inb" : "primary"}" data-add="${e.id}">${inB ? "✓ In basket" : "+ Add"}</button></div>
     </article>`;
@@ -821,11 +827,19 @@ if(LIB) (() => {
       const c = a.closest(".lib-card"); c.classList.toggle("inb", BASKET.includes(id));
       a.className = "btn sm " + (BASKET.includes(id) ? "lib-inb" : "primary"); a.textContent = BASKET.includes(id) ? "✓ In basket" : "+ Add"; drawFoot(); return; }
     const r = e.target.closest("[data-rep]");
-    if(r){ e.preventDefault(); reportMistake(r.dataset.rep); }
+    if(r){ e.preventDefault(); reportMistake(r.dataset.rep); return; }
+    const ed = e.target.closest("[data-edit]"); if(ed){ startEdit(ed.dataset.edit); return; }
+    const ca = e.target.closest("[data-chauth]"); if(ca){ e.preventDefault(); changeAuthor(ca.dataset.chauth); return; }
+    const pk = e.target.closest("[data-bpick]"); if(pk){ pk.checked ? PICK.add(pk.dataset.bpick) : PICK.delete(pk.dataset.bpick); pk.closest(".lib-card").classList.toggle("sel", pk.checked); drawBulk(); }
   });
   $("#libMoreBtn").onclick = () => { const b = $("#libMore"); b.classList.toggle("hidden"); $("#libMoreBtn").textContent = b.classList.contains("hidden") ? "More filters ▾" : "Fewer filters ▴"; };
   $("#libPending").onchange = e => { F.pending = e.target.checked; again(); };
   $("#libMine").onchange = e => { F.mine = e.target.checked; again(); };
+  // 👤 admin: one teacher's questions (every status)
+  $("#libAuthor").addEventListener("focus", () => { $("#libAuthList").innerHTML = authorsKnown().map(a => `<option value="${esc(a.name)}">${esc(a.id)}</option>`).join(""); });
+  $("#libAuthor").addEventListener("change", e => { const v = e.target.value.trim(), a = authorsKnown().find(x => x.name.toLowerCase() === v.toLowerCase() || x.id.toLowerCase() === v.toLowerCase());
+    const who = v ? (a ? a.id : (/@/.test(v) ? v.toLowerCase() : "")) : ""; if(v && !who) return toast("No one by that name has shared questions yet: try their school email.");
+    if(who === F.author) return; F.author = who; again(); });
   $("#libAns").onchange = e => { F.ans = e.target.checked; draw(); };
   $("#libInsert").onclick = insert;
   $("#libClear").onclick = () => { BASKET = []; draw(); };
@@ -876,7 +890,7 @@ if(LIB) (() => {
   $("#libMenu").addEventListener("click", async e => {
     const b = e.target.closest("[data-lm]"); if(!b) return; $("#libMenu").classList.add("hidden");
     if(b.dataset.lm === "out"){ await MS.signOut(); ME = null; saveMe(); drawAcct(); close(); toast("Signed out of the library."); }
-    else if(b.dataset.lm === "mine"){ F.mine = true; $("#libMine").checked = true; $("#libMore").classList.remove("hidden"); open(); }
+    else if(b.dataset.lm === "mine") openMine();   // 📤 its own window (📚 From library keeps "Only mine" for the side panel)
     else if(b.dataset.lm === "review") openReview();
     else if(b.dataset.lm === "settings") openSettings();
     else if(b.dataset.lm === "import") openImport();
@@ -1113,7 +1127,7 @@ if(LIB) (() => {
     qs.forEach(q => { if(Array.isArray(q.options) && q.options.length){ const n = (q.correct || []).length;
       if(q.mcq === "multi" ? n < 1 : n !== 1) R.push({ lv: "block", m: q.mcq === "multi" ? "Mark at least one correct option." : "Mark exactly one correct option (✓)." }); } });
     const fp = u.fp = libFingerprint(u.items);
-    const dup = await BACK.byFp(fp).catch(() => null);
+    const dup0 = await BACK.byFp(fp).catch(() => null), dup = dup0 && SH.edit && (dup0.id === SH.edit.id || dup0.variantOf === "edit:" + SH.edit.id) ? null : dup0;
     const mineDup = dup && dup.author && ME && dup.author.id === ME.id && (dup.status === "returned" || (dup.status === "pending" && await BACK.broken(dup.id).catch(() => false)));
     if(mineDup){ u.replace = dup.id; R.push({ lv: "ok", m: dup.status === "returned" ? "Shares it again: it replaces your question the reviewer sent back." : "Shares it again: the first time its content didn't save, so this copy replaces it." }); }
     else u.replace = u.replace && u.replaceKeep ? u.replace : null;
@@ -1121,8 +1135,10 @@ if(LIB) (() => {
     const miss = missingTags(T);
     if(miss.length) R.push({ lv: "block", m: "Required: " + miss.map(k => ({ dok: "DOK (depth)", standard: "standard (or “None of these fits”)" }[k] || k)).join(", ") + "." });
     const W = words(libFpText(u.items));
-    u.similar = (await poolFor(T)).map(e => ({ e, s: jaccard(W, words(e.words)) })).filter(x => x.s >= .45).sort((a, b) => b.s - a.s).slice(0, 3);
+    const self = e => SH.edit && (e.id === SH.edit.id || e.variantOf === "edit:" + SH.edit.id);   // ✏️ not similar to itself (or its own change)
+    u.similar = (await poolFor(T)).filter(e => !self(e)).map(e => ({ e, s: jaccard(W, words(e.words)) })).filter(x => x.s >= .45).sort((a, b) => b.s - a.s).slice(0, 3);
     const from = u.items.map(x => x.lib && x.lib.id).find(Boolean), fe = from && SH.from[from];
+    if(SH.edit){ R.push({ lv: "ok", m: SH.edit.e.author && ME && SH.edit.e.author.id === ME.id ? "Saves your library question (the same question, in its place)." : `Saves ${SH.edit.e.author && SH.edit.e.author.name || "the"}'s library question, marked as edited by you.` }); return R; }   // ✏️ editing: not a new share
     if(fe && fe.status === "returned" && fe.author && ME && fe.author.id === ME.id && !mineDup){   // edited after it was sent back: replaces it
       u.replace = from; u.replaceKeep = true; if(!R.some(x => x.lv === "ok")) R.push({ lv: "ok", m: "Shares your corrected question: it replaces the one the reviewer sent back." }); }
     else if(from && !u.decision && !mineDup){ u.decision = "variant"; u.variantOf = from; }
@@ -1145,7 +1161,9 @@ if(LIB) (() => {
     Object.keys(POOL).forEach(k => delete POOL[k]);
     const fromIds = [...new Set(S.items.map(x => x.lib && x.lib.id).filter(Boolean))];
     SH.from = {}; (await BACK.summaries(fromIds).catch(() => [])).forEach(e => { SH.from[e.id] = e; });
+    SH.edit = LE.on || null;
     SH.units = buildUnits(); SH.sel = 0; SH.ok = false; SH.busy = false; SH.when = "now";
+    if(SH.edit && SH.units.length !== 1) return toast("A library question is one question (with its parts, or one source with its questions). Remove the extra ones, or share them separately after.", 7000);
     // questions of one exam usually share a course: an untagged question takes the course most of the others have
     const cnt = {}; SH.units.forEach(u => { if(u.tags.grade && u.tags.course){ const k = u.tags.grade + "\u0001" + u.tags.course; cnt[k] = (cnt[k] || 0) + 1; } });
     const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
@@ -1153,7 +1171,7 @@ if(LIB) (() => {
       SH.units.forEach(u => { const T = u.tags; if(!T.course && co && (!T.grade || T.grade === g) && (!T.subject || T.subject === co.subject)){ T.grade = g; T.course = c; T.subject = co.subject; T.discipline = co.discipline; T._sug = Object.assign(T._sug || {}, { course: .7 }); } }); }
     for(const u of SH.units) await applySuggestion(u).catch(() => 0);   // ✨ BEE's tagger runs by itself (empty boxes only)
     const d = new Date(S.d.date || ""); SH.date = !isNaN(d) && d > new Date() ? d.toISOString().slice(0, 10) : "";
-    if(SH.date) SH.when = "after";
+    if(SH.date && !SH.edit) SH.when = "after";
     if(!SH.units.length) return toast("There are no questions in this exam to share yet.");
     toast("Checking the questions…", 1500);
     await BACK.prefetchFps(SH.units.map(u => libFingerprint(u.items))).catch(() => {});
@@ -1240,7 +1258,7 @@ if(LIB) (() => {
     const go = U.filter(x => state(x) === "ready");
     const subj = [...new Set(go.map(x => x.tags.subject))], revs = subj.map(s => reviewersOf(s).filter(n => n !== ME.name)).flat();
     $("#libShWho").innerHTML = go.length ? `${go.length} ${go.length === 1 ? "question goes" : "questions go"} to <b>${revs.length ? esc([...new Set(revs)].join(", ")) : "the admin"}</b> for review.` + (SH.when === "after" && SH.date ? ` They become visible after <b>${esc(SH.date)}</b>.` : "") : "Nothing is ready to share yet.";
-    $("#libShGo").textContent = SH.busy ? "Sharing…" : `Share ${go.length} ${go.length === 1 ? "question" : "questions"}`;
+    $("#libShGo").textContent = SH.edit ? (SH.busy ? "Saving…" : "💾 Save changes") : SH.busy ? "Sharing…" : `Share ${go.length} ${go.length === 1 ? "question" : "questions"}`;
     $("#libShGo").disabled = SH.busy || !go.length || !SH.ok || (SH.when === "after" && !SH.date) || !canSave();
     $("#libShKeyNote").classList.toggle("hidden", canSave());
     $("#libShDate").value = SH.date; $("#libShDate").disabled = SH.when !== "after";
@@ -1296,6 +1314,7 @@ if(LIB) (() => {
     try{ const i = await loadImg(img.src); const r = drawToJpeg(i, i.naturalWidth, i.naturalHeight, 1200, 0); return r.src.length < img.src.length ? Object.assign({}, img, r) : img; }catch(_){ return img; }
   }
   $("#libShGo").onclick = async () => {
+    if(SH.edit) return saveEdit();
     const go = SH.units.filter(u => state(u) === "ready"); if(!go.length) return;
     SH.busy = true; drawShare();
     const now = new Date().toISOString(), release = SH.when === "after" && SH.date ? new Date(SH.date + "T00:00:00").toISOString() : null, made = [];
@@ -1329,6 +1348,230 @@ if(LIB) (() => {
   $("#libShKeyAdd").onclick = () => { const k = $("#libShKey").value.trim(); if(!k) return; ME.key = k; saveMe(); drawAcct(); drawShare(); toast("Key saved in this browser. You can share now."); };
   document.querySelectorAll("[data-libshare]").forEach(b => b.onclick = () => { $("#dlMenu").classList.add("hidden"); openShare(); });
   // Share to library: toolbar 📤 Share and File › Share to library (no longer in Download)
+
+  /* ======================= ✏️ Edit library questions (#65) =======================
+     Teachers: their own questions (waiting / sent back: edit freely, it goes to review; approved: tag fixes save at once,
+     a change to the wording or answer becomes a new version to review, the approved one stays until it's accepted).
+     Reviewers (their subject) and the admin: edit directly, marked "edited by". Admin: anyone's questions (Author filter),
+     change author, retag several at once. Editing happens in BEE's own editor; the exam is put aside and comes back after. */
+  const isEditRev = e => String((e && e.variantOf) || "").startsWith("edit:");
+  const canEditDirect = e => !!(ME && e && (isAdmin(ME.id) || revSubjects(ME.id).includes(e.subject)));
+  const canEdit = e => !!(ME && e && e.status !== "removed" && (canEditDirect(e) || (e.author && e.author.id === ME.id)));
+  const LE = { on: null };
+  const plainItems = items => JSON.stringify((items || []).map(x => { const y = JSON.parse(JSON.stringify(x)); delete y.id; delete y.lib; delete y.tags; delete y.ai; (y.subs || []).forEach(sb => { delete sb.id; }); return y; }));
+  async function prepItems(src){
+    const items = [];
+    for(const s0 of src){
+      const it = JSON.parse(JSON.stringify(s0)); delete it.id; delete it.lib; delete it.tags; delete it.ai; (it.subs || []).forEach(sb => { delete sb.id; });
+      if(it.img) it.img = await shrink(it.img);
+      if(it.pics) for(const k of Object.keys(it.pics)) it.pics[k] = await shrink(it.pics[k]);
+      items.push(it);
+    }
+    return items;
+  }
+  const cleanTags = T => { const t = Object.assign({}, T); Object.keys(t).filter(k => k[0] === "_").forEach(k => delete t[k]); return t; };
+  // a question saved over itself: same ID, place, author, use count, release; the last 3 versions kept for undo
+  function overwrite(O, e, ch, now){
+    const edits = (O.edits || []).slice(-2).concat({ at: now, by: ME.name, tags: O.tags, items: O.items });
+    return Object.assign({}, O, { id: O.id || e.id, author: O.author || e.author, status: e.status, releaseAt: e.releaseAt || null, usedIn: e.usedIn || O.usedIn || 0,
+      reviewedBy: e.reviewedBy || O.reviewedBy || "", reviewedAt: e.reviewedAt || O.reviewedAt || null, note: e.note || "", createdAt: O.createdAt || e.createdAt, updatedAt: now, edits }, ch);
+  }
+  async function startEdit(id){
+    if(LE.on) return toast("Finish the question you're editing first: 💾 Save to library or Cancel.");
+    const e = shownOne(id) || (await BACK.summaries([id]).catch(() => []))[0];
+    if(!canEdit(e)) return toast("You can edit only your own questions.");
+    let E; try{ E = await entry(id); }catch(err){ return toast("⚠️ " + err.message, 6000); }
+    if(!E || !(E.items || []).length) return toast("This question's content didn't save, so it can't be edited: share it again from your exam.", 7000);
+    $("#libMineModal").classList.remove("open");
+    LE.on = { id, e, E, back: snapshot() };
+    window.__libEdit = true;   // the exam is put aside: nothing is saved while the library question is in the editor
+    const items = JSON.parse(JSON.stringify(E.items));
+    items.forEach(it => { it.id = nid(); it.lib = { id, edit: true }; (it.subs || []).forEach(sb => { sb.id = nid(); }); });
+    S.items = items; close(); render(); changed(); editBar();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function editBar(){
+    let b = $("#libEditBar"); const L = LE.on;
+    if(!L){ if(b) b.remove(); document.body.classList.remove("lib-editing"); return; }
+    if(!b){ b = document.createElement("div"); b.id = "libEditBar"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Editing a library question"); document.body.prepend(b); }
+    document.body.classList.add("lib-editing");
+    const e = L.e, own = e.author && e.author.id === ME.id;
+    const how = isAdmin(ME.id) || (canEditDirect(e) && !own) ? "Your changes save straight away (marked as edited by you)." : e.status === "approved" ? "Tag fixes save at once; a change to the wording or answer goes to review, and the approved question stays until it's accepted." : "It goes to review when you save.";
+    b.innerHTML = `<span class="lib-eb-t">✏️ <b>Editing a library question</b>${own ? "" : ` by ${esc(e.author && e.author.name || "?")}`} · ${esc(how)} Your exam is safe: it comes back when you finish.</span>
+      <span class="lib-eb-b"><button type="button" class="btn primary" id="libEditSave">💾 Save to library…</button><button type="button" class="btn" id="libEditCancel">Cancel</button></span>`;
+    $("#libEditSave").onclick = () => openShare();
+    $("#libEditCancel").onclick = () => { if(confirm("Stop editing? Your changes to this library question are not saved.")) endEdit(); };
+  }
+  function endEdit(){
+    const L = LE.on; if(!L) return;
+    LE.on = null; window.__libEdit = false; SH.edit = null;
+    applyState(L.back); render(); changed(); saveLocal(true); editBar();
+  }
+  async function saveEdit(){
+    const L = SH.edit, u = SH.units[0]; if(!L || !u || state(u) !== "ready") return;
+    SH.busy = true; drawShare();
+    const now = new Date().toISOString();
+    try{
+      const items = await prepItems(u.items), tags = cleanTags(u.tags), O = L.E, e = L.e;
+      const own = e.author && e.author.id === ME.id, direct = isAdmin(ME.id) || (canEditDirect(e) && !own);   // reviewers don't skip review for their own questions
+      const same = plainItems(items) === plainItems(O.items);
+      let msg;
+      if(!direct && e.status === "approved" && !same){
+        const id = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const E2 = { bee: "library-item", v: 1, id, tags, author: O.author || e.author, status: "pending", releaseAt: null, createdAt: now, updatedAt: now,
+          fp: libFingerprint(items), variantOf: "edit:" + e.id, usedIn: 0, reports: [], items, note: "" };
+        await BACK.share([{ E: E2, ix: libIxOf(E2) }]);
+        msg = "✏️ Your change is waiting for review. The approved question stays in the library until it's accepted.";
+      } else {
+        const st = direct ? e.status : e.status === "approved" ? "approved" : "pending";
+        const N = overwrite(O, e, { tags, items, fp: libFingerprint(items), status: st, note: st === "pending" && e.status === "returned" ? "" : (e.note || ""),
+          editedBy: own ? (O.editedBy || "") : ME.name, editedAt: own ? (O.editedAt || "") : now }, now);
+        await BACK.share([{ E: N, ix: libIxOf(N), replace: true }]);
+        msg = !own ? `💾 Saved: ${e.author && e.author.name || "the"}'s question is updated (marked as edited by you).` : st === "pending" ? "💾 Saved: it's waiting for review." : "💾 Saved: the library question is updated.";
+      }
+      delete FULL[O.id]; $("#libShareModal").classList.remove("open"); endEdit(); refreshAcct(); toast(msg, 7000);
+    }catch(err){ toast("⚠️ Not saved: " + err.message, 8000); }
+    finally{ SH.busy = false; if($("#libShareModal").classList.contains("open")) drawShare(); }
+  }
+  // ✓ a reviewer accepts a change: the approved question takes the new version in place; the change itself is closed
+  async function mergeRevision(id, now){
+    const R = await BACK.get(id); if(!R) throw new Error("This change is no longer in the library.");
+    const oid = String(R.variantOf || "").slice(5), o = (await BACK.summaries([oid]).catch(() => []))[0], O = o && await BACK.get(oid).catch(() => null);
+    if(!o || !O || o.status === "removed"){   // the approved one is gone: the change simply becomes the question
+      const N = Object.assign({}, R, { variantOf: null, status: "approved", reviewedBy: ME.name, reviewedAt: now, note: "" });
+      return BACK.share([{ E: N, ix: libIxOf(N), replace: true }]);
+    }
+    const N = overwrite(O, o, { tags: R.tags, items: R.items, fp: R.fp, status: "approved", reviewedBy: ME.name, reviewedAt: now, note: "" }, now);
+    const done = Object.assign({}, R, { status: "removed", fp: "merged-" + R.fp, note: "Accepted: now part of " + oid, reviewedBy: ME.name, reviewedAt: now, updatedAt: now });
+    await BACK.share([{ E: N, ix: libIxOf(N), replace: true }, { E: done, ix: libIxOf(done), replace: true }]);
+    delete FULL[oid]; delete FULL[id];
+  }
+  // 👤 admin: change the author (e.g. a question imported under the wrong name)
+  let CHA = null;
+  function changeAuthor(id){
+    const e = shownOne(id); if(!e) return;
+    CHA = e; $("#libChaWhat").textContent = e.preview.slice(0, 140); $("#libChaName").value = e.author && e.author.name || ""; $("#libChaEmail").value = /@/.test(e.author && e.author.id || "") ? e.author.id : "";
+    $("#libChaList").innerHTML = authorsKnown().map(a => `<option value="${esc(a.name)}">${esc(a.id)}</option>`).join("");
+    openModal("#libChaModal"); setTimeout(() => $("#libChaName").focus(), 50);
+  }
+  $("#libChaName").oninput = e => { const a = authorsKnown().find(x => x.name.toLowerCase() === e.target.value.trim().toLowerCase()); if(a && /@/.test(a.id)) $("#libChaEmail").value = a.id; };
+  $("#libChaGo").onclick = async () => {
+    const e = CHA, name = $("#libChaName").value.trim(), email = $("#libChaEmail").value.trim().toLowerCase();
+    if(!e || !name) return toast("Type the teacher's name.");
+    if(MODE === "sharepoint" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast("Type the teacher's school email: it links the questions to them when they sign in.");
+    if(needKey()) return;
+    $("#libChaGo").disabled = true;
+    try{
+      const O = await BACK.get(e.id), now = new Date().toISOString(), id = email || "teacher:" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const N = overwrite(O || {}, e, { author: { id, name } }, now); N.edits = (O && O.edits) || [];
+      await BACK.share([{ E: N, ix: libIxOf(N), replace: true }]);
+      delete FULL[e.id]; $("#libChaModal").classList.remove("open"); toast(`👤 Now by ${name}.`);
+      if($("#libMineModal").classList.contains("open")) drawMine(); else draw();
+    }catch(err){ toast("⚠️ " + err.message, 7000); }
+    finally{ $("#libChaGo").disabled = false; }
+  };
+  // people who have shared questions: the settings' people + every author BEE has seen in the lists
+  const SEEN_AUTH = {};
+  function authorsKnown(){
+    const m = Object.assign({}, SEEN_AUTH); (SET && SET.people || []).forEach(p => { m[p.id] = p.name; });
+    if(MODE !== "sharepoint") TEST_USERS.forEach(p => { m[p.id] = p.name; });
+    return Object.keys(m).map(id => ({ id, name: m[id] })).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  // ☑️ admin: retag several at once
+  const PICK = new Set();
+  function drawBulk(){
+    const b = $("#libBulk"); if(!b) return;
+    const admin = ME && isAdmin(ME.id); b.classList.toggle("hidden", !admin || !PICK.size); if(!admin || !PICK.size) return;
+    const picked = SHOWN.filter(x => PICK.has(x.id)), cs = [...new Set(picked.map(x => x.grade + "\u0001" + x.course))];
+    const cur = $("#libBkCourse").value || (cs.length === 1 ? cs[0] : ""), [g, c] = cur ? cur.split("\u0001") : ["", ""];
+    $("#libBkN").textContent = `${PICK.size} selected`;
+    $("#libBkCourse").innerHTML = `<option value="">Course: keep</option>` + allCourses().map(x => `<option value="${esc(x.grade + "\u0001" + x.course)}"${x.grade + "\u0001" + x.course === cur && $("#libBkCourse").dataset.set ? " selected" : ""}>${esc(x.grade + " · " + x.course)}</option>`).join("");
+    const uv = $("#libBkUnit").value;
+    $("#libBkUnit").innerHTML = `<option value="">Unit: keep</option>` + (c ? unitsOf(g, c).map(u => `<option${u.name === uv ? " selected" : ""}>${esc(u.name)}</option>`).join("") : "");
+    const tv = $("#libBkTopic").value, un = $("#libBkUnit").value;
+    $("#libBkTopic").innerHTML = `<option value="">Topic: keep</option>` + (un ? topicsOf(g, c, un).map(t => `<option${t === tv ? " selected" : ""}>${esc(t)}</option>`).join("") : "");
+    $("#libBkUnit").disabled = !c; $("#libBkTopic").disabled = !un;
+  }
+  $("#libBulk").addEventListener("change", e => { if(e.target.id === "libBkCourse") e.target.dataset.set = "1"; if(e.target.id === "libBkCourse" || e.target.id === "libBkUnit") drawBulk(); });
+  $("#libBkClear").onclick = () => { PICK.clear(); $("#libList").querySelectorAll("[data-bpick]").forEach(x => { x.checked = false; }); drawBulk(); };
+  $("#libBkGo").onclick = async () => {
+    const course = $("#libBkCourse").dataset.set ? $("#libBkCourse").value : "", unit = $("#libBkUnit").value, topic = $("#libBkTopic").value, diff = $("#libBkDiff").value, dok = $("#libBkDok").value;
+    if(!course && !unit && !topic && !diff && !dok) return toast("Choose what to change first (course, unit, topic, difficulty or DOK).");
+    if(needKey()) return;
+    const ids = [...PICK]; if(ids.length > 5 && !confirm(`Change the tags of ${ids.length} questions?`)) return;
+    $("#libBkGo").disabled = true; const now = new Date().toISOString(), made = [], bad = [];
+    for(const id of ids){
+      try{
+        const e = SHOWN.find(x => x.id === id), O = await BACK.get(id); if(!e || !O) throw new Error("gone");
+        const t = Object.assign({}, O.tags || {});
+        if(course){ const [g, c] = course.split("\u0001"), co = courseOf(g, c); if(c !== t.course || g !== t.grade){ Object.assign(t, { grade: g, course: c, subject: co.subject, discipline: co.discipline || "", unit: "", topic: "", standard: "" }); } }
+        if(unit && unit !== t.unit){ t.unit = unit; t.topic = ""; if(t.standard && !standardsOf(t.grade, t.course, unit).some(s2 => s2.code === t.standard)) t.standard = ""; }
+        if(topic) t.topic = topic; if(diff) t.difficulty = diff; if(dok) t.dok = +dok;
+        const N = overwrite(O, e, { tags: t, editedBy: ME.name, editedAt: now }, now); made.push({ E: N, ix: libIxOf(N), replace: true });
+        $("#libBkN").textContent = `Preparing ${made.length} of ${ids.length}…`;
+      }catch(err){ bad.push(id); }
+    }
+    try{ for(let i = 0; i < made.length; i += 20){ $("#libBkN").textContent = `Saving ${Math.min(i + 20, made.length)} of ${made.length}…`; await BACK.share(made.slice(i, i + 20)); }
+      made.forEach(m => { delete FULL[m.E.id]; }); toast(`🏷 ${made.length} question${made.length === 1 ? "" : "s"} retagged.${bad.length ? ` ${bad.length} couldn't be changed.` : ""}`, 6000);
+      PICK.clear(); ["libBkCourse", "libBkUnit", "libBkTopic", "libBkDiff", "libBkDok"].forEach(k => { $("#" + k).value = ""; }); delete $("#libBkCourse").dataset.set; draw();
+    }catch(err){ toast("⚠️ " + err.message, 7000); }
+    finally{ $("#libBkGo").disabled = false; drawBulk(); }
+  };
+
+  /* 📤 My shared questions: its own window, every status, with ✏️ Edit (the admin can look at any teacher's) */
+  const MINE = { list: [], who: "", st: "all", limit: 40, more: false };
+  const shownOne = id => SHOWN.find(x => x.id === id) || MINE.list.find(x => x.id === id);
+  const MST = { all: "All", approved: "✓ In the library", pending: "⏳ Waiting for review", returned: "↩ Sent back", hidden: "⚠ Hidden (reported)" };
+  async function openMine(){
+    if(!ME) return signIn(openMine);
+    try{ await loadAll(); }catch(e){ return toast("⚠️ " + e.message, 6000); }
+    MINE.who = MINE.who || ME.id; MINE.limit = 40;
+    const admin = isAdmin(ME.id);
+    $("#libMineWho").classList.toggle("hidden", !admin);
+    if(admin){ $("#libMineAuthList").innerHTML = authorsKnown().map(a => `<option value="${esc(a.name)}">${esc(a.id)}</option>`).join(""); $("#libMineAuth").value = MINE.who === ME.id ? "" : (authorsKnown().find(a => a.id === MINE.who) || { name: MINE.who }).name; }
+    openModal("#libMineModal"); await drawMine();
+  }
+  async function drawMine(){
+    const who = MINE.who || ME.id, me = who === ME.id;
+    $("#libMineT").textContent = me ? "📤 My shared questions" : "📤 Questions by " + ((authorsKnown().find(a => a.id === who) || {}).name || who);
+    $("#libMineList").innerHTML = `<div class="lib-empty">Looking…</div>`;
+    let res;
+    try{ res = await BACK.find({ course: "", subject: "", grades: [], statuses: ["approved", "pending", "returned", "hidden"], authorId: who, extra: () => true }, MINE.limit); }
+    catch(e){ $("#libMineList").innerHTML = `<div class="lib-empty">⚠️ ${esc(e.message)}</div>`; return; }
+    MINE.list = res.items; MINE.more = !!res.more;
+    MINE.list.forEach(x => { if(x.author && x.author.id) SEEN_AUTH[x.author.id] = x.author.name || x.author.id; });
+    const cnt = { all: MINE.list.length }; MINE.list.forEach(x => { cnt[x.status] = (cnt[x.status] || 0) + 1; });
+    $("#libMineTabs").innerHTML = Object.keys(MST).filter(k => k === "all" || cnt[k]).map(k => `<button type="button" class="lib-chip${MINE.st === k ? " on" : ""}" data-mst="${k}">${MST[k]} <b>${cnt[k] || 0}${k === "all" && MINE.more ? "+" : ""}</b></button>`).join("");
+    const q = $("#libMineQ").value.trim().toLowerCase();
+    const list = MINE.list.filter(x => (MINE.st === "all" || x.status === MINE.st) && (!q || [x.preview, x.words, x.unit, x.topic, x.course, x.standard].join(" ").toLowerCase().includes(q)));
+    if(!MINE.list.length){ $("#libMineList").innerHTML = `<div class="lib-empty">${me ? "You haven't shared any questions yet. In an exam, click 📤 To library." : "No questions by this teacher yet."}</div>`; return; }
+    if(!list.length){ $("#libMineList").innerHTML = `<div class="lib-empty">None here. Try another tab or fewer words.</div>`; return; }
+    const admin = isAdmin(ME.id);
+    $("#libMineList").innerHTML = list.map(e => {
+      const st = isHeld(e) ? "🔒 Held: imported, not released yet" : MST[e.status] || e.status;
+      return `<article class="lib-card" data-id="${e.id}">
+        <div class="lib-tags"><span class="lib-tag ${e.status === "approved" ? "o" : e.status === "returned" || e.status === "hidden" ? "r" : "p"}">${esc(st)}</span>${isEditRev(e) ? `<span class="lib-tag p">✏️ A change to an approved question</span>` : ""}<span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(e.course || e.subject)}</span>${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}</div>
+        ${e.status === "returned" && e.note ? `<div class="lib-ck block">✍️ ${esc(e.reviewedBy || "The reviewer")}: “${esc(e.note)}” Click ✏️ Edit, fix it and save: it goes back to review.</div>` : ""}
+        <div class="lib-body"><div class="lib-pv">${rh(e.preview)}</div></div>
+        <div class="lib-meta"><span>${esc(e.unit || "")}${e.topic ? " › " + esc(e.topic) : ""}</span>${e.usedIn ? `<span>Used in ${e.usedIn} exam${e.usedIn === 1 ? "" : "s"}</span>` : ""}
+          ${admin ? `<a href="#" class="lib-report" data-chauth="${e.id}">👤 Change author</a>` : ""}
+          ${canEdit(e) ? `<button type="button" class="btn sm primary" data-edit="${e.id}">✏️ Edit</button>` : ""}</div>
+      </article>`;
+    }).join("") + (MINE.more ? `<button type="button" class="btn sm lib-moreres" id="libMineMore">Show more</button>` : "");
+    const mm = $("#libMineMore"); if(mm) mm.onclick = () => { MINE.limit += 40; drawMine(); };
+    list.forEach(e => entry(e.id).then(E => { const b = $("#libMineList").querySelector(`.lib-card[data-id="${e.id}"] .lib-body`); if(b && E) b.innerHTML = entryHTML(E, true); }).catch(() => {}));
+  }
+  $("#libMineModal").addEventListener("click", e => {
+    const t = e.target.closest("[data-mst]"); if(t){ MINE.st = t.dataset.mst; drawMine(); return; }
+    const ed = e.target.closest("[data-edit]"); if(ed){ startEdit(ed.dataset.edit); return; }
+    const ca = e.target.closest("[data-chauth]"); if(ca){ e.preventDefault(); changeAuthor(ca.dataset.chauth); }
+  });
+  $("#libMineQ").addEventListener("input", () => { clearTimeout(MINE.t); MINE.t = setTimeout(drawMine, 250); });
+  $("#libMineAuth").addEventListener("change", e => { const v = e.target.value.trim(), a = authorsKnown().find(x => x.name.toLowerCase() === v.toLowerCase() || x.id.toLowerCase() === v.toLowerCase());
+    const who = !v ? ME.id : a ? a.id : /@/.test(v) ? v.toLowerCase() : "";
+    if(!who){ toast("No one by that name has shared questions yet: try their school email."); return; }
+    if(who === MINE.who) return;   // (a second change event when the box loses focus: nothing new)
+    MINE.who = who; MINE.st = "all"; drawMine(); });
 
   /* ======================= 📝 Review, ⚠ reports and ⚙️ settings ======================= */
   function needKey(){ if(canSave()) return false; toast("🔑 Saving to the test library needs your GitHub key: Sign out, then sign in again with the key.", 6000); return true; }
@@ -1397,7 +1640,7 @@ if(LIB) (() => {
         <div class="lib-tags"><label class="lib-rsel" title="Select"><input type="checkbox" data-sel="${e.id}"${RV.sel.has(e.id) ? " checked" : ""} aria-label="Select this question"></label><span class="lib-tag g">${esc(e.grade)}</span><span class="lib-tag">${esc(typeLabel(e.type))}${e.n > 1 ? " · " + e.n + " questions" : ""}</span><span class="lib-tag">${esc(e.course)}</span>${e.unit ? `<span class="lib-tag">${esc(e.unit)}${e.topic ? " › " + esc(e.topic) : ""}</span>` : ""}${e.standard ? `<span class="lib-tag mono">${esc(e.standard)}</span>` : ""}<span class="lib-tag">${cap(e.difficulty)}</span>${e.dok ? `<span class="lib-tag">DOK ${esc(e.dok)}</span>` : ""}<span class="lib-rby">From ${esc(e.author && e.author.name || "?")} · ${esc(String(e.createdAt || "").slice(0, 10))}</span></div>
         ${(RV.tab === "reported" ? `<div class="lib-reps">Loading the reports…</div>` : "")}
         <div class="lib-notes">${[
-          e.variantOf ? `<div class="lib-ck info">Shared as a variant of another library question.</div>` : "",
+          isEditRev(e) ? `<div class="lib-ck info">✏️ A change to an approved question by its author. Approving it updates that question in place (same place in the library, same use count).</div>` : e.variantOf ? `<div class="lib-ck info">Shared as a variant of another library question.</div>` : "",
           e.releaseAt && new Date(e.releaseAt) > new Date() ? `<div class="lib-ck warn">🔒 Other teachers see it only after ${esc(String(e.releaseAt).slice(0, 10))} (the exam date).</div>` : "",
           e.status === "returned" && e.note ? `<div class="lib-ck warn">✍️ Sent back by ${esc(e.reviewedBy || "a reviewer")}: “${esc(e.note)}”</div>` : ""].join("")}</div>
         <div class="lib-body"><div class="lib-pv">${rh(e.preview)}</div></div>
@@ -1444,6 +1687,8 @@ if(LIB) (() => {
   });
 
   function reviewOne(id, act, note, now){
+    const r = RV.L && Object.values(RV.L).flat().find(x => x.id === id);
+    if(act === "approve" && isEditRev(r)) return mergeRevision(id, now || new Date().toISOString());
     return updateEntry(id, E => {
       if(act === "approve" || act === "restore"){ E.status = "approved"; E.reports = act === "restore" ? [] : E.reports; E.note = ""; }
       if(act === "backgo"){ E.status = "returned"; E.note = note; }
@@ -1562,7 +1807,7 @@ if(LIB) (() => {
     if(f === "subject") x.course = "";
     if(x.subject && !x.course){ const only = [...new Set(allCourses().filter(c => (!x.grade || c.grade === x.grade) && c.subject === x.subject).map(c => c.course))]; if(only.length === 1) x.course = only[0]; }
     if(f === "grade" || f === "subject" || f === "course"){ const c = allCourses().find(c => c.grade === x.grade && c.course === x.course); x.discipline = c ? c.discipline : ""; if(!unitsOf(x.grade, x.course).some(u => u.name === x.unit)) x.unit = ""; }
-    drawImport();
+    setTimeout(drawImport, 0);   // (after the box's own blur: redrawing during it throws in Chrome)
   });
   $("#libImpLabel").oninput = e => { IMP.label = e.target.value; };
   $("#libImpUpd").onchange = async () => {   // 🔁 count again: matches become "to update" (or "already in the library")
