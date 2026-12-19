@@ -1005,3 +1005,8 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .room-acts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.room-acts .btn{padding:2px 8px;font-size:12px}
 .pk-ask{position:fixed;inset:0;z-index:999;background:rgba(20,18,14,.35);display:flex;align-items:center;justify-content:center}.pk-box{background:#fff;border-radius:14px;padding:16px 18px;width:min(420px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .pk-box input{width:100%;font:600 16px ui-monospace,monospace;padding:7px 9px;border:1.5px solid #CFC6B5;border-radius:8px;margin:6px 0 10px}.pk-row{display:flex;justify-content:flex-end;gap:8px}
+
+/* = the duplicate already in the library, shown in 📤 To library */
+.lib-dupq{margin:4px 0 8px 18px;padding:8px 10px;border:1.5px dashed #B7AE9C;border-radius:10px;background:#FBF8F1;font-size:13.5px}
+.lib-dupq .lib-dupq-h{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px}
+.lib-dupq .lib-img{max-width:220px}

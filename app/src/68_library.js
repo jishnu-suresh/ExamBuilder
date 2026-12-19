@@ -538,6 +538,19 @@ if(LIB) (() => {
 
   const rh = t => { try{ return richHTML(t, null); }catch(_){ return esc(t); } };
   // ans: show the answer key (✓ on the right option, model answers) for checking
+  /* = the question already in the library, shown where the duplicate is flagged: its tags, who shared it, its state; the answer only once it is out for everyone */
+  const DUPS = {}, DUPROW = {};
+  async function showDup(d){
+    DUPROW[d.id] = d;
+    const box = document.querySelector(`#libShChecks [data-dupq="${CSS.escape(d.id)}"]`); if(!box) return;
+    let E = DUPS[d.id]; if(!E){ E = await BACK.get(d.id).catch(() => null); if(E) DUPS[d.id] = E; }
+    const live = d.status === "approved" && !(d.releaseAt && new Date(d.releaseAt) > new Date()), mine = ME && d.author && d.author.id === ME.id;
+    const st = d.status === "approved" ? (live ? "✓ approved, in the library" : "🔒 approved, not released yet") : d.status === "pending" ? "⏳ waiting for review" : d.status === "returned" ? "↩ sent back to its author" : d.status === "hidden" ? "hidden while a reviewer checks it" : d.status;
+    const tags = [d.grade, d.course, d.unit && (d.unit + (d.topic ? " › " + d.topic : "")), d.standard, d.difficulty && cap(d.difficulty), d.dok && "DOK " + d.dok].filter(Boolean).map(t => `<span class="lib-tag">${esc(t)}</span>`).join(" ");
+    const body = E && E.items ? E.items.map((it, i) => itemHTML(it, E.items.length > 1 && it.type === "q" ? E.items.slice(0, i + 1).filter(x => x.type === "q").length : 0, live || mine || (ME && isAdmin(ME.id)))).join("")
+      : `<div class="lib-q">${esc(d.preview || "")}</div>`;
+    box.innerHTML = `<div class="lib-dupq-h">${tags}</div>${body}<div class="hint">Shared by ${esc(d.author && d.author.name || "someone")} · ${esc(st)}${live ? ` · <a href="#" data-open="${esc(d.id)}">find it in 📚 From library</a>` : ""}</div>`;
+  }
   function itemHTML(it, n, ans){
     if(it.type === "section") return `<div class="lib-sec">${esc(it.text)}</div>`;
     const lines = String(it.text || "").split("\n"), pics = [];
@@ -1099,14 +1112,14 @@ if(LIB) (() => {
     if(qs.some(q => !String(q.text || "").trim() && !q.img && !q.pics)) R.push({ lv: "block", m: "A question has no text." });
     qs.forEach(q => { if(Array.isArray(q.options) && q.options.length){ const n = (q.correct || []).length;
       if(q.mcq === "multi" ? n < 1 : n !== 1) R.push({ lv: "block", m: q.mcq === "multi" ? "Mark at least one correct option." : "Mark exactly one correct option (✓)." }); } });
-    const miss = missingTags(T);
-    if(miss.length) R.push({ lv: "block", m: "Required: " + miss.map(k => ({ dok: "DOK (depth)", standard: "standard (or “None of these fits”)" }[k] || k)).join(", ") + "." });
     const fp = u.fp = libFingerprint(u.items);
     const dup = await BACK.byFp(fp).catch(() => null);
     const mineDup = dup && dup.author && ME && dup.author.id === ME.id && (dup.status === "returned" || (dup.status === "pending" && await BACK.broken(dup.id).catch(() => false)));
     if(mineDup){ u.replace = dup.id; R.push({ lv: "ok", m: dup.status === "returned" ? "Shares it again: it replaces your question the reviewer sent back." : "Shares it again: the first time its content didn't save, so this copy replaces it." }); }
     else u.replace = u.replace && u.replaceKeep ? u.replace : null;
-    if(dup && dup.status !== "removed" && !mineDup){ R.push({ lv: "dup", m: u.items.some(x => x.lib && x.lib.id === dup.id) ? "Already in the library: it came from there and is unchanged." : `Already in the library (shared by ${dup.author && dup.author.name || "someone"}). It won't be shared twice.`, id: dup.id }); return R; }
+    if(dup && dup.status !== "removed" && !mineDup){ return [{ lv: "dup", m: u.items.some(x => x.lib && x.lib.id === dup.id) ? "Already in the library: it came from there and is unchanged." : `Duplicate: the same wording is already in the library (shared by ${dup.author && dup.author.name || "someone"}). It won't be shared twice: here it is.`, id: dup.id, dup }]; }   // only this matters: no tag or ✓ checks for a copy that won't be shared
+    const miss = missingTags(T);
+    if(miss.length) R.push({ lv: "block", m: "Required: " + miss.map(k => ({ dok: "DOK (depth)", standard: "standard (or “None of these fits”)" }[k] || k)).join(", ") + "." });
     const W = words(libFpText(u.items));
     u.similar = (await poolFor(T)).map(e => ({ e, s: jaccard(W, words(e.words)) })).filter(x => x.s >= .45).sort((a, b) => b.s - a.s).slice(0, 3);
     const from = u.items.map(x => x.lib && x.lib.id).find(Boolean), fe = from && SH.from[from];
@@ -1218,7 +1231,8 @@ if(LIB) (() => {
     needs.forEach(k => { const el = $(`#libShTags [data-t="${k}"], #libShTags [data-pick="${k}"]`); if(el) el.classList.add("lib-req"); });
     if(T.course || T.subject) poolFor(T).then(p => { const dl = $("#libShUnits"); if(dl) dl.innerHTML = [...new Set(p.map(e => e.unit).filter(Boolean))].sort().map(x => `<option value="${esc(x)}">`).join(""); });
     const ch = u.checks.filter(c => c.lv !== "skip");
-    $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
+    setTimeout(() => ch.filter(c => c.dup).forEach(c => showDup(c.dup)), 0);
+    $("#libShChecks").innerHTML = ch.map(c => `<div class="lib-ck ${c.lv}">${{ block: "⛔", decide: "≈", dup: "=", warn: "⚠️", info: "🖼", ok: "✓" }[c.lv] || "•"} ${esc(c.m)}${c.id && !c.dup ? ` <a href="#" data-open="${c.id}">open it</a>` : ""}</div>${c.dup ? `<div class="lib-dupq" data-dupq="${esc(c.id)}"><div class="hint">Loading the question already there…</div></div>` : ""}`).join("") || `<div class="lib-ck ok">✓ Ready to share.</div>`;
     $("#libShSim").innerHTML = (u.similar && u.similar.length && state(u) !== "dup") ? `<div class="lib-sh-h"><b>Similar in this course</b></div>` + u.similar.map(s => `<div class="lib-sim">“${esc(s.e.preview.slice(0, 110))}” <span class="hint">· ${Math.round(s.s * 100)}% alike · ${esc(s.e.grade)}</span></div>`).join("")
       + `<div class="lib-sim-btns"><button type="button" class="btn sm${u.decision === "skip" ? " on" : ""}" data-dec="skip">Skip ${esc(unitTitle(u))}</button><button type="button" class="btn sm${u.decision === "variant" ? " on" : ""}" data-dec="variant">Share as a variant</button></div>` : "";
     $("#libShPv").innerHTML = u.items.map((it, i) => itemHTML(it, u.items.length > 1 && it.type === "q" ? u.items.slice(0, i + 1).filter(x => x.type === "q").length : 0, true)).join("");
@@ -1271,7 +1285,11 @@ if(LIB) (() => {
       drawShare(); toast(n ? `✨ ${n} tag${n === 1 ? "" : "s"} suggested${all ? ` for ${q} question${q === 1 ? "" : "s"}` : ""}. They're outlined in gold: check them.` : "✨ Nothing to suggest: the boxes are filled, or nothing in this course is close enough yet.", 5000); return; }
     if(e.target.id === "libShAll"){ const src = SH.units[SH.sel].tags; SH.units.forEach(u => { ["grade", "subject", "discipline", "course", "unit", "difficulty"].forEach(k => { if(src[k]) u.tags[k] = src[k]; }); });
       await Promise.all(SH.units.map(recheck)); drawShare(); toast("Grade, subject, course, unit and difficulty copied to every question."); return; }
-    const o = e.target.closest("[data-open]"); if(o){ e.preventDefault(); $("#libShareModal").classList.remove("open"); F.showIn = true; F.q = ""; open(); }
+    const o = e.target.closest("[data-open]"); if(o){ e.preventDefault(); $("#libShareModal").classList.remove("open"); F.showIn = true; F.q = "";
+      const d = DUPROW[o.dataset.open];   // 🔎 straight to that question: its grade, subject and course, and its first words
+      if(d){ F.grades = new Set(d.grade ? [d.grade] : []); F.subject = d.subject || ""; F.course = d.course || ""; F.unit = ""; F.topic = ""; F.type = ""; F.diff = new Set(); F.std = ""; F.dok = new Set(); F.seeded = true;
+        F.q = String(d.preview || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length > 3).slice(0, 5).join(" "); }
+      open(); if($("#libQ")) $("#libQ").value = F.q; }
   });
   async function shrink(img){
     if(!img || !img.src || img.src.length < 250e3) return img;
