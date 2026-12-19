@@ -1493,14 +1493,17 @@ if(LIB) (() => {
     x.email = guessEmail(x.teacher); return x;
   }
   async function countExam(x){
-    let ok = 0, dup = 0, bad = 0; const seen = new Set();
+    let ok = 0, dup = 0, bad = 0, upd = 0; const seen = new Set(), U = $("#libImpUpd").checked;
     for(const u of x.units){
       if(problemOf(u.items)){ bad++; u.imp = "bad"; continue; }
-      u.fp = libFingerprint(u.items);
-      if(seen.has(u.fp) || IMP.fps.has(u.fp) || await BACK.byFp(u.fp).catch(() => null)){ dup++; u.imp = "dup"; continue; }
+      u.fp = libFingerprint(u.items); u.old = null;
+      if(seen.has(u.fp) || IMP.fps.has(u.fp)){ dup++; u.imp = "dup"; continue; }
+      const old = await BACK.byFp(u.fp).catch(() => null);
+      if(old && U){ seen.add(u.fp); IMP.fps.add(u.fp); u.old = old; u.imp = "upd"; upd++; continue; }   // 🔁 the same question: new tags and answers in place
+      if(old){ dup++; u.imp = "dup"; continue; }
       seen.add(u.fp); IMP.fps.add(u.fp); u.imp = "ok"; ok++;
     }
-    x.counts = { ok, dup, bad };
+    x.counts = { ok, dup, bad, upd };
   }
   async function openImport(){
     if(!ME || !isAdmin(ME.id)) return toast("Only the admin can import exams.");
@@ -1514,16 +1517,17 @@ if(LIB) (() => {
     $("#libImpBody").innerHTML = X.length ? X.map((x, i) => {
       const cs = allCourses().filter(c => !x.grade || c.grade === x.grade), subjects = [...new Set(cs.map(c => c.subject))].sort(), courses = [...new Set(cs.filter(c => !x.subject || c.subject === x.subject).map(c => c.course))].sort();
       const c = x.counts || {}, miss = !x.grade || !x.subject || !x.course || !x.teacher;
+      const upd = c.upd ? `<br><span class="hint">🔁 ${c.upd} to update (already in the library)</span>` : "";
       return `<tr data-ix="${i}" class="${x.include ? "" : "lib-imp-off"}"><td><input type="checkbox" data-f="include"${x.include ? " checked" : ""} aria-label="Import ${esc(x.file)}"></td>
         <td><b>${esc(x.d.title || x.file)}</b><br><span class="hint">${esc(x.file)}${x.d.className ? " · " + esc(x.d.className) : ""}${x.d.date ? " · " + esc(x.d.date) : ""}</span></td>
         <td><input class="lib-in" data-f="teacher" value="${esc(x.teacher)}" placeholder="Teacher's name" aria-label="Teacher">${MODE === "sharepoint" ? `<input class="lib-in" data-f="email" value="${esc(x.email)}" placeholder="school email" aria-label="Teacher's school email">` : ""}</td>
         <td><select class="lib-in" data-f="grade">${opt(x.grade, (CUR.grades || []).map(g => g.grade), "Grade…")}</select><select class="lib-in" data-f="subject">${opt(x.subject, subjects, "Subject…")}</select><select class="lib-in" data-f="course">${opt(x.course, courses, "Course…")}</select></td>
         <td><select class="lib-in" data-f="unit">${opt(x.unit, unitsOf(x.grade, x.course).map(u => u.name), "Unit (optional)")}</select><select class="lib-in" data-f="difficulty">${opt(x.difficulty, (CUR.difficulty || ["easy", "medium", "hard"]).map(d => [d, cap(d)]), "Difficulty…")}</select></td>
-        <td>${x.counts ? `<b>${c.ok}</b> to import${c.dup ? `<br><span class="hint">${c.dup} already in the library</span>` : ""}${c.bad ? `<br><span class="hint">${c.bad} skipped: need a fix in the exam (e.g. no ✓ on a multiple-choice)</span>` : ""}` : "…"}${x.audio ? `<br><span class="hint">🎙 recordings stay in the exam</span>` : ""}${miss && x.include ? `<br><span class="lib-hotc">Choose ${[!x.teacher && "teacher", !x.grade && "grade", !x.subject && "subject", !x.course && "course"].filter(Boolean).join(", ")}</span>` : ""}</td></tr>`;
+        <td>${x.counts ? `<b>${c.ok}</b> to import${upd}${c.dup ? `<br><span class="hint">${c.dup} already in the library</span>` : ""}${c.bad ? `<br><span class="hint">${c.bad} skipped: need a fix in the exam (e.g. no ✓ on a multiple-choice)</span>` : ""}` : "…"}${x.audio ? `<br><span class="hint">🎙 recordings stay in the exam</span>` : ""}${miss && x.include ? `<br><span class="lib-hotc">Choose ${[!x.teacher && "teacher", !x.grade && "grade", !x.subject && "subject", !x.course && "course"].filter(Boolean).join(", ")}</span>` : ""}</td></tr>`;
     }).join("") : `<tr><td colspan="6" class="hint" style="padding:14px">Choose the BEE exam files (.json) of this semester's reviewed exams.</td></tr>`;
-    const go = X.filter(x => x.include && x.teacher && x.grade && x.subject && x.course && x.difficulty), n = go.reduce((a, x) => a + ((x.counts || {}).ok || 0), 0);
-    $("#libImpGo").textContent = IMP.busy ? "Importing…" : `Import ${n} question${n === 1 ? "" : "s"} (held)`;
-    $("#libImpGo").disabled = IMP.busy || !n || !canSave() || X.some(x => !x.counts);
+    const go = X.filter(x => x.include && x.teacher && x.grade && x.subject && x.course && x.difficulty), n = go.reduce((a, x) => a + ((x.counts || {}).ok || 0), 0), nu = go.reduce((a, x) => a + ((x.counts || {}).upd || 0), 0);
+    $("#libImpGo").textContent = IMP.busy ? "Importing…" : (n || !nu ? `Import ${n} question${n === 1 ? "" : "s"} (held)` : "") + (nu ? `${n ? " · " : ""}Update ${nu}` : "");
+    $("#libImpGo").disabled = IMP.busy || !(n + nu) || !canSave() || X.some(x => !x.counts);
     $("#libImpKey").classList.toggle("hidden", canSave());
   }
   $("#libImpFiles").onchange = async e => {
@@ -1543,17 +1547,21 @@ if(LIB) (() => {
     drawImport();
   });
   $("#libImpLabel").oninput = e => { IMP.label = e.target.value; };
+  $("#libImpUpd").onchange = async () => {   // 🔁 count again: matches become "to update" (or "already in the library")
+    IMP.fps = new Set(); IMP.exams.forEach(x => { x.counts = null; }); drawImport();
+    for(const x of IMP.exams){ await countExam(x); drawImport(); }
+  };
   $("#libImpKeyAdd").onclick = () => { const k = $("#libImpKeyIn").value.trim(); if(!k) return; ME.key = k; saveMe(); drawAcct(); drawImport(); toast("Key saved in this browser."); };
   $("#libImpGo").onclick = async () => {
-    const go = IMP.exams.filter(x => x.include && x.teacher && x.grade && x.subject && x.course && x.difficulty && x.counts && x.counts.ok);
+    const go = IMP.exams.filter(x => x.include && x.teacher && x.grade && x.subject && x.course && x.difficulty && x.counts && (x.counts.ok || x.counts.upd));
     if(!go.length || IMP.busy) return;
     const label = (IMP.label || "Reviewed exams").trim();
-    IMP.busy = true; IMP.sugN = 0; drawImport();
+    IMP.busy = true; IMP.sugN = 0; IMP.updN = 0; drawImport();
     const at = new Date(Math.floor(Date.now() / 1000) * 1000).toISOString(), made = [];
     try{
       for(const x of go){
         const author = authorFor(x);
-        for(const u of x.units.filter(u => u.imp === "ok")){
+        for(const u of x.units.filter(u => u.imp === "ok" || u.imp === "upd")){
           const items = [];
           for(const src of u.items){
             const it = JSON.parse(JSON.stringify(src)); delete it.id; delete it.lib; delete it.tags; delete it.ai; (it.subs || []).forEach(sb => { delete sb.id; });
@@ -1585,6 +1593,14 @@ if(LIB) (() => {
             if(sugd.length) IMP.sugN = (IMP.sugN || 0) + 1;
           }
           const reviewedBy = "School exam review", note = "Imported from " + (x.d.title || x.file);
+          if(u.imp === "upd" && u.old){   // 🔁 same ID, author, use count and reports; new tags and items; a removed one comes back (held, released with this import)
+            const o = u.old, OE = await BACK.get(o.id).catch(() => null) || {}, back = o.status === "removed";
+            const E = Object.assign({}, OE, { bee: "library-item", v: 1, id: o.id, tags, author: OE.author || o.author || author, items, fp: libFingerprint(items), note,
+              status: back || o.status !== "approved" ? "approved" : o.status, releaseAt: back ? HOLD : (o.releaseAt || null), reviewedBy, reviewedAt: at, updatedAt: at,
+              createdAt: OE.createdAt || o.createdAt || at, usedIn: o.usedIn || OE.usedIn || 0, reports: OE.reports || [], variantOf: OE.variantOf || null,
+              import: { at, label, file: x.file, exam: x.d.title || "", suggested: sugd, updated: true } });
+            made.push({ E, ix: libIxOf(E), replace: true }); IMP.updN = (IMP.updN || 0) + 1; continue;
+          }
           const E = { bee: "library-item", v: 1, id, tags, author, status: "approved", releaseAt: HOLD, createdAt: at, updatedAt: at, reviewedBy, reviewedAt: at, note,
             fp: libFingerprint(items), variantOf: null, usedIn: 0, reports: [], items, import: { at, label, file: x.file, exam: x.d.title || "", suggested: sugd } };
           const first = items.find(y => y.type === "q") || items[0];
@@ -1598,10 +1614,11 @@ if(LIB) (() => {
         $("#libImpGo").textContent = `Importing… ${Math.min(i + step, made.length)} / ${made.length}`;
         await BACK.share(made.slice(i, i + step));
       }
-      const S2 = JSON.parse(JSON.stringify(SET)); S2.imports = (S2.imports || []).concat({ at, label, count: made.length, exams: go.length, by: ME.name, releasedAt: null });
+      const nNew = made.filter(m => !m.replace).length, nUpd = made.length - nNew;
+      const S2 = JSON.parse(JSON.stringify(SET)); S2.imports = (S2.imports || []).concat({ at, label, count: made.length, updated: nUpd, exams: go.length, by: ME.name, releasedAt: null });
       await BACK.saveSettings(S2, `Library: ${ME.name} imports ${made.length} reviewed questions (held)`); SET = S2;
       $("#libImpModal").classList.remove("open");
-      toast(`📥 Imported ${made.length} questions from ${go.length} exam${go.length === 1 ? "" : "s"}${IMP.sugN ? ` (✨ BEE suggested a unit or standard for ${IMP.sugN})` : ""}. They're held: release them in ⚙️ Library settings when you're ready.`, 9000);
+      toast(`📥 Imported ${nNew} question${nNew === 1 ? "" : "s"}${nUpd ? `, updated ${nUpd}` : ""} from ${go.length} exam${go.length === 1 ? "" : "s"}${IMP.sugN ? ` (✨ BEE suggested a unit or standard for ${IMP.sugN})` : ""}.${nNew ? " New ones are held: release them in ⚙️ Library settings when you're ready." : ""}${nUpd ? " Updated ones keep their place (a removed one comes back held)." : ""}`, 9000);
     }catch(e){ toast("⚠️ Import stopped: " + e.message + (made.length ? " Questions already saved stay held; importing the same files again skips them." : ""), 9000); }
     finally{ IMP.busy = false; if($("#libImpModal").classList.contains("open")) drawImport(); }
   };
